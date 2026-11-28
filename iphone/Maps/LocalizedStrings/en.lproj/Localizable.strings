@@ -1011,7 +1011,7 @@
 "app_tip_09" = "Our main goal is to build fast, privacy-focused, easy-to-use maps that you will love.";
 
 /* Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen */
-"car_used_on_the_phone_screen" = "You are now using Organic Maps on the phone screen";
+"car_used_on_the_phone_screen" = "You are now using Mikshat on the phone screen";
 
 /* Text on the phone placeholder screen that maps are displayed on the car screen */
 "car_used_on_the_car_screen" = "You are now using Organic Maps on the car screen";
@@ -1680,3 +1680,6 @@
 
 /* CarPlay bookmark creation failed without interrupting the current trip. */
 "mikshat_carplay_save_failed" = "The location could not be saved. Please try again.";
+
+/* CarPlay map controls available while browsing or following a trip. */
+"mikshat_carplay_map_options" = "Map options";

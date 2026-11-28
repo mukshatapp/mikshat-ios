@@ -881,7 +881,7 @@
 "type.natural.water.pond" = "بركة";
 "type.natural.water.reservoir" = "بحيرة لخزن المياه";
 "type.natural.water.basin" = "حوض مياه";
-"type.natural.water.river" = "نهر";
+"type.natural.water.river" = "مسيل";
 "type.natural.water.intermittent" = "مسطح مائي متقطع";
 "type.natural.land" = "بر";
 "type.natural.meadow" = "مرج";
@@ -1548,12 +1548,12 @@
 "type.natural.water.drain" = "قناة تصريف المياه";
 "type.waterway.drain.tunnel" = "بربخ";
 "type.waterway.lock_gate" = "بوابة هويس";
-"type.waterway.river" = "نهر";
-"type.waterway.river.intermittent" = "نهر متقطع";
-"type.waterway.river.tunnel" = "نهر";
-"type.waterway.stream" = "تيار مائي";
-"type.waterway.stream.intermittent" = "تيار مائي متقطع";
-"type.waterway.stream.tunnel" = "تيار مائي";
+"type.waterway.river" = "مسيل";
+"type.waterway.river.intermittent" = "مسيل";
+"type.waterway.river.tunnel" = "مسيل";
+"type.waterway.stream" = "مسيل";
+"type.waterway.stream.intermittent" = "مسيل";
+"type.waterway.stream.tunnel" = "مسيل";
 "type.waterway.waterfall" = "شلّال";
 "type.waterway.weir" = "Weir";
 "type.wheelchair" = "كرسي متحرك";

@@ -1011,7 +1011,7 @@
 "app_tip_09" = "هدفنا الرئيسي هو إنشاء خرائط سريعة وسهلة الاستخدام تركز على الخصوصية والتي ستعجبك.";
 
 /* Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen */
-"car_used_on_the_phone_screen" = "أنت تستخدم الآن Organic Maps على شاشة الهاتف";
+"car_used_on_the_phone_screen" = "أنت تستخدم الآن مكشات على شاشة الهاتف";
 
 /* Text on the phone placeholder screen that maps are displayed on the car screen */
 "car_used_on_the_car_screen" = "أنت تستخدم الآن Organic Maps على شاشة السيارة";
@@ -1680,3 +1680,6 @@
 
 /* CarPlay bookmark creation failed without interrupting the current trip. */
 "mikshat_carplay_save_failed" = "تعذّر حفظ الموقع. حاول مجددًا.";
+
+/* CarPlay map controls available while browsing or following a trip. */
+"mikshat_carplay_map_options" = "خيارات الخريطة";
