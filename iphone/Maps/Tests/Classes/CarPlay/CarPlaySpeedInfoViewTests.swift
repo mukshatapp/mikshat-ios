@@ -14,7 +14,7 @@ final class CarPlaySpeedInfoViewTests: XCTestCase {
         view.updateAvailableSize(availableSize)
         let cardSize = view.intrinsicContentSize
         view.frame = CGRect(origin: .zero, size: cardSize)
-        let label = try label("carplay.current-speed", in: view)
+        let speedLabel = try label("carplay.current-speed", in: view)
         let unit = try label("carplay.speed-unit", in: view)
         var previousLabelFrame: CGRect?
         for speed in [99.0, 100.0, 120.0, 180.0] {
@@ -22,17 +22,17 @@ final class CarPlaySpeedInfoViewTests: XCTestCase {
           view.updateCurrentSpeed(metersPerSecond, speedLimitMps: nil)
           view.layoutIfNeeded()
 
-          XCTAssertEqual(label.text, Measure(asSpeed: metersPerSecond).valueAsString)
+          XCTAssertEqual(speedLabel.text, Measure(asSpeed: metersPerSecond).valueAsString)
           XCTAssertEqual(unit.text, Measure(asSpeed: metersPerSecond).unit)
           XCTAssertEqual(view.intrinsicContentSize, cardSize)
-          XCTAssertGreaterThanOrEqual(label.font.pointSize, 30)
-          let textWidth = (label.text! as NSString).size(withAttributes: [.font: label.font!]).width
-          XCTAssertLessThanOrEqual(textWidth, label.bounds.width, "Three digits must fit without shrinking.")
-          XCTAssertGreaterThanOrEqual(unit.frame.minY, label.frame.maxY)
+          XCTAssertGreaterThanOrEqual(speedLabel.font.pointSize, 30)
+          let textWidth = (speedLabel.text! as NSString).size(withAttributes: [.font: speedLabel.font!]).width
+          XCTAssertLessThanOrEqual(textWidth, speedLabel.bounds.width, "Three digits must fit without shrinking.")
+          XCTAssertGreaterThanOrEqual(unit.frame.minY, speedLabel.frame.maxY)
           if let previousLabelFrame {
-            XCTAssertEqual(label.frame, previousLabelFrame)
+            XCTAssertEqual(speedLabel.frame, previousLabelFrame)
           }
-          previousLabelFrame = label.frame
+          previousLabelFrame = speedLabel.frame
         }
       }
     }
