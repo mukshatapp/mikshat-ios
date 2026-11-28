@@ -117,7 +117,7 @@ final class NavigationDashboardLifecycleTests: XCTestCase {
 
   private func findActionsMenu(in view: UIView) -> RouteActionsBottomMenuView? {
     if let actions = view as? RouteActionsBottomMenuView { return actions }
-    return view.subviews.lazy.compactMap { findActionsMenu(in: $0) }.first
+    return view.subviews.lazy.compactMap { self.findActionsMenu(in: $0) }.first
   }
 
   private var dashboards: [NavigationDashboardViewController] {

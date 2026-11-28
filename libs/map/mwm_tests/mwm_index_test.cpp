@@ -378,8 +378,13 @@ UNIT_TEST(MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry)
   TEST_EQUAL(indexCallbacks, 5, ("Cancellation is checked inside the full-detail spatial index reader"));
   for (int const scale : {17, 18, 19})
   {
-    auto const smallRect = df::GetTileKeyByPoint(closeCenter, scale).GetWrappedDataRect();
     int const dataScale = std::min(scale, scales::GetUpperScale());
+    auto const dataTile = df::GetTileKeyByPoint(closeCenter, dataScale);
+    // Production clips the coordinate grid at the data zoom while retaining
+    // the style zoom. Computing x/y on the style grid would move the query.
+    df::TileKey const styleTile(dataTile.m_x, dataTile.m_y, static_cast<uint8_t>(scale));
+    auto const smallRect = styleTile.GetWrappedDataRect();
+    TEST_EQUAL(smallRect, dataTile.GetWrappedDataRect(), ("Closer style zooms keep the same real data tile", scale));
     auto const native = ReadOverviewIds(source, smallRect, dataScale, false);
     TEST(!native.empty(), ("Close zoom comparisons must exercise real indexed IDs", scale));
     std::vector<FeatureID> close;

@@ -11,6 +11,8 @@
 #include "base/logging.hpp"
 #include "base/stl_helpers.hpp"
 
+#include <string_view>
+
 namespace classificator_tests
 {
 using namespace std;
@@ -547,7 +549,8 @@ UNIT_TEST(Classificator_MikshatResourcesAndTracks)
     {
       auto const * rule = GetMikshatRule(path, 10, GeomType::Point, drule::symbol);
       TEST(rule && rule->GetSymbol(), (style, path));
-      TEST_EQUAL(rule->GetSymbol()->name, path.begin()[1] == "fuel" ? "fuel-s" : "drinking-water-s", (style, path));
+      auto const expectedIcon = std::string_view(path.begin()[1]) == "fuel" ? "fuel-s" : "drinking-water-s";
+      TEST_EQUAL(rule->GetSymbol()->name, expectedIcon, (style, path));
       TEST_GREATER_OR_EQUAL(rule->GetSymbol()->min_distance, 48, (style, path));
     }
 
