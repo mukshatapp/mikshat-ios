@@ -439,8 +439,17 @@ UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualElectricLineAtTwoKilo
   {
     auto feature = map.Get(index);
     auto const screen = ScreenFor(focus, ruler);
+    auto const drawScale = df::GetDrawTileScale(screen);
+    bool const hadPath = feature::HasMikshatRenderableGeometry(*feature, drawScale);
+    auto const originalPointCount = feature->GetPointsCount();
     auto const style = StyleFor(*feature, screen);
     TEST(!style.m_lineRules.empty(), (index, ruler));
+    TEST(feature::HasMikshatRenderableGeometry(*feature, drawScale),
+         ("Style promotion must resolve a one-point header into the actual stored electric path", index, ruler));
+    std::cout << "MIKSHAT_ELECTRIC_GPU_GEOMETRY {\"feature\":" << index << ",\"rulerMetres\":" << ruler
+              << ",\"drawScale\":" << drawScale << ",\"originalPoints\":" << originalPointCount
+              << ",\"hadPath\":" << (hadPath ? "true" : "false")
+              << ",\"promotedPoints\":" << feature->GetPointsCount() << "}\n";
     df::test_support::ShapeTestFixture fixture;
     fixture.SetScreen(screen);
     fixture.Render("Actual MWM electric line at the metric ruler / generated style", kWidth, kHeight, [&](auto & f)

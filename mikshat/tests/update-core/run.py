@@ -21,7 +21,8 @@ SUITES = {
         r"ForEachFeatureID_(Test|WorldGeometryScaleContract)$|MikshatOverview_|MikshatDetails_",
         (r"ForEachFeatureID_Test$", r"ForEachFeatureID_WorldGeometryScaleContract$",
          r"MikshatOverview_SaudiIndexedPoints$", r"MikshatOverview_PreservesWorldAndCancellation$",
-         r"MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry$"),
+         r"MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry$",
+         r"MikshatDetails_LateElectricLineBasePointUsesAuthenticLOD$"),
     ),
     "indexer_tests": (
         r"classificator_tests\.cpp::|scale_index_reading_tests\.cpp::|visibility_test\.cpp::|Feature_NamedFaydaSelector$",

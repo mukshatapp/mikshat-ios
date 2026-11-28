@@ -93,6 +93,16 @@ inline bool IsMikshatOverviewGeometry(FeatureType & feature)
          (GetMikshatOutdoorFeatureVisibility(feature) & kMikshatAllVisibility) != 0;
 }
 
+inline bool HasMikshatRenderableGeometry(FeatureType & feature, int scale)
+{
+  if (feature.IsEmptyGeometry(scale))
+    return false;
+  // An outer line keeps its header's base point even when this LOD has no
+  // path. IsEmptyGeometry deliberately reports that one-point buffer nonempty;
+  // a drawable line needs at least two stored points.
+  return feature.GetGeomType() != GeomType::Line || feature.GetPointsCount() > 1;
+}
+
 // Existing MWMs may omit low-detail geometry. Retain it whenever available;
 // otherwise decode authentic stored coordinates, without changing tile zoom.
 // allDetails is supplied only at the actual 2 km ruler and closer; the earlier
@@ -104,7 +114,7 @@ inline void PrepareMikshatOverviewGeometry(FeatureType & feature, int drawScale,
       ((allDetails && feature.GetGeomType() != GeomType::Point) ||
        (drawScale <= 14 && IsMikshatOverviewGeometry(feature))))
   {
-    if (!feature.IsEmptyGeometry(drawScale))
+    if (HasMikshatRenderableGeometry(feature, drawScale))
       return;
     if (allDetails && !IsMikshatOverviewGeometry(feature))
     {
@@ -113,7 +123,7 @@ inline void PrepareMikshatOverviewGeometry(FeatureType & feature, int drawScale,
       for (int scale = drawScale + 1; scale <= info->m_maxScale; ++scale)
       {
         feature.ResetGeometry();
-        if (!feature.IsEmptyGeometry(scale))
+        if (HasMikshatRenderableGeometry(feature, scale))
           return;
       }
     }

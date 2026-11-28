@@ -2,8 +2,10 @@
 
 #include "map/features_fetcher.hpp"
 
+#include "drape_frontend/gui/ruler_helper.hpp"
 #include "drape_frontend/stylist.hpp"
 #include "drape_frontend/tile_utils.hpp"
+#include "drape_frontend/visual_params.hpp"
 
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
@@ -15,6 +17,8 @@
 #include "indexer/transliteration_loader.hpp"
 
 #include "platform/map_compatibility.hpp"
+
+#include "base/scope_guard.hpp"
 
 #include <glaze/json.hpp>
 
@@ -261,14 +265,53 @@ UNIT_TEST(MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry)
   TEST_EQUAL(registered.second, MwmSet::RegResult::Success, ());
   auto const info = registered.first.GetInfo();
   TEST_EQUAL(info->GetType(), MwmInfo::COUNTRY, ());
-  uint8_t constexpr zoom = 12;
-  auto const tile = df::GetTileKeyByPoint(info->m_bordersRect.Center(), zoom);
-  auto const rect = tile.GetWrappedDataRect();
-  auto const mask = feature::GetMikshatOutdoorVisibility(2000.0);
+  SCOPE_GUARD(RestoreVisualParams, [] { df::VisualParams::Init(1.0, 1024); });
+  uint32_t constexpr width = 1179, height = 2556;
+  double constexpr density = 3.0;
+  df::VisualParams::Init(density, df::CalculateTileSize(width, height));
+  auto const screenAtTwoKm = [](m2::PointD const & center)
+  {
+    auto const east = mercator::GetSmPoint(center, 1990.0, 0.0);
+    ScreenBase screen;
+    screen.OnSize(0, 0, width, height);
+    screen.SetFromParams(center, 0.0, (east.x - center.x) / (60.0 * density));
+    TEST_EQUAL(gui::RulerHelper::GetMetricRulerDistance(screen), 2000.0, (center));
+    return screen;
+  };
+  FeaturesLoaderGuard loader(source.GetDataSource(), registered.first);
+  TEST_GREATER(loader.GetNumFeatures(), 0, ());
+  std::set<df::TileKey> inspectedTiles;
   std::vector<FeatureID> expected;
-  source.ForEachFeatureID(rect, [&](FeatureID const & id) { expected.push_back(id); }, info->m_maxScale);
-  std::sort(expected.begin(), expected.end());
-  expected.erase(std::unique(expected.begin(), expected.end()), expected.end());
+  ScreenBase selectedScreen;
+  df::TileKey tile;
+  // This route fixture retains country-sized header bounds. Select a populated
+  // genuine 2 km tile from stored feature positions, never the empty bounds
+  // centre. Setup is bounded; the selected tile's actual index is not capped.
+  auto const stride = std::max<size_t>(1, loader.GetNumFeatures() / 64);
+  for (size_t index = 0; index < loader.GetNumFeatures(); index += stride)
+  {
+    auto feature = loader.GetFeatureByIndex(static_cast<uint32_t>(index));
+    auto const screen = screenAtTwoKm(feature::GetCenter(*feature));
+    auto const candidate = df::GetTileKeyByPoint(screen.GlobalRect().GlobalCenter(), df::GetDrawTileScale(screen));
+    if (!inspectedTiles.insert(candidate).second)
+      continue;
+    std::vector<FeatureID> ids;
+    source.ForEachFeatureID(candidate.GetWrappedDataRect(), [&](FeatureID const & id) { ids.push_back(id); },
+                            info->m_maxScale);
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    if (ids.size() > expected.size())
+    {
+      expected = std::move(ids);
+      tile = candidate;
+      selectedScreen = screen;
+    }
+  }
+  auto const zoom = tile.m_zoomLevel;
+  auto const rect = tile.GetWrappedDataRect();
+  auto const rulerMetres = gui::RulerHelper::GetMetricRulerDistance(selectedScreen);
+  TEST_EQUAL(rulerMetres, 2000.0, ());
+  auto const mask = feature::GetMikshatOutdoorVisibility(rulerMetres);
   TEST_GREATER(expected.size(), 512, ("Dense real tile must exceed both former 256-feature category caps"));
 
   auto const started = std::chrono::steady_clock::now();
@@ -284,11 +327,12 @@ UNIT_TEST(MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry)
     else
     {
       geometry == feature::GeomType::Line ? ++lines : ++areas;
-      bool const wasEmpty = ft.IsEmptyGeometry(zoom);
+      bool const wasEmpty = !feature::HasMikshatRenderableGeometry(ft, zoom);
       auto const before = wasEmpty ? m2::RectD{} : ft.GetLimitRect(zoom);
       auto const countBefore = geometry == feature::GeomType::Line ? ft.GetPointsCount() : ft.GetTrgVerticesCount(zoom);
       feature::PrepareMikshatOverviewGeometry(ft, zoom, true);
-      TEST(!ft.IsEmptyGeometry(zoom), ("Fallback must decode authentic available geometry", ft.GetID()));
+      TEST(feature::HasMikshatRenderableGeometry(ft, zoom),
+           ("Fallback must decode a drawable authentic path/polygon, not just a line base point", ft.GetID()));
       if (wasEmpty)
         ++fallback;
       else
@@ -314,6 +358,8 @@ UNIT_TEST(MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry)
   std::cout << "MIKSHAT_TWO_KM_DENSE {\"ids\":" << actual.size() << ",\"points\":" << points
             << ",\"lines\":" << lines << ",\"areas\":" << areas << ",\"fallback\":" << fallback
             << ",\"preservedCoarse\":" << preservedCoarse << ",\"styled\":" << styled
+            << ",\"rulerMetres\":" << rulerMetres << ",\"drawScale\":" << static_cast<int>(zoom)
+            << ",\"sampledCandidateTiles\":" << inspectedTiles.size()
             << ",\"indexStyleGeometrySeconds\":" << elapsed << "}\n";
 
   size_t callbacks = 0;
@@ -323,7 +369,6 @@ UNIT_TEST(MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry)
   source.ForEachFeatureIDForRendering(rect, [&](FeatureID const &) { ++callbacks; }, zoom,
                                       [&] { return callbacks >= 5; }, mask);
   TEST_EQUAL(callbacks, 5, ("Cancellation must also reach full-detail reads"));
-  FeaturesLoaderGuard loader(source.GetDataSource(), registered.first);
   auto closeFeature = loader.GetFeatureByIndex(expected.front().m_index);
   auto const closeCenter = feature::GetCenter(*closeFeature);
   size_t indexCallbacks = 0;
@@ -341,6 +386,46 @@ UNIT_TEST(MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry)
     source.ForEachFeatureIDForRendering(smallRect, [&](FeatureID const & id) { close.push_back(id); }, dataScale, {},
                                         mask);
     TEST_EQUAL(close, native, ("At native detail scale, the index contract is unchanged", scale));
+  }
+}
+
+UNIT_TEST(MikshatDetails_LateElectricLineBasePointUsesAuthenticLOD)
+{
+  classificator::Load();
+  FeaturesFetcher source;
+  auto const registered = source.RegisterMap(platform::LocalCountryFile::MakeForTesting("minsk-pass"));
+  TEST_EQUAL(registered.second, MwmSet::RegResult::Success, ());
+  FeaturesLoaderGuard loader(source.GetDataSource(), registered.first);
+  uint32_t constexpr index = 8325;
+  auto original = loader.GetFeatureByIndex(index);
+  TEST(feature::TypesHolder(*original).Has(classif().GetTypeByPath({"power", "minor_line"})), ());
+  TEST_EQUAL(original->GetGeomType(), feature::GeomType::Line, ());
+  for (int const scale : {12, 13, 14, 15, 17})
+  {
+    // Independently decode candidate LODs from fresh source features. The
+    // expected path must be the nearest available one, not an assumed z17 copy.
+    std::vector<m2::PointD> expected;
+    for (int readScale = scale; readScale <= scales::GetUpperScale(); ++readScale)
+    {
+      auto candidate = loader.GetFeatureByIndex(index);
+      candidate->IsEmptyGeometry(readScale);
+      if (candidate->GetPointsCount() < 2)
+        continue;
+      candidate->ForEachPoint([&](auto const & point) { expected.push_back(point); }, readScale);
+      break;
+    }
+    TEST_GREATER(expected.size(), 1, ("The pinned source must contain an authentic drawable LOD", scale));
+    auto ft = loader.GetFeatureByIndex(index);
+    bool const lateLOD = scale <= 14;
+    TEST(!ft->IsEmptyGeometry(scale), ("A header base point makes the legacy empty check false", scale));
+    TEST_EQUAL(feature::HasMikshatRenderableGeometry(*ft, scale), !lateLOD, (scale));
+    if (lateLOD)
+      TEST_EQUAL(ft->GetPointsCount(), 1, ("Direct native decoding proves this missing LOD is one base point", scale));
+    feature::PrepareMikshatOverviewGeometry(*ft, scale, true);
+    TEST(feature::HasMikshatRenderableGeometry(*ft, scale), (scale));
+    std::vector<m2::PointD> actual;
+    ft->ForEachPoint([&](auto const & point) { actual.push_back(point); }, scale);
+    TEST_EQUAL(actual, expected, ("Load nearest authentic LOD and preserve existing closer coordinates", scale));
   }
 }
 
@@ -424,7 +509,7 @@ UNIT_TEST(MikshatOverview_SaudiIndexedPoints)
   TEST_EQUAL(world.second, MwmSet::RegResult::Success, ());
 
   std::array<ms::LatLon, 3> const locations = {{{26.2317333333, 44.9453}, {25.4031, 47.2858166667}, {24.65, 46.71}}};
-  size_t totalPromoted = 0;
+  size_t totalPromotedPoints = 0;
   for (size_t location = 0; location < locations.size(); ++location)
   {
     auto const center = mercator::FromLatLon(locations[location]);
@@ -439,24 +524,47 @@ UNIT_TEST(MikshatOverview_SaudiIndexedPoints)
       TEST(std::includes(rendered.begin(), rendered.end(), normal.begin(), normal.end()), (location, scale));
       std::vector<FeatureID> promoted;
       std::set_difference(rendered.begin(), rendered.end(), normal.begin(), normal.end(), std::back_inserter(promoted));
-      TEST_LESS_OR_EQUAL(promoted.size(), 512, ("Overview additions have a hard memory/count budget"));
+      TEST_LESS_OR_EQUAL(promoted.size(), 640, ("Overview keeps its 256 point/256 geometry/128 protected budgets"));
+      size_t pointBudget = 0, geometryBudget = 0, protectedBudget = 0, promotedPoints = 0;
       source.GetDataSource().ReadFeatures([&](FeatureType & feature)
       {
         TEST(feature.GetID().m_mwmId == north.first || feature.GetID().m_mwmId == south.first,
-             ("Only downloaded country points are promoted"));
-        TEST_EQUAL(feature.GetGeomType(), feature::GeomType::Point, (feature.GetID()));
-        TEST(rect.IsPointInside(feature.GetCenter()), ("Spatial index covering must not leak off-tile points"));
-        TEST(!feature.IsEmptyGeometry(scale), ("Point geometry remains valid at the actual draw zoom"));
+             ("Only downloaded Country features are promoted; World retains its native contract"));
+        auto const category = feature::GetMikshatOutdoorFeatureVisibility(feature);
+        bool const point = feature.GetGeomType() == feature::GeomType::Point;
+        if (category & feature::kMikshatProtectedVisibility)
+          ++protectedBudget;
+        else if (point)
+          ++pointBudget;
+        else
+          ++geometryBudget;
+        if (point)
+        {
+          ++promotedPoints;
+          TEST(rect.IsPointInside(feature.GetCenter()), ("Spatial covering must not leak off-tile points"));
+        }
+        else
+        {
+          TEST(feature::IsMikshatOverviewGeometry(feature),
+               ("Non-point additions must belong to the existing outdoor/protected overview classes", feature.GetID()));
+          feature::PrepareMikshatOverviewGeometry(feature, scale);
+          TEST(feature::HasMikshatRenderableGeometry(feature, scale), (feature.GetID(), scale));
+          TEST(rect.IsIntersect(feature.GetLimitRect(scale)), ("Authentic promoted geometry intersects this tile"));
+        }
       }, promoted);
-      totalPromoted += promoted.size();
+      TEST_LESS_OR_EQUAL(pointBudget, 256, ());
+      TEST_LESS_OR_EQUAL(geometryBudget, 256, ());
+      TEST_LESS_OR_EQUAL(protectedBudget, 128, ());
+      totalPromotedPoints += promotedPoints;
       auto const elapsed =
           std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
       std::cout << "MIKSHAT_OVERVIEW {\"location\":" << location << ",\"drawZoom\":" << scale
-                << ",\"nativeIds\":" << normal.size() << ",\"promotedPoints\":" << promoted.size()
+                << ",\"nativeIds\":" << normal.size() << ",\"promotedPoints\":" << promotedPoints
+                << ",\"promotedGeometry\":" << geometryBudget << ",\"promotedProtected\":" << protectedBudget
                 << ",\"milliseconds\":" << elapsed << "}\n";
     }
   }
-  TEST_GREATER(totalPromoted, 0, ("The real official map must prove that previously indexed-out points are added"));
+  TEST_GREATER(totalPromotedPoints, 0, ("The actual maps must still prove that indexed-out points are added"));
 
   // The supplied reference pin is approximately 6.1 km north of this
   // authentic South-map locality. Preserve its stored OSM position.
