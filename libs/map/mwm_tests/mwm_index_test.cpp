@@ -3,6 +3,7 @@
 #include "map/features_fetcher.hpp"
 
 #include "drape_frontend/stylist.hpp"
+#include "drape_frontend/tile_utils.hpp"
 
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
@@ -249,6 +250,98 @@ UNIT_TEST(MikshatOverview_PreservesWorldAndCancellation)
   source.ForEachFeatureIDForRendering(mercator::Bounds::FullRect(), [&](FeatureID const &) { ++callbacks; }, 9,
                                       [&] { return callbacks >= 5; });
   TEST_EQUAL(callbacks, 5, ("Tile cancellation must reach the renderer ID provider"));
+}
+
+UNIT_TEST(MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry)
+{
+  classificator::Load();
+  InitTransliterationInstanceWithDefaultDirs();
+  FeaturesFetcher source;
+  auto const registered = source.RegisterMap(platform::LocalCountryFile::MakeForTesting("minsk-pass"));
+  TEST_EQUAL(registered.second, MwmSet::RegResult::Success, ());
+  auto const info = registered.first.GetInfo();
+  TEST_EQUAL(info->GetType(), MwmInfo::COUNTRY, ());
+  uint8_t constexpr zoom = 12;
+  auto const tile = df::GetTileKeyByPoint(info->m_bordersRect.Center(), zoom);
+  auto const rect = tile.GetWrappedDataRect();
+  auto const mask = feature::GetMikshatOutdoorVisibility(2000.0);
+  std::vector<FeatureID> expected;
+  source.ForEachFeatureID(rect, [&](FeatureID const & id) { expected.push_back(id); }, info->m_maxScale);
+  std::sort(expected.begin(), expected.end());
+  expected.erase(std::unique(expected.begin(), expected.end()), expected.end());
+  TEST_GREATER(expected.size(), 512, ("Dense real tile must exceed both former 256-feature category caps"));
+
+  auto const started = std::chrono::steady_clock::now();
+  std::vector<FeatureID> actual;
+  source.ForEachFeatureIDForRendering(rect, [&](FeatureID const & id) { actual.push_back(id); }, zoom, {}, mask);
+  TEST_EQUAL(actual, expected, ("Every spatially indexed detail is eligible, without category truncation"));
+  size_t points = 0, lines = 0, areas = 0, fallback = 0, preservedCoarse = 0, styled = 0;
+  source.GetDataSource().ReadFeatures([&](FeatureType & ft)
+  {
+    auto const geometry = ft.GetGeomType();
+    if (geometry == feature::GeomType::Point)
+      ++points;
+    else
+    {
+      geometry == feature::GeomType::Line ? ++lines : ++areas;
+      bool const wasEmpty = ft.IsEmptyGeometry(zoom);
+      auto const before = wasEmpty ? m2::RectD{} : ft.GetLimitRect(zoom);
+      auto const countBefore = geometry == feature::GeomType::Line ? ft.GetPointsCount() : ft.GetTrgVerticesCount(zoom);
+      feature::PrepareMikshatOverviewGeometry(ft, zoom, true);
+      TEST(!ft.IsEmptyGeometry(zoom), ("Fallback must decode authentic available geometry", ft.GetID()));
+      if (wasEmpty)
+        ++fallback;
+      else
+      {
+        TEST_EQUAL(ft.GetLimitRect(zoom), before, ("Available coarse coordinates remain unchanged", ft.GetID()));
+        auto const countAfter =
+            geometry == feature::GeomType::Line ? ft.GetPointsCount() : ft.GetTrgVerticesCount(zoom);
+        TEST_EQUAL(countAfter, countBefore, ("Existing coarse vertex count is not inflated", ft.GetID()));
+        ++preservedCoarse;
+      }
+    }
+    df::Stylist const style(ft, zoom, StringUtf8Multilang::kEnglishCode, MapStyleDefaultLight, mask);
+    if (style.m_symbolRule || style.m_captionRule || style.m_areaRule || !style.m_lineRules.empty())
+      ++styled;
+  }, actual);
+  auto const elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+  TEST_GREATER(points, 0, ());
+  TEST_GREATER(lines, 0, ());
+  TEST_GREATER(areas, 0, ());
+  TEST_GREATER(fallback, 0, ("Real late geometry must exercise the fallback"));
+  TEST_GREATER(preservedCoarse, 0, ("Real coarse geometry must stay unchanged"));
+  TEST_GREATER(styled, 0, ());
+  std::cout << "MIKSHAT_TWO_KM_DENSE {\"ids\":" << actual.size() << ",\"points\":" << points
+            << ",\"lines\":" << lines << ",\"areas\":" << areas << ",\"fallback\":" << fallback
+            << ",\"preservedCoarse\":" << preservedCoarse << ",\"styled\":" << styled
+            << ",\"indexStyleGeometrySeconds\":" << elapsed << "}\n";
+
+  size_t callbacks = 0;
+  source.ForEachFeatureIDForRendering(rect, [&](FeatureID const &) { ++callbacks; }, zoom,
+                                      [] { return true; }, mask);
+  TEST_EQUAL(callbacks, 0, ());
+  source.ForEachFeatureIDForRendering(rect, [&](FeatureID const &) { ++callbacks; }, zoom,
+                                      [&] { return callbacks >= 5; }, mask);
+  TEST_EQUAL(callbacks, 5, ("Cancellation must also reach full-detail reads"));
+  FeaturesLoaderGuard loader(source.GetDataSource(), registered.first);
+  auto closeFeature = loader.GetFeatureByIndex(expected.front().m_index);
+  auto const closeCenter = feature::GetCenter(*closeFeature);
+  size_t indexCallbacks = 0;
+  source.GetDataSource().ForEachFeatureIDInRectForMWM([&](FeatureID const &) { ++indexCallbacks; }, rect,
+                                                      info->m_maxScale, registered.first,
+                                                      [&] { return indexCallbacks >= 5; }, covering::LowLevelsOnly);
+  TEST_EQUAL(indexCallbacks, 5, ("Cancellation is checked inside the full-detail spatial index reader"));
+  for (int const scale : {17, 18, 19})
+  {
+    auto const smallRect = df::GetTileKeyByPoint(closeCenter, scale).GetWrappedDataRect();
+    int const dataScale = std::min(scale, scales::GetUpperScale());
+    auto const native = ReadOverviewIds(source, smallRect, dataScale, false);
+    TEST(!native.empty(), ("Close zoom comparisons must exercise real indexed IDs", scale));
+    std::vector<FeatureID> close;
+    source.ForEachFeatureIDForRendering(smallRect, [&](FeatureID const & id) { close.push_back(id); }, dataScale, {},
+                                        mask);
+    TEST_EQUAL(close, native, ("At native detail scale, the index contract is unchanged", scale));
+  }
 }
 
 #ifdef MIKSHAT_SAUDI_OVERVIEW_TESTS

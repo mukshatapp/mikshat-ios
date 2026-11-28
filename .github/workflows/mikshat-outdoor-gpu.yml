@@ -2,7 +2,7 @@ name: Mikshat outdoor native OpenGL rendering
 
 'on':
   push:
-    branches: [feature/automatic-outdoor-map-styling-4.6.20, fix/organic-maps-routing-4.6.21]
+    branches: [feature/automatic-outdoor-map-styling-4.6.20, fix/organic-maps-routing-4.6.21, feature/carplay-controls]
   workflow_dispatch:
 
 permissions:
@@ -62,6 +62,7 @@ jobs:
               'OutdoorGpuFixture_MikshatOutdoorGPU_ActualLocalityCaptions15km',
               'OutdoorGpuFixture_MikshatOutdoorGPU_ActualDirtAndWadi20km',
               'OutdoorGpuFixture_MikshatOutdoorGPU_ActualProtectedBoundary50To2km',
+              'OutdoorGpuFixture_MikshatOutdoorGPU_ActualElectricLineAtTwoKilometres',
           )
           patterns = tuple(r'::' + re.escape(case) + r'$' for case in cases)
           runner.SUITES = {'drape_frontend_tests': (r'::(' + '|'.join(cases) + r')$', patterns)}

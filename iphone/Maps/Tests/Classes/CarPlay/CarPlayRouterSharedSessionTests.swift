@@ -16,6 +16,7 @@ final class CarPlayRouterSharedSessionTests: XCTestCase {
     MWMRouter.enableAutoAddLastLocation(false)
     MWMRouter.setType(.ruler)
     router = CarPlayRouter()
+    router.setRoutingPresentationActive(true)
   }
 
   override func tearDown() {
@@ -24,6 +25,7 @@ final class CarPlayRouterSharedSessionTests: XCTestCase {
     if let previousRouterType {
       MWMRouter.setType(previousRouterType)
     }
+    MWMRouter.enableAutoAddLastLocation(true)
     router = nil
     super.tearDown()
   }
@@ -149,6 +151,75 @@ final class CarPlayRouterSharedSessionTests: XCTestCase {
     XCTAssertEqual(listener.eventCount, 0)
     XCTAssertTrue(MWMRouter.isMikshatDirectActive())
     XCTAssertEqual(MWMRouter.type(), .ruler)
+  }
+
+  func testDisconnectDiscardsStaleTripWithoutReopeningPhonePreview() throws {
+    MWMRouter.setType(.vehicle)
+    seedEndpoints()
+    router.previewTrip = try XCTUnwrap(currentTrip())
+    router.setRoutingPresentationActive(true)
+    MWMRouter.stopRouting()
+
+    router.restorePhoneRoutingPresentation()
+    router.restoreTripPreviewOnCarplay(beforeRootTemplateDidAppear: false)
+
+    XCTAssertNil(router.previewTrip)
+    XCTAssertFalse(MWMRouter.isRoutingActive())
+    XCTAssertFalse(MWMRouter.isOnRoute())
+    XCTAssertEqual(MWMRouter.pointsCount(), 0)
+    XCTAssertEqual(MWMNavigationDashboardManager.shared().state, .closed)
+  }
+
+  func testDisconnectPreservesActiveDirectGuidanceAndClosesPhonePreview() throws {
+    try startCoreDirectTrip()
+    router.previewTrip = try XCTUnwrap(router.restoredDirectTrip())
+    router.setRoutingPresentationActive(true)
+    let originalPoints = MWMRouter.points().map(\.title)
+
+    for _ in 0..<3 {
+      router.restorePhoneRoutingPresentation()
+      router.restoreTripPreviewOnCarplay(beforeRootTemplateDidAppear: false)
+      XCTAssertTrue(MWMRouter.isMikshatDirectActive())
+      XCTAssertEqual(MWMRouter.type(), .ruler)
+      XCTAssertEqual(MWMRouter.points().map(\.title), originalPoints)
+      XCTAssertEqual(MWMNavigationDashboardManager.shared().state, .closed)
+      XCTAssertNil(router.previewTrip)
+      router.setRoutingPresentationActive(true)
+    }
+  }
+
+  func testDisconnectRestoresDestinationOnlyPreviewWithoutAddingAnOrigin() {
+    MWMRouter.addPoint(point(type: .finish, title: "Destination", coordinate: 13))
+    router.setRoutingPresentationActive(true)
+    MWMRouter.hideNavigationMapControls()
+
+    router.restorePhoneRoutingPresentation()
+
+    XCTAssertNil(MWMRouter.startPoint())
+    XCTAssertEqual(MWMRouter.points().map(\.title), ["Destination"])
+    XCTAssertEqual(MWMRouter.type(), .ruler)
+    XCTAssertFalse(MWMRouter.isRoutingActive())
+    XCTAssertEqual(MWMNavigationDashboardManager.shared().state, .prepare)
+  }
+
+  func testDisconnectRestoresBuiltPreviewWithoutRebuildingTheCoreRoute() {
+    seedEndpoints()
+    MWMRouter.rebuild(withBestRouter: false)
+    let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      MWMNavigationDashboardManager.shared().state == .ready
+    }, object: nil)
+    wait(for: [ready], timeout: 5)
+    XCTAssertTrue(MWMRouter.isRouteValid())
+    router.setRoutingPresentationActive(true)
+    MWMRouter.hideNavigationMapControls()
+
+    router.restorePhoneRoutingPresentation()
+
+    XCTAssertTrue(MWMRouter.isRouteValid(), "Returning the map must not start another route build.")
+    XCTAssertFalse(MWMRouter.isOnRoute())
+    XCTAssertEqual(MWMRouter.points().map(\.title), ["Origin", "Destination"])
+    XCTAssertEqual(MWMRouter.type(), .ruler)
+    XCTAssertEqual(MWMNavigationDashboardManager.shared().state, .ready)
   }
 
   private func seedEndpoints() {

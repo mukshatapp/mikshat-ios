@@ -12841,7 +12841,7 @@ zh-Hant:水庫
 # Do not add the "water" search term
 waterway-river|waterway-stream|natural-water-river
 en:River|stream|creek|brook
-ar:نهر|تيار مائي
+ar:مسيل|نهر|تيار مائي|نهر متقطع|تيار مائي متقطع|تيار ماء متقطع
 be:Рака|ручай
 bg:Река|течение|рекичка|поток
 cs:Řeka

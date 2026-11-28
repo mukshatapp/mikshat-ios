@@ -668,6 +668,19 @@ UNIT_TEST(Classificator_MikshatResourcesAndTracks)
   });
 }
 
+UNIT_TEST(Classificator_MikshatElectricLinesInAllStyles)
+{
+  styles::RunForEveryMapStyle([](MapStyle style)
+  {
+    for (auto const & path : {base::StringIL{"power", "line"}, {"power", "minor_line"}})
+      for (int zoom = 6; zoom <= scales::GetUpperStyleScale(); ++zoom)
+      {
+        auto const * rule = GetMikshatRule(path, zoom, GeomType::Line, drule::line);
+        TEST(rule && rule->GetLine() && rule->GetLine()->width > 0, (style, path, zoom));
+      }
+  });
+}
+
 UNIT_TEST(Classificator_MikshatLandAndProtectedPalette)
 {
   styles::RunForEveryMapStyle([](MapStyle style)

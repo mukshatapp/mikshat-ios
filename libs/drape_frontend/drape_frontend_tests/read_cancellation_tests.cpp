@@ -404,4 +404,45 @@ UNIT_CLASS_TEST(ReadCoverageFixture, OutdoorVisibility_RulerTierRereadsOnceWitho
              ("The exact screen policy must reach the native index reader"));
   CheckLifecycle();
 }
+UNIT_CLASS_TEST(ReadCoverageFixture, AllDetailsVisibility_TwoKilometreTierRereadsOnce)
+{
+  auto const screenAt = [](double metres)
+  {
+    auto const center = mercator::FromLatLon(25.0, 45.0);
+    auto const east = mercator::GetSmPoint(center, metres, 0.0);
+    ScreenBase screen;
+    screen.OnSize(0, 0, 256, 256);
+    screen.SetFromParams(center, 0.0, (east.x - center.x) / 60.0);
+    return screen;
+  };
+  // GetSmPoint uses an approximate metre conversion; keep both samples clear of the ruler boundary.
+  m_screen = screenAt(1990.0);
+  auto const originalScale = df::GetDrawTileScale(m_screen);
+  TEST_EQUAL(gui::RulerHelper::GetMetricRulerDistance(m_screen), 2000.0, ());
+  Update({m_a});
+  TEST(WaitForReads(1), ());
+  auto const revision = m_reader.GetCancellationRevision();
+  Update({m_a});
+  TEST_EQUAL(m_reader.GetCancellationRevision(), revision, ());
+
+  m_screen = screenAt(2010.0);
+  TEST_EQUAL(df::GetDrawTileScale(m_screen), originalScale, ());
+  TEST_EQUAL(gui::RulerHelper::GetMetricRulerDistance(m_screen), 5000.0, ());
+  Update({m_a});
+  TEST(WaitForReads(2), ());
+  TEST_EQUAL(m_reader.GetCancellationRevision(), revision + 1, ("The category transition retires the old tile"));
+
+  m_screen = screenAt(2020.0);
+  TEST_EQUAL(df::GetDrawTileScale(m_screen), originalScale, ());
+  Update({m_a});
+  TEST_EQUAL(m_reader.GetCancellationRevision(), revision + 1,
+             ("The same ruler tier must not repeat registration or reads"));
+  Stop();
+  TEST_EQUAL(m_indexReads, 2, ());
+  TEST_EQUAL(m_readVisibility,
+             (std::vector<uint8_t>{feature::kMikshatAllVisibility | feature::kMikshatDetailVisibility,
+                                   feature::kMikshatAllVisibility}),
+             ("The exact screen policy must reach the native index reader"));
+  CheckLifecycle();
+}
 }  // namespace read_cancellation_tests

@@ -2,18 +2,16 @@ import CarPlay
 
 final class MapTemplateBuilder {
   enum MapButtonType {
-    case startPanning
     case zoomIn
     case zoomOut
     case recenter
-    case northUp
-    case headingUp
   }
 
   enum BarButtonType {
     case dismissPaning
     case destination
     case settings
+    case mapOptions
     case mute
     case unmute
     case redirectRoute
@@ -45,15 +43,9 @@ final class MapTemplateBuilder {
   class func buildTripPreviewTemplate(forTrips trips: [CPTrip]) -> CPMapTemplate {
     let mapTemplate = CPMapTemplate()
     mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.preview, trips: trips)
-    setupMapButtons(mapTemplate, positionMode: .pendingPosition, allowsPanning: false)
+    setupMapButtons(mapTemplate)
     mapTemplate.leadingNavigationBarButtons = []
-    let settingsButton = buildBarButton(type: .settings) { [weak mapTemplate] _ in
-      guard let mapTemplate else { return }
-      mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.previewSettings)
-      let gridTemplate = SettingsTemplateBuilder.buildGridTemplate()
-      CarPlayService.shared.pushTemplate(gridTemplate, animated: true)
-    }
-    mapTemplate.trailingNavigationBarButtons = [settingsButton]
+    mapTemplate.trailingNavigationBarButtons = [buildMapOptionsButton(for: mapTemplate, allowsPanning: false)]
     return mapTemplate
   }
 
@@ -61,30 +53,18 @@ final class MapTemplateBuilder {
 
   class func configureBaseUI(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode, isOnRoute: Bool) {
     mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.main)
-    setupMapButtons(mapTemplate, positionMode: positionMode)
+    setupMapButtons(mapTemplate)
     setupLeadingNavigationBarButtons(mapTemplate, positionMode: positionMode, isOnRoute: isOnRoute)
-    let settingsButton = buildBarButton(type: .settings) { _ in
-      let gridTemplate = SettingsTemplateBuilder.buildGridTemplate()
-      CarPlayService.shared.pushTemplate(gridTemplate, animated: true)
-    }
+    let optionsButton = buildMapOptionsButton(for: mapTemplate)
     let informationButton = buildBarButton(type: .tripInformation) { _ in
       CarPlayService.shared.showTripInformation()
     }
-    mapTemplate.trailingNavigationBarButtons = [settingsButton, informationButton]
+    mapTemplate.trailingNavigationBarButtons = [optionsButton, informationButton]
   }
 
   class func configurePanUI(_ mapTemplate: CPMapTemplate) {
     mapTemplate.hidesButtonsWithNavigationBar = false
-    let recenterButton = buildMapButton(type: .recenter) { _ in
-      CarPlayService.shared.recenterMap()
-    }
-    let zoomInButton = buildMapButton(type: .zoomIn) { _ in
-      FrameworkHelper.zoomMap(.in)
-    }
-    let zoomOutButton = buildMapButton(type: .zoomOut) { _ in
-      FrameworkHelper.zoomMap(.out)
-    }
-    mapTemplate.mapButtons = [recenterButton, zoomInButton, zoomOutButton]
+    mapTemplate.mapButtons = buildPersistentMapButtons()
 
     let doneButton = buildBarButton(type: .dismissPaning) { [weak mapTemplate] _ in
       mapTemplate?.dismissPanningInterface(animated: true)
@@ -95,33 +75,46 @@ final class MapTemplateBuilder {
 
   class func configureNavigationUI(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode) {
     mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.navigation)
-    setupMapButtons(mapTemplate, positionMode: positionMode)
+    setupMapButtons(mapTemplate)
     setupLeadingNavigationBarButtons(mapTemplate, positionMode: positionMode, isOnRoute: true)
     let endButton = buildBarButton(type: .endRoute) { _ in
       CarPlayService.shared.cancelCurrentTrip()
     }
-    let informationButton = buildBarButton(type: .tripInformation) { _ in
-      CarPlayService.shared.showTripInformation()
-    }
-    mapTemplate.trailingNavigationBarButtons = [informationButton, endButton]
+    let optionsButton = buildMapOptionsButton(for: mapTemplate)
+    mapTemplate.trailingNavigationBarButtons = [optionsButton, endButton]
     mapTemplate.guidanceBackgroundColor = Constants.carPlayGuidanceBackgroundColor
   }
 
   // MARK: - Conditional navigation buttons
 
-  class func setupMapButtons(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode, northUp: Bool? = nil, allowsPanning: Bool = true) {
+  class func setupMapButtons(_ mapTemplate: CPMapTemplate) {
     mapTemplate.hidesButtonsWithNavigationBar = false
     guard !mapTemplate.isPanningInterfaceVisible else { return }
-    let panningButton = buildMapButton(type: .startPanning) { [weak mapTemplate] _ in
-      mapTemplate?.showPanningInterface(animated: true)
+    mapTemplate.mapButtons = buildPersistentMapButtons()
+  }
+
+  private class func buildPersistentMapButtons() -> [CPMapButton] {
+    let zoomInButton = buildMapButton(type: .zoomIn) { _ in
+      FrameworkHelper.zoomMap(.in)
+    }
+    let zoomOutButton = buildMapButton(type: .zoomOut) { _ in
+      FrameworkHelper.zoomMap(.out)
     }
     let recenterButton = buildMapButton(type: .recenter) { _ in
       CarPlayService.shared.recenterMap()
     }
-    let orientationButton = buildMapButton(type: (northUp ?? CarPlayService.shared.isNorthUp) ? .northUp : .headingUp) { _ in
-      CarPlayService.shared.toggleMapOrientation()
+    return [zoomInButton, zoomOutButton, recenterButton]
+  }
+
+  private class func buildMapOptionsButton(for mapTemplate: CPMapTemplate, allowsPanning: Bool = true) -> CPBarButton {
+    buildBarButton(type: .mapOptions) { [weak mapTemplate] _ in
+      guard let mapTemplate else { return }
+      if let info = mapTemplate.userInfo as? MapInfo, info.type == CPConstants.TemplateType.preview {
+        mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.previewSettings, trips: info.trips)
+      }
+      let options = SettingsTemplateBuilder.buildMapOptionsTemplate(for: mapTemplate, allowsPanning: allowsPanning)
+      CarPlayService.shared.pushTemplate(options, animated: true)
     }
-    mapTemplate.mapButtons = allowsPanning ? [recenterButton, orientationButton, panningButton] : [recenterButton, orientationButton]
   }
 
   class func setupLeadingNavigationBarButtons(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode, isOnRoute: Bool) {
@@ -156,12 +149,9 @@ final class MapTemplateBuilder {
 
   private class func buildMapButton(type: MapButtonType, action: ((CPMapButton) -> Void)?) -> CPMapButton {
     let (image, focusedImage): (UIImage, UIImage) = switch type {
-    case .startPanning: (.btnCarplayPan, .btnCarplayPanFocused)
     case .zoomIn: (.btnZoomIn, .btnCarplayZoomInFocused)
     case .zoomOut: (.btnZoomOut, .btnCarplayZoomOutFocused)
     case .recenter: (.btnGetPosition, .btnCarplayGetPositionFocused)
-    case .northUp: orientationImages(symbolName: "n.circle")
-    case .headingUp: orientationImages(symbolName: "arrow.up.circle")
     }
     let button = CPMapButton(handler: action)
     // Original rendering keeps the artwork's own contrast; CarPlay would otherwise tint both states.
@@ -169,22 +159,11 @@ final class MapTemplateBuilder {
     button.image = image.withRenderingMode(.alwaysOriginal)
     button.focusedImage = resolveFocusedImage(focusedImage, for: CarPlayService.shared.templateTraitCollection)
     switch type {
-    case .startPanning: button.accessibilityLabel = L("mikshat_carplay_pan")
     case .zoomIn: button.accessibilityLabel = L("zoom_in")
     case .zoomOut: button.accessibilityLabel = L("zoom_out")
     case .recenter: button.accessibilityLabel = L("mikshat_carplay_gps")
-    case .northUp: button.accessibilityLabel = L("mikshat_carplay_north_up")
-    case .headingUp: button.accessibilityLabel = L("mikshat_carplay_heading_up")
     }
     return button
-  }
-
-  private class func orientationImages(symbolName: String) -> (UIImage, UIImage) {
-    let symbol = UIImage(systemName: symbolName,
-                         withConfiguration: UIImage.SymbolConfiguration(pointSize: 32, weight: .semibold))!
-    let color = UIColor.label.resolvedColor(with: CarPlayService.shared.templateTraitCollection)
-    return (symbol.withTintColor(color, renderingMode: .alwaysOriginal),
-            symbol.withTintColor(.white, renderingMode: .alwaysOriginal))
   }
 
   /// CarPlay sends the image of a map button in both appearances, but the focused image only as given,
@@ -203,6 +182,8 @@ final class MapTemplateBuilder {
       CPBarButton(title: L("pick_destination"), handler: action)
     case .settings:
       CPBarButton(image: UIImage.icCarplaySettings, handler: action)
+    case .mapOptions:
+      CPBarButton(title: L("mikshat_carplay_map_options"), handler: action)
     case .mute:
       CPBarButton(image: UIImage.icCarplayUnmuted, handler: action)
     case .unmute:

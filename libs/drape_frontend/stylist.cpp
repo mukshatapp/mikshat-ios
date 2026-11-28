@@ -11,6 +11,7 @@
 #include "drape/hatching_decl.hpp"
 
 #include <algorithm>
+#include <bitset>
 #include <limits>
 
 namespace df
@@ -224,6 +225,51 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
 
   feature::TypesHolder const types(f);
   Classificator const & cl = classif(style);
+  auto const & info = f.GetID().m_mwmId.GetInfo();
+  bool const allDetails = feature::HasMikshatDetailVisibility(outdoorVisibility) && info &&
+                          info->GetType() == MwmInfo::COUNTRY;
+  auto const getSuitable = [&](uint32_t type, feature::GeomType geometry, drule::KeysT & result)
+  {
+    auto const * object = cl.GetObject(type);
+    object->GetSuitable(zoomLevel, geometry, result);
+    if (!allDetails)
+      return;
+
+    // Check runtime branches at each scale before deciding that a rule kind
+    // exists: an unpaved-road rule must not suppress a later paved-road one.
+    // Retain the actual current stroke/size whenever one is already present.
+    if (object->IsDrawableAny())
+      feature::PrepareMikshatOverviewGeometry(f, zoomLevel, true);
+    feature::FilterRulesByRuntimeSelector(f, zoomLevel, rules, result);
+    std::bitset<drule::count_of_rules> present;
+    for (auto const & key : result)
+      present.set(key.m_type);
+    std::bitset<drule::count_of_rules> wanted;
+    for (auto const & key : object->GetDrawRules())
+      if (key.m_scale > zoomLevel &&
+          (geometry == feature::GeomType::Line ?
+               (key.m_type == drule::line || key.m_type == drule::pathtext || key.m_type == drule::shield) :
+               (key.m_type == drule::caption || key.m_type == drule::symbol ||
+                (geometry == feature::GeomType::Area && key.m_type == drule::area))))
+        wanted.set(key.m_type);
+    int const lastScale = object->GetDrawScaleRange().second;
+    for (int scale = zoomLevel + 1; scale <= lastScale && (present & wanted) != wanted; ++scale)
+    {
+      drule::KeysT future;
+      object->GetSuitable(scale, geometry, future);
+      feature::FilterRulesByRuntimeSelector(f, zoomLevel, rules, future);
+      auto found = present;
+      for (auto const & key : future)
+      {
+        if (!present.test(key.m_type))
+        {
+          result.push_back(key);
+          found.set(key.m_type);
+        }
+      }
+      present = found;
+    }
+  };
 
   uint32_t mainOverlayType = 0;
   if (types.Size() == 1)
@@ -274,13 +320,13 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
     if (geomType == feature::GeomType::Area && protectedAreaChecker(t))
     {
       drule::KeysT lineKeys;
-      cl.GetObject(t)->GetSuitable(zoomLevel, feature::GeomType::Line, lineKeys);
+      getSuitable(t, feature::GeomType::Line, lineKeys);
       for (auto const & key : lineKeys)
         if (key.m_type == drule::line)
           areaOutlineKeys.push_back(key);
     }
     drule::KeysT typeKeys;
-    cl.GetObject(t)->GetSuitable(zoomLevel, geomType, typeKeys);
+    getSuitable(t, geomType, typeKeys);
     auto const hatch = hatchingChecker.GetHatch(t);
 
     for (auto & k : typeKeys)
@@ -341,12 +387,14 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
   {
     bool const auxExists = (m_captionRule && m_captionRule->secondary.has_value()) ||
                            (m_pathtextRule && m_pathtextRule->secondary.has_value());
-    m_captionDescriptor.Init(f, deviceLang, zoomLevel, geomType, auxExists);
+    // Housenumbers are details too. Their text and address rule follow the same
+    // ruler eligibility, while ordinary label collision priorities still apply.
+    m_captionDescriptor.Init(f, deviceLang, allDetails ? std::max<int>(zoomLevel, 16) : zoomLevel, geomType, auxExists);
 
     if (m_captionDescriptor.IsHouseNumberExists())
     {
       bool isGood = true;
-      if (zoomLevel < scales::GetPointHousenumbersScale())
+      if (!allDetails && zoomLevel < scales::GetPointHousenumbersScale())
       {
         if (geomType == feature::GeomType::Area)
         {
@@ -371,7 +419,7 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
         else
         {
           drule::KeysT addressKeys;
-          cl.GetObject(addressType)->GetSuitable(zoomLevel, geomType, addressKeys);
+          getSuitable(addressType, geomType, addressKeys);
           if (!addressKeys.empty())
           {
             // A caption drule exists for this zoom level.

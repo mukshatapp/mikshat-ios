@@ -2,6 +2,7 @@
 
 #include "indexer/feature.hpp"
 #include "indexer/ftypes_matcher.hpp"
+#include "indexer/scales.hpp"
 
 #include <cstdint>
 #include <string_view>
@@ -12,6 +13,12 @@ uint8_t constexpr kMikshatProtectedVisibility = 1;
 uint8_t constexpr kMikshatOutdoorVisibility = 2;
 uint8_t constexpr kMikshatSandyVisibility = 4;
 uint8_t constexpr kMikshatAllVisibility = 7;
+uint8_t constexpr kMikshatDetailVisibility = 8;
+
+inline bool HasMikshatDetailVisibility(uint8_t visibility)
+{
+  return (visibility & kMikshatDetailVisibility) != 0;
+}
 
 // The GUI passes the distance represented by its metric ruler, independently
 // of the user's unit preference. These are metres, never drawing zoom levels.
@@ -24,6 +31,8 @@ inline uint8_t GetMikshatOutdoorVisibility(double rulerMetres)
     visible |= kMikshatOutdoorVisibility;
   if (rulerMetres <= 15000.0)
     visible |= kMikshatSandyVisibility;
+  if (rulerMetres <= 2000.0)
+    visible |= kMikshatDetailVisibility;
   return visible;
 }
 
@@ -36,6 +45,9 @@ inline bool IsMikshatProtectedType(uint32_t type)
 
 inline uint8_t GetMikshatOutdoorTypeVisibility(uint32_t type, FeatureType & feature)
 {
+  static ftypes::BaseCheckerEx const powerLines({{"power", "line"}, {"power", "minor_line"}});
+  if (powerLines(type))
+    return kMikshatDetailVisibility;
   if (IsMikshatProtectedType(type))
     return kMikshatProtectedVisibility;
   static ftypes::BaseCheckerEx const sandy({{"natural", "desert"}, {"natural", "beach", "sand"}});
@@ -77,21 +89,34 @@ inline bool IsMikshatSupplementaryMap(std::string_view name)
 inline bool IsMikshatOverviewGeometry(FeatureType & feature)
 {
   auto const geometry = feature.GetGeomType();
-  return (geometry == GeomType::Line || geometry == GeomType::Area) && GetMikshatOutdoorFeatureVisibility(feature) != 0;
+  return (geometry == GeomType::Line || geometry == GeomType::Area) &&
+         (GetMikshatOutdoorFeatureVisibility(feature) & kMikshatAllVisibility) != 0;
 }
 
-// Called by the renderer only after lightweight style rejection. Styling and
-// tile zoom stay unchanged; decode the authentic coordinates of these optional
-// maps, whose low-detail geometry may be absent at the 50 km ruler and the
-// following detail zooms.
-inline void PrepareMikshatOverviewGeometry(FeatureType & feature, int drawScale)
+// Existing MWMs may omit low-detail geometry. Retain it whenever available;
+// otherwise decode authentic stored coordinates, without changing tile zoom.
+// allDetails is supplied only at the actual 2 km ruler and closer; the earlier
+// wilderness tiers retain their existing category policy.
+inline void PrepareMikshatOverviewGeometry(FeatureType & feature, int drawScale, bool allDetails = false)
 {
   auto const & info = feature.GetID().m_mwmId.GetInfo();
-  if (drawScale >= 6 && drawScale <= 14 && info && info->GetType() == MwmInfo::COUNTRY &&
-      IsMikshatOverviewGeometry(feature))
+  if (drawScale >= 6 && drawScale <= scales::GetUpperScale() && info && info->GetType() == MwmInfo::COUNTRY &&
+      ((allDetails && feature.GetGeomType() != GeomType::Point) ||
+       (drawScale <= 14 && IsMikshatOverviewGeometry(feature))))
   {
     if (!feature.IsEmptyGeometry(drawScale))
       return;
+    if (allDetails && !IsMikshatOverviewGeometry(feature))
+    {
+      // A newly promoted building/line may have no z12 representation but a
+      // valid z14 one. Use the nearest authentic LOD, not all z17 vertices.
+      for (int scale = drawScale + 1; scale <= info->m_maxScale; ++scale)
+      {
+        feature.ResetGeometry();
+        if (!feature.IsEmptyGeometry(scale))
+          return;
+      }
+    }
     feature.ResetGeometry();
     feature.GetLimitRect(FeatureType::BEST_GEOMETRY);
   }

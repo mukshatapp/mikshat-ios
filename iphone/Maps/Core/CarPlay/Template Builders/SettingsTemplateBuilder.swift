@@ -3,6 +3,37 @@ import CarPlay
 final class SettingsTemplateBuilder {
   // MARK: - CPGridTemplate builder
 
+  class func buildMapOptionsTemplate(for mapTemplate: CPMapTemplate, allowsPanning: Bool = true, northUp: Bool? = nil) -> CPGridTemplate {
+    let targetNorthUp = !(northUp ?? CarPlayService.shared.isNorthUp)
+    let orientationButton = createMapActionButton(
+      title: L(targetNorthUp ? "mikshat_carplay_north_up" : "mikshat_carplay_heading_up"),
+      image: UIImage(systemName: targetNorthUp ? "n.circle" : "arrow.up.circle")!,
+      mapTemplate: mapTemplate
+    ) { _ in
+      if CarPlayService.shared.isNorthUp != targetNorthUp {
+        CarPlayService.shared.toggleMapOrientation()
+      }
+    }
+    var buttons = [orientationButton]
+    if allowsPanning {
+      buttons.append(createMapActionButton(title: L("mikshat_carplay_pan"),
+                                           image: .btnCarplayPan,
+                                           mapTemplate: mapTemplate) { template in
+        template.showPanningInterface(animated: true)
+      })
+    }
+    buttons.append(createMapActionButton(title: L("mikshat_carplay_trip_info"),
+                                         image: UIImage(systemName: "info.circle")!,
+                                         mapTemplate: mapTemplate) { _ in
+      CarPlayService.shared.showTripInformation()
+    })
+    buttons.append(createMapActionButton(title: L("settings"), image: .icCarplaySettings,
+                                         mapTemplate: mapTemplate) { _ in
+      CarPlayService.shared.pushTemplate(buildGridTemplate(), animated: true)
+    })
+    return CPGridTemplate(title: L("mikshat_carplay_map_options"), gridButtons: buttons)
+  }
+
   class func buildGridTemplate() -> CPGridTemplate {
     let actions = SettingsTemplateBuilder.buildGridButtons()
     return CPGridTemplate(title: L("settings"),
@@ -18,6 +49,15 @@ final class SettingsTemplateBuilder {
   }
 
   // MARK: - CPGridButton builders
+
+  private class func createMapActionButton(title: String, image: UIImage, mapTemplate: CPMapTemplate,
+                                           action: @escaping (CPMapTemplate) -> Void) -> CPGridButton {
+    CPGridButton(titleVariants: [title], image: image) { [weak mapTemplate] _ in
+      guard let mapTemplate else { return }
+      // CarPlay only presents the panning interface on a visible map template.
+      CarPlayService.shared.performMapActionAfterDismissingOptions(for: mapTemplate, action: action)
+    }
+  }
 
   /// Toggle the displayed value, but load fresh options on tap to preserve changes made on the phone.
   private class func createTollButton(options: RoutingOptions) -> CPGridButton {

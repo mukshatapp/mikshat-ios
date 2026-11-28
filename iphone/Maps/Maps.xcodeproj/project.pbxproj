@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E7EEE4E43E39D8A9EDE73500 /* CarPlaySpeedInfoViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDC86326798A2A0D36C106D4 /* CarPlaySpeedInfoViewTests.swift */; };
+		73311D4CB882D306E3A26DA3 /* CarPlayWidgetLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BB23948EBCDB8F4BFFAFB7 /* CarPlayWidgetLayoutTests.swift */; };
 		83BFAC5485A8EEC6A853B8D8 /* MapTemplateBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4498F1AB6B61A04D66CCE872 /* MapTemplateBuilderTests.swift */; };
 		0D9ADF9C4DC411CFACC76C38 /* CarPlayRouterSharedSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB32B50B5F37910165A3FC6A /* CarPlayRouterSharedSessionTests.swift */; };
 		AFC72CFADC91F905A82E7ADE /* CarPlaySharedGuidanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 668A75B497B484355E508BBB /* CarPlaySharedGuidanceTests.swift */; };
@@ -828,6 +830,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BDC86326798A2A0D36C106D4 /* CarPlaySpeedInfoViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySpeedInfoViewTests.swift; sourceTree = "<group>"; };
+		21BB23948EBCDB8F4BFFAFB7 /* CarPlayWidgetLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayWidgetLayoutTests.swift; sourceTree = "<group>"; };
 		4498F1AB6B61A04D66CCE872 /* MapTemplateBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapTemplateBuilderTests.swift; sourceTree = "<group>"; };
 		BB32B50B5F37910165A3FC6A /* CarPlayRouterSharedSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayRouterSharedSessionTests.swift; sourceTree = "<group>"; };
 		668A75B497B484355E508BBB /* CarPlaySharedGuidanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySharedGuidanceTests.swift; sourceTree = "<group>"; };
@@ -1959,6 +1963,8 @@
 		4B4153B92BF970BD00EE4B02 /* CarPlay */ = {
 			isa = PBXGroup;
 			children = (
+				BDC86326798A2A0D36C106D4 /* CarPlaySpeedInfoViewTests.swift */,
+				21BB23948EBCDB8F4BFFAFB7 /* CarPlayWidgetLayoutTests.swift */,
 				4498F1AB6B61A04D66CCE872 /* MapTemplateBuilderTests.swift */,
 				BB32B50B5F37910165A3FC6A /* CarPlayRouterSharedSessionTests.swift */,
 				668A75B497B484355E508BBB /* CarPlaySharedGuidanceTests.swift */,
@@ -5047,6 +5053,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7EEE4E43E39D8A9EDE73500 /* CarPlaySpeedInfoViewTests.swift in Sources */,
+				73311D4CB882D306E3A26DA3 /* CarPlayWidgetLayoutTests.swift in Sources */,
 				83BFAC5485A8EEC6A853B8D8 /* MapTemplateBuilderTests.swift in Sources */,
 				0D9ADF9C4DC411CFACC76C38 /* CarPlayRouterSharedSessionTests.swift in Sources */,
 				AFC72CFADC91F905A82E7ADE /* CarPlaySharedGuidanceTests.swift in Sources */,

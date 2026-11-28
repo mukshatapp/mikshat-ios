@@ -17,8 +17,10 @@ class ReadMWMFunctor
 {
 public:
   template <class FnT>
-  ReadMWMFunctor(FeatureSourceFactory const & factory, FnT && fn) : m_factory(factory)
-                                                                  , m_fn(std::forward<FnT>(fn))
+  ReadMWMFunctor(FeatureSourceFactory const & factory, FnT && fn, DataSource::StopSearchCallback stop = {})
+    : m_factory(factory)
+    , m_fn(std::forward<FnT>(fn))
+    , m_stop(std::move(stop))
   {}
 
   ReadMWMFunctor(FeatureSourceFactory const & factory, DataSource::FeatureCallback const & fn,
@@ -255,6 +257,22 @@ void DataSource::ForEachFeatureIDInRect(FeatureIdCallback const & f, m2::RectD c
 
   ReadMWMFunctor readFunctor(*m_factory, readFeatureId);
   ForEachInIntervals(readFunctor, mode, rect, scale);
+}
+
+void DataSource::ForEachFeatureIDInRectForMWM(FeatureIdCallback const & f, m2::RectD const & rect, int scale,
+                                             MwmId const & id, StopSearchCallback const & stop,
+                                             covering::CoveringMode mode) const
+{
+  MwmHandle const handle = GetMwmHandleById(id);
+  if (!handle.IsAlive() || (stop && stop()))
+    return;
+  auto readFeatureId = [&f](uint32_t index, FeatureSource & src)
+  {
+    if (src.GetFeatureStatus(index) != FeatureStatus::Deleted)
+      f({src.GetMwmId(), index});
+  };
+  covering::CoveringGetter cov(rect, mode);
+  ReadMWMFunctor(*m_factory, readFeatureId, stop)(handle, cov, scale);
 }
 
 void DataSource::ForEachInRect(FeatureCallback const & f, m2::RectD const & rect, int scale) const

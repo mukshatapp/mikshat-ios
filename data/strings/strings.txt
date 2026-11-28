@@ -47436,3 +47436,9 @@ comment = CarPlay bookmark creation failed without interrupting the current trip
 tags = apple-maps
 en = The location could not be saved. Please try again.
 ar = تعذّر حفظ الموقع. حاول مجددًا.
+
+[mikshat_carplay_map_options]
+comment = CarPlay map controls available while browsing or following a trip.
+tags = apple-maps
+en = Map options
+ar = خيارات الخريطة

@@ -29,6 +29,10 @@ public:
   void ForEachFeatureIDInRect(FeatureIdCallback const & f, m2::RectD const & rect, int scale,
                               covering::CoveringMode mode = covering::ViewportWithLowLevels) const;
   void ForEachInRect(FeatureCallback const & f, m2::RectD const & rect, int scale) const;
+  // Reads spatial IDs without decoding feature attributes/geometry, with tile cancellation.
+  void ForEachFeatureIDInRectForMWM(FeatureIdCallback const & f, m2::RectD const & rect, int scale,
+                                   MwmId const & id, StopSearchCallback const & stop = {},
+                                   covering::CoveringMode mode = covering::ViewportWithLowLevels) const;
   // Calls |f| for features closest to |center| until |stopCallback| returns true or distance
   // |sizeM| from has been reached. Then for EditableDataSource calls |f| for each edited feature
   // inside square with center |center| and side |2 * sizeM|. Edited features are not in the same

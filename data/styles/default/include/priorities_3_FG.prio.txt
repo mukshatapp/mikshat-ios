@@ -41,10 +41,11 @@ aerialway-zip_line                                  # line z13- (also has line::
 historic-citywalls                                  # line z14- (also has pathtext z16-)
 === 360
 
-power-line                                          # line z18- (also has line::dash z18-)
+power-line                                          # line z6- (also has line::dash z18-)
+power-minor_line                                    # line z6-
 === 350
 
-power-line::dash                                    # line::dash z18- (also has line z18-)
+power-line::dash                                    # line::dash z18- (also has line z6-)
 === 340
 
 highway-cycleway                                    # line z13- (also has pathtext z15-)

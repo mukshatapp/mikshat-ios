@@ -59,6 +59,41 @@ void FeaturesFetcher::ForEachFeatureIDForRendering(m2::RectD const & rect,
   auto const cancelled = [&] { return stop && stop(); };
   if (cancelled())
     return;
+  // Existing MWMs may index a detail only at their last scale. At the actual
+  // 2 km ruler and closer query those spatial IDs, not a full-country scan.
+  // No per-category budget truncates dense urban tiles; geometry is decoded
+  // later by RuleDrawer, preserving any existing coarse representation.
+  bool const detailOverview = feature::HasMikshatDetailVisibility(outdoorVisibility) && scale >= 6 &&
+                              scale <= scales::GetUpperScale() && rect.IsValid() &&
+                              rect.SizeX() <= mercator::Bounds::kRangeX / (1u << (scale - 1)) &&
+                              rect.SizeY() <= mercator::Bounds::kRangeY / (1u << (scale - 1));
+  if (detailOverview)
+  {
+    std::vector<FeatureID> ids;
+    ForEachFeatureID(rect, [&](FeatureID const & id) { ids.push_back(id); }, scale);
+    std::vector<std::shared_ptr<MwmInfo>> maps;
+    m_dataSource.GetMwmsInfo(maps);
+    for (auto const & info : maps)
+    {
+      if (cancelled())
+        return;
+      if (!info->IsRegistered() || info->GetType() != MwmInfo::COUNTRY || !rect.IsIntersect(info->m_bordersRect) ||
+          scale >= info->m_maxScale)
+        continue;
+      m_dataSource.ForEachFeatureIDInRectForMWM([&](FeatureID const & id) { ids.push_back(id); }, rect,
+                                               info->m_maxScale, MwmSet::MwmId(info), stop,
+                                               covering::LowLevelsOnly);
+    }
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    for (auto const & id : ids)
+    {
+      if (cancelled())
+        return;
+      fn(id);
+    }
+    return;
+  }
   // A category's actual-ruler tier comes from the requesting screen. Whole-map
   // diagnostics and World keep their native index/geometry contracts.
   bool const pointOverview = scale == 9 || scale == 10;

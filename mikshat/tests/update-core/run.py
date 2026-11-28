@@ -18,9 +18,10 @@ SUITES = {
         (r"MapFilesDownloader_OfficialSources$", r"StorageDownloadTest_CatalogHashFailurePreservesInstalledMap$"),
     ),
     "mwm_tests": (
-        r"ForEachFeatureID_(Test|WorldGeometryScaleContract)$|MikshatOverview_",
+        r"ForEachFeatureID_(Test|WorldGeometryScaleContract)$|MikshatOverview_|MikshatDetails_",
         (r"ForEachFeatureID_Test$", r"ForEachFeatureID_WorldGeometryScaleContract$",
-         r"MikshatOverview_SaudiIndexedPoints$", r"MikshatOverview_PreservesWorldAndCancellation$"),
+         r"MikshatOverview_SaudiIndexedPoints$", r"MikshatOverview_PreservesWorldAndCancellation$",
+         r"MikshatDetails_DenseTileUsesCompleteIndexAndAuthenticGeometry$"),
     ),
     "indexer_tests": (
         r"classificator_tests\.cpp::|scale_index_reading_tests\.cpp::|visibility_test\.cpp::|Feature_NamedFaydaSelector$",
@@ -29,13 +30,15 @@ SUITES = {
     "style_tests": (
         r".*",
         (r"Classificator_IntermittentWaterwayRules$", r"Classificator_MikshatOutdoorLabels$",
-         r"Classificator_MikshatResourcesAndTracks$"),
+         r"Classificator_MikshatResourcesAndTracks$", r"Classificator_MikshatElectricLinesInAllStyles$"),
     ),
     "drape_frontend_tests": (
-        r"Mikshat_TwentyKilometreRulerUsesOverviewZoom$|DrawTileScale_DependsOnVisualScale$|Stylist_MikshatNamedFayda$|Stylist_MikshatUnpavedRoads$|ReadCancellation_IndexCancellationPreservesLifecycle$",
+        r"Mikshat_|DrawTileScale_DependsOnVisualScale$|Stylist_MikshatNamedFayda$|Stylist_MikshatUnpavedRoads$|ReadCancellation_IndexCancellationPreservesLifecycle$|Stylist_AllDetailsAtTwoKilometres$|Stylist_DetailPromotionPreservesCurrentStrokesAndWorld$|AllDetailsVisibility_TwoKilometreTierRereadsOnce$",
         (r"Mikshat_TwentyKilometreRulerUsesOverviewZoom$", r"DrawTileScale_DependsOnVisualScale$",
          r"Stylist_MikshatNamedFayda$", r"Stylist_MikshatUnpavedRoads$",
-         r"ReadCancellation_IndexCancellationPreservesLifecycle$"),
+         r"ReadCancellation_IndexCancellationPreservesLifecycle$", r"Mikshat_AllDetailsUseActualTwoKilometreRuler$",
+         r"Stylist_AllDetailsAtTwoKilometres$", r"Stylist_DetailPromotionPreservesCurrentStrokesAndWorld$",
+         r"AllDetailsVisibility_TwoKilometreTierRereadsOnce$"),
     ),
 }
 

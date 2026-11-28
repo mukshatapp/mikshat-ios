@@ -1,4 +1,5 @@
 #import "MWMMapWidgets.h"
+#import "MWMMapWidgetsHelper.h"
 #import "EAGLView.h"
 #import "MapViewController.h"
 #import "SwiftBridge.h"
@@ -26,6 +27,15 @@
   m_skin.reset(new gui::Skin(gui::ResolveGuiSkinFile("default"), p.m_visualScale));
   m_skin->Resize(p.m_surfaceWidth, p.m_surfaceHeight);
   m_skin->ForEach([&p](gui::EWidget widget, gui::Position const & pos) { p.m_widgetsInitInfo[widget] = pos; });
+  auto const compass = p.m_widgetsInitInfo.find(gui::WIDGET_COMPASS);
+  if (compass != p.m_widgetsInitInfo.end())
+  {
+    CGPoint const compassPosition = [MWMMapWidgetsHelper
+        compassPosition:CGPointMake(compass->second.m_pixelPivot.x, compass->second.m_pixelPivot.y)
+            surfaceSize:CGSizeMake(p.m_surfaceWidth, p.m_surfaceHeight)
+          carPlayActive:[MWMCarPlayService shared].isCarplayActivated];
+    compass->second.m_pixelPivot = m2::PointF(compassPosition.x, compassPosition.y);
+  }
   p.m_widgetsInitInfo[gui::WIDGET_SCALE_FPS_LABEL] =
       gui::Position(m2::PointF(self.visualScale * 10, self.visualScale * 45), dp::LeftTop);
 }
@@ -68,7 +78,7 @@
 
 - (void)updateLayoutForAvailableArea
 {
-  [self updateLayout:self.availableArea];
+  [self updateLayout:[MWMCarPlayService shared].isCarplayActivated ? [self carPlayLayout] : self.availableArea];
 }
 
 - (void)updateLayout:(CGRect)frame
@@ -98,6 +108,13 @@
           [MapViewController sharedController].mapView.effectiveUserInterfaceLayoutDirection ==
               UIUserInterfaceLayoutDirectionRightToLeft)
         pivot.x = m_skin->GetWidth() - pos.m_pixelPivot.x + frame.origin.x * vs;
+      {
+        CGPoint const compassPosition = [MWMMapWidgetsHelper
+            compassPosition:CGPointMake(pivot.x, pivot.y)
+                surfaceSize:CGSizeMake(m_skin->GetWidth(), m_skin->GetHeight())
+              carPlayActive:[MWMCarPlayService shared].isCarplayActivated];
+        pivot = m2::PointF(compassPosition.x, compassPosition.y);
+      }
       break;
     case gui::WIDGET_SCALE_FPS_LABEL:
     case gui::WIDGET_CHOOSE_POSITION_MARK: break;

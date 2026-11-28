@@ -95,6 +95,31 @@ final class NavigationDashboardLifecycleTests: XCTestCase {
     XCTAssertEqual(constraints.map(\.constant), original)
   }
 
+  func testClosedDashboardIgnoresLateDirectGuidanceVisibilityAndRender() throws {
+    let (dashboard, interactor) = makeElevationDashboard()
+    var preview = NavigationDashboard.ViewModel.initial
+    preview.dashboardState = .ready
+    preview.presentationStep = .compact
+    dashboard.render(preview)
+    let actions = try XCTUnwrap(findActionsMenu(in: dashboard.view))
+    XCTAssertFalse(actions.isHidden)
+
+    interactor.stateClosed()
+    NotificationCenter.default.post(name: MikshatNavigationCoordinator.visibilityChanged, object: nil)
+    dashboard.render(preview)
+
+    XCTAssertTrue(actions.isHidden, "A retiring preview must never bring back its Start bar.")
+    let removed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      dashboard.parent == nil
+    }, object: nil)
+    wait(for: [removed], timeout: 5)
+  }
+
+  private func findActionsMenu(in view: UIView) -> RouteActionsBottomMenuView? {
+    if let actions = view as? RouteActionsBottomMenuView { return actions }
+    return view.subviews.lazy.compactMap { findActionsMenu(in: $0) }.first
+  }
+
   private var dashboards: [NavigationDashboardViewController] {
     mapViewController.children.compactMap { $0 as? NavigationDashboardViewController }
   }

@@ -852,4 +852,51 @@ char const kMikshatBaseline[] = "mikshat-direct-baseline";
   [[MWMMapViewControlsManager manager] onRouteStop];
 }
 
++ (void)restoreNavigationMapControlsFromCurrentState
+{
+  [self router].routingOptions = [[MWMRoutingOptions alloc] initWithRouterType:self.type];
+  auto controls = [MWMMapViewControlsManager manager];
+  auto & rm = GetFramework().GetRoutingManager();
+  // CarPlay presentation can outlive its trip. Restore the core's current state without
+  // rebuilding, starting guidance, changing the router, or adding a current-location point.
+  if ([self isMikshatDirectActive])
+  {
+    [controls onRouteStop];
+    return;
+  }
+  if (rm.IsRoutingFollowing())
+  {
+    [controls onRouteStart];
+    [[self router] updateFollowingInfo];
+    return;
+  }
+  if (rm.GetRoutePoints().empty())
+  {
+    [controls onRouteStop];
+    return;
+  }
+
+  [controls onRoutePrepare];
+  if (rm.IsRouteBuilding())
+    [controls onRouteRebuild];
+  else if (rm.IsRouteValid() && [self startPoint] && [self finishPoint])
+  {
+    BOOL hasWarnings = NO;
+    if (rm.GetRouter() == RouterType::Vehicle)
+    {
+      auto const * route = rm.RoutingSession().GetRoute();
+      for (auto const & segment : route->GetRouteSegments())
+      {
+        if (IsAvoidableRoadWarning(ChooseRoadWarning(segment.GetRoadTypes(), RouterType::Vehicle)))
+        {
+          hasWarnings = YES;
+          break;
+        }
+      }
+    }
+    [controls onRouteReady:hasWarnings];
+    [[self router] updateFollowingInfo];
+  }
+}
+
 @end

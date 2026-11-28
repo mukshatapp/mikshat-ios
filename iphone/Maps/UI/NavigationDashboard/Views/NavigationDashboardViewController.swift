@@ -74,6 +74,7 @@ final class NavigationDashboardViewController: UIViewController {
   private var previewViewport = CGRect.null
   private var previewSafeArea = UIEdgeInsets.zero
   private var previewContentCategory: UIContentSizeCategory?
+  private var isClosing = false
 
   var interactor: NavigationDashboard.Interactor?
   private var presentationStepStrategy = NavigationDashboardModalPresentationStepStrategy()
@@ -119,6 +120,7 @@ final class NavigationDashboardViewController: UIViewController {
   }
 
   @objc private func mikshatVisibilityChanged() {
+    guard !isClosing else { return }
     let active = MikshatNavigationCoordinator.isDirectActive
     availableAreaView.isHidden = active
     bottomActionsMenu.isHidden = active
@@ -580,6 +582,8 @@ final class NavigationDashboardViewController: UIViewController {
   }
 
   private func close() {
+    guard !isClosing else { return }
+    isClosing = true
     interactor?.invalidate()
     navigationInfoView.state = .hidden
     navigationControlView.isVisible = false
@@ -631,6 +635,12 @@ extension NavigationDashboardViewController: UIScrollViewDelegate {
 
 extension NavigationDashboardViewController {
   func render(_ viewModel: NavigationDashboard.ViewModel) {
+    // Closing must retire the view even while the direct-guidance HUD owns phone presentation.
+    if viewModel.dashboardState == .closed {
+      close()
+      return
+    }
+    guard !isClosing else { return }
     if MikshatNavigationCoordinator.isDirectActive {
       mikshatVisibilityChanged()
       return

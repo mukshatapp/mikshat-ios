@@ -89,6 +89,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)optimizeRoutePointsAndRebuild;
 + (void)showNavigationMapControls;
 + (void)hideNavigationMapControls;
++ (void)restoreNavigationMapControlsFromCurrentState;
 
 - (instancetype)init __attribute__((unavailable("call +router instead")));
 - (instancetype)copy __attribute__((unavailable("call +router instead")));

@@ -46,7 +46,7 @@ public:
                   TReadTerrainFn && readTerrainFn);
 
   void ReadFeaturesID(TReadCallback<FeatureID const> const & fn, m2::RectD const & r, int scale,
-                      TStopReadFn const & stop = {}, uint8_t outdoorVisibility = 0xFF) const;
+                      TStopReadFn const & stop = {}, uint8_t outdoorVisibility = 0x07) const;
   void ReadFeatures(TReadCallback<FeatureType> const & fn, std::vector<FeatureID> const & ids) const;
 
   // Terrain availability and the tile mesh reading; safe to call from the tile reading threads.

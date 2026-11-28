@@ -20,6 +20,7 @@
 #include "indexer/transliteration_loader.hpp"
 
 #include "platform/local_country_file.hpp"
+#include "platform/platform.hpp"
 
 #include "geometry/mercator.hpp"
 
@@ -33,6 +34,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -70,6 +72,27 @@ public:
     auto feature = m_loader->GetFeatureByIndex(index);
     TEST(feature, (index));
     return feature;
+  }
+
+  uint32_t FindElectricLine() const
+  {
+    uint32_t index = std::numeric_limits<uint32_t>::max();
+    double longest = 0.0;
+    static ftypes::BaseCheckerEx const lines({{"power", "line"}, {"power", "minor_line"}});
+    m_source.ForEachInRectForMWM([&](FeatureType & feature)
+    {
+      if (feature.GetGeomType() != feature::GeomType::Line || !lines(feature))
+        return;
+      auto const bounds = feature.GetLimitRect(FeatureType::BEST_GEOMETRY);
+      auto const span = mercator::DistanceOnEarth(bounds.LeftBottom(), bounds.RightTop());
+      if (span > longest)
+      {
+        longest = span;
+        index = feature.GetID().m_index;
+      }
+    }, mercator::Bounds::FullRect(), scales::GetUpperScale(), m_loader->GetId());
+    TEST_GREATER(longest, 100.0, ("A real electric line must have enough authentic geometry for pixel evidence"));
+    return index;
   }
 
 private:
@@ -385,6 +408,55 @@ UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualProtectedBoundary50To
       TEST(df::IsProtectedAreaFillVisible(screen), (ruler));
       TEST_GREATER(lightPurple, 2000, ("Protected fill is required before the 2 km cutoff", ruler));
     }
+  }
+}
+UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualElectricLineAtTwoKilometres)
+{
+  ActualMap const map(GetPlatform().ReadPathForFile("minsk-pass.mwm"));
+  auto const index = map.FindElectricLine();
+  auto original = map.Get(index);
+  std::vector<m2::PointD> points;
+  original->ForEachPoint([&](auto const & point) { points.push_back(point); }, FeatureType::BEST_GEOMETRY);
+  TEST_GREATER(points.size(), 1, (index));
+  double longestSegment = 0.0;
+  m2::PointD focus;
+  for (size_t i = 1; i < points.size(); ++i)
+    if (auto const length = points[i - 1].SquaredLength(points[i]); length > longestSegment)
+    {
+      longestSegment = length;
+      focus = (points[i - 1] + points[i]) * 0.5;
+    }
+  TEST_GREATER(longestSegment, 0.0, (index));
+  auto const outside = ScreenFor(focus, 5000.0);
+  TEST(StyleFor(*original, outside).m_lineRules.empty(), ("Power lines begin at the actual 2 km ruler", index));
+  auto const isElectricLine = [](QColor const & colour)
+  {
+    // The generated light-style electric grey, including opacity/antialiasing over white.
+    return colour.red() < 245 && std::abs(colour.red() - colour.green()) < 8 &&
+           colour.red() - colour.blue() >= 3 && colour.red() - colour.blue() < 25;
+  };
+  for (double const ruler : {2000.0, 1000.0})
+  {
+    auto feature = map.Get(index);
+    auto const screen = ScreenFor(focus, ruler);
+    auto const style = StyleFor(*feature, screen);
+    TEST(!style.m_lineRules.empty(), (index, ruler));
+    df::test_support::ShapeTestFixture fixture;
+    fixture.SetScreen(screen);
+    fixture.Render("Actual MWM electric line at the metric ruler / generated style", kWidth, kHeight, [&](auto & f)
+    {
+      auto const params = ParamsFor(screen, f);
+      feature::PrepareMikshatOverviewGeometry(*feature, df::GetDrawTileScale(screen), true);
+      df::ApplyLineFeatureGeometry apply(params, *feature, {}, false /* isIsoline */);
+      apply.BuildGeometry(df::GetDrawTileScale(screen));
+      TEST(apply.HasGeometry(), (index, ruler));
+      apply.ProcessLineRules(style.m_lineRules);
+    });
+    auto const & image = fixture.GetLastImage();
+    SaveFrame(image, "electric-line-" + std::to_string(index) + "-" + std::to_string(static_cast<int>(ruler)) + "m",
+              "minsk-pass", index, screen);
+    TEST_GREATER(CountPixels(image, isElectricLine), 10,
+                 ("An empty or wrongly styled frame does not prove electric-line visibility", index, ruler));
   }
 }
 }  // namespace mikshat_outdoor_gpu_test

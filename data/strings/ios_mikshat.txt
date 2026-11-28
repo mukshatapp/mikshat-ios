@@ -1,5 +1,11 @@
 [[Mikshat iOS interface terminology]]
 
+[car_used_on_the_phone_screen]
+comment = Mikshat branding on the CarPlay phone-mode screen.
+tags = apple-maps
+en = You are now using Mikshat on the phone screen
+ar = أنت تستخدم الآن مكشات على شاشة الهاتف
+
 [bookmarks]
 comment = Match the Arabic name used by Mikshat's Favorites control.
 tags = apple-maps

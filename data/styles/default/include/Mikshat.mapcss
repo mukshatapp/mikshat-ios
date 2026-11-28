@@ -255,3 +255,16 @@ line|z15-[highway=track][unpaved_road]
 {font-size: 11;}
 line|z18-[highway=track][unpaved_road]
 {font-size: 12;}
+
+
+/* Both electric-line classes share the actual 2 km ruler tier in the renderer.
+ * Keep a stroke available at every supported draw scale in all map families;
+ * some official MWMs otherwise supply power=line only at z18, and vehicle
+ * styles previously omitted minor lines entirely.
+ */
+line|z6-[power=line],
+line|z6-[power=minor_line]
+{color: @powerline; width: 0.8; opacity: 0.6;}
+line|z15-[power=line],
+line|z15-[power=minor_line]
+{width: 1;}

@@ -616,13 +616,94 @@ final class CarPlayServiceTests: XCTestCase {
       }
     }
 
-    // `.follow` and `.notFollow` between them produce all four `MapButtonType` values.
-    for positionMode in [MWMMyPositionMode.follow, .notFollow] {
-      MapTemplateBuilder.setupMapButtons(template, positionMode: positionMode)
-      assertMapButtonsAreComplete("position mode \(positionMode.rawValue)")
-    }
+    MapTemplateBuilder.setupMapButtons(template)
+    assertMapButtonsAreComplete("persistent map controls")
     MapTemplateBuilder.configurePanUI(template)
     assertMapButtonsAreComplete("panning interface")
+  }
+
+  func testMapOptionsActionIsIgnoredAfterCarPlayDisconnects() {
+    var actionCount = 0
+    carPlayService.performMapActionAfterDismissingOptions(for: CPMapTemplate()) { _ in
+      actionCount += 1
+    }
+
+    XCTAssertEqual(actionCount, 0)
+  }
+
+  func testTemplatesFromDisconnectedSessionAreRejectedAfterReconnect() {
+    let session = CarPlayTemplateSession()
+    let oldRoot = CPMapTemplate()
+    let oldPreview = CPMapTemplate()
+    session.register(oldRoot)
+    session.register(oldPreview)
+    XCTAssertTrue(session.contains(oldPreview), "Retiring templates belong to their original session.")
+
+    session.invalidate()
+    let newRoot = CPMapTemplate()
+    let newPreview = CPMapTemplate()
+    session.register(newRoot)
+    session.register(newPreview)
+
+    XCTAssertFalse(session.contains(oldRoot))
+    XCTAssertFalse(session.contains(oldPreview))
+    XCTAssertTrue(session.contains(newRoot))
+    XCTAssertTrue(session.contains(newPreview))
+  }
+
+  func testTemplateSessionDoesNotRetainRetiredTemplates() {
+    let session = CarPlayTemplateSession()
+    weak var releasedTemplate: CPMapTemplate?
+    autoreleasepool {
+      let template = CPMapTemplate()
+      session.register(template)
+      releasedTemplate = template
+      XCTAssertTrue(session.contains(template))
+    }
+
+    XCTAssertNil(releasedTemplate)
+  }
+
+  func testMainDisconnectKeepsTheMapOnConnectedDashboardUntilFinalDisconnect() {
+    var state = CarPlayMapOwnershipState()
+    state.didAttach(to: .mainCarPlay)
+    var availability = CarPlayMapAvailability(isDeviceConnected: true,
+                                             isMainCarPlayConnected: true,
+                                             isDashboardConnected: true,
+                                             isMainCarPlayVisible: true,
+                                             activeCarPlayDisplay: .mainCarPlay)
+    availability.isMainCarPlayConnected = false
+    availability.isMainCarPlayVisible = false
+    XCTAssertEqual(state.desiredDisplay(for: availability), .dashboardCarPlay)
+    state.didAttach(to: .dashboardCarPlay)
+    XCTAssertEqual(state.desiredDisplay(for: availability), .dashboardCarPlay)
+
+    availability.isDashboardConnected = false
+    XCTAssertEqual(state.desiredDisplay(for: availability), .device)
+    state.didAttach(to: .device)
+    for _ in 0..<3 {
+      XCTAssertEqual(state.desiredDisplay(for: availability), .device)
+      XCTAssertEqual(state.attachedDisplay, .device)
+    }
+  }
+
+  func testPhoneSelectionSurvivesCarDisplayForegroundChangesAndResetsOnDisconnect() {
+    var state = CarPlayMapOwnershipState()
+    state.selectPhone()
+    state.didAttach(to: .device)
+    var availability = CarPlayMapAvailability(isDeviceConnected: true,
+                                             isMainCarPlayConnected: true,
+                                             isDashboardConnected: true,
+                                             isMainCarPlayVisible: true)
+    for display in [CarPlayMapDisplay.mainCarPlay, .dashboardCarPlay, .mainCarPlay] {
+      availability.activeCarPlayDisplay = display
+      XCTAssertEqual(state.desiredDisplay(for: availability), .device)
+    }
+
+    state.reset()
+    XCTAssertFalse(state.isPhoneSelected)
+    XCTAssertEqual(state.attachedDisplay, .device)
+    XCTAssertEqual(state.desiredDisplay(for: availability), .mainCarPlay)
   }
 
   /// CarPlay sends a focused image only in the variant it is given, so it must be resolved for the car's traits.

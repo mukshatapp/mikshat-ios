@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <initializer_list>
 #include <memory>
 
@@ -437,6 +438,78 @@ UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_OutdoorRulerEligibilityPreservesOt
       TEST(!visible.m_lineRules.empty(), (style, path));
       TEST(hidden.m_lineRules.empty() && hidden.m_pathtextRule == nullptr, (style, path));
     }
+  }
+}
+
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_AllDetailsAtTwoKilometres)
+{
+  using feature::GeomType;
+  std::array const samples = {
+      std::pair{std::vector<std::string_view>{"amenity", "cafe"}, GeomType::Point},
+      std::pair{std::vector<std::string_view>{"natural", "cave_entrance"}, GeomType::Point},
+      std::pair{std::vector<std::string_view>{"power", "tower"}, GeomType::Point},
+      std::pair{std::vector<std::string_view>{"power", "pole"}, GeomType::Point},
+      std::pair{std::vector<std::string_view>{"building"}, GeomType::Area},
+      std::pair{std::vector<std::string_view>{"landuse", "orchard"}, GeomType::Area},
+      std::pair{std::vector<std::string_view>{"power", "line"}, GeomType::Line},
+      std::pair{std::vector<std::string_view>{"power", "minor_line"}, GeomType::Line},
+      std::pair{std::vector<std::string_view>{"highway", "footway"}, GeomType::Line}};
+  for (auto const style : kStyles)
+    for (auto const & [path, geometry] : samples)
+    {
+      auto const type = classif(style).GetTypeByPath(path);
+      auto ft = FeatureType::CreateFromMapObject(SampleFeature(type, geometry));
+      for (uint8_t const zoom : {12, 13, 14, 16, 18, 19})
+      {
+        df::Stylist const detail(*ft, zoom, StringUtf8Multilang::kEnglishCode, style,
+                                 feature::GetMikshatOutdoorVisibility(2000.0));
+        std::bitset<drule::count_of_rules> expected;
+        for (int sourceZoom = zoom; sourceZoom <= scales::GetUpperStyleScale(); ++sourceZoom)
+        {
+          drule::KeysT keys;
+          classif(style).GetObject(type)->GetSuitable(sourceZoom, geometry, keys);
+          feature::FilterRulesByRuntimeSelector(*ft, zoom, drule::GetRules(style), keys);
+          for (auto const & key : keys)
+            expected.set(key.m_type);
+        }
+        TEST_EQUAL(detail.m_symbolRule != nullptr, expected.test(drule::symbol), (style, path, zoom));
+        TEST_EQUAL(detail.m_captionRule != nullptr, expected.test(drule::caption), (style, path, zoom));
+        TEST_EQUAL(detail.m_pathtextRule != nullptr, expected.test(drule::pathtext), (style, path, zoom));
+        TEST_EQUAL(detail.m_shieldRule != nullptr, expected.test(drule::shield), (style, path, zoom));
+        TEST_EQUAL(!detail.m_lineRules.empty(), expected.test(drule::line), (style, path, zoom));
+        TEST_EQUAL(detail.m_areaRule != nullptr || detail.m_hatchingRule != nullptr, expected.test(drule::area),
+                   (style, path, zoom));
+      }
+      df::Stylist const distant(*ft, 12, StringUtf8Multilang::kEnglishCode, style,
+                                feature::GetMikshatOutdoorVisibility(5000.0));
+      df::Stylist const native(*ft, 12, StringUtf8Multilang::kEnglishCode, style);
+      TestSameRules(distant, native);
+      if (geometry == GeomType::Line && path.front() == "power")
+        TEST(distant.m_lineRules.empty(), ("Electric lines begin at the actual 2 km ruler", style, path));
+    }
+}
+
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_DetailPromotionPreservesCurrentStrokesAndWorld)
+{
+  for (auto const style : kStyles)
+  {
+    auto const type = classif(style).GetTypeByPath({"highway", "primary"});
+    for (uint8_t const zoom : {12, 14, 17, 19})
+    {
+      auto ft = FeatureType::CreateFromMapObject(SampleFeature(type, feature::GeomType::Line));
+      df::Stylist const native(*ft, zoom, StringUtf8Multilang::kEnglishCode, style);
+      df::Stylist const details(*ft, zoom, StringUtf8Multilang::kEnglishCode, style,
+                                feature::GetMikshatOutdoorVisibility(2000.0));
+      TEST(std::equal(native.m_lineRules.begin(), native.m_lineRules.end(), details.m_lineRules.begin(),
+                      details.m_lineRules.end()),
+           ("Current road widths/casings are preserved", style, zoom));
+    }
+    // Detached/World features must not borrow Country geometry or future styles.
+    auto detached = FeatureType::CreateFromMapObject(WaterArea({classif(style).GetTypeByPath({"natural", "water"})}));
+    df::Stylist const native(*detached, 6, StringUtf8Multilang::kEnglishCode, style);
+    df::Stylist const details(*detached, 6, StringUtf8Multilang::kEnglishCode, style,
+                              feature::GetMikshatOutdoorVisibility(2000.0));
+    TestSameRules(details, native);
   }
 }
 

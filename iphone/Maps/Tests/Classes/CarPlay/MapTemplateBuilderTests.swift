@@ -3,15 +3,12 @@ import CarPlay
 import XCTest
 
 final class MapTemplateBuilderTests: XCTestCase {
-  func testGPSRemainsAvailableAcrossPositionModes() {
+  func testZoomAndGPSRemainAvailableAcrossPositionModes() {
     let modes: [MWMMyPositionMode] = [.follow, .followAndRotate, .notFollow, .pendingPosition, .notFollowNoPosition]
     for mode in modes {
-      let template = CPMapTemplate()
-      MapTemplateBuilder.setupMapButtons(template, positionMode: mode, northUp: true)
+      let template = MapTemplateBuilder.buildBaseTemplate(positionMode: mode, isOnRoute: false)
 
-      XCTAssertEqual(template.mapButtons.count, 3, "position mode \(mode.rawValue)")
-      XCTAssertEqual(template.mapButtons.first?.accessibilityLabel, L("mikshat_carplay_gps"))
-      XCTAssertFalse(template.hidesButtonsWithNavigationBar)
+      assertPersistentMapButtons(template)
       for button in template.mapButtons {
         XCTAssertNotNil(button.image)
         XCTAssertNotNil(button.focusedImage)
@@ -19,53 +16,66 @@ final class MapTemplateBuilderTests: XCTestCase {
     }
   }
 
-  func testOrientationButtonReflectsNorthAndHeadingModes() throws {
-    let template = CPMapTemplate()
-    MapTemplateBuilder.setupMapButtons(template, positionMode: .follow, northUp: true)
-    let northButton = try XCTUnwrap(template.mapButtons.dropFirst().first)
-    XCTAssertEqual(northButton.accessibilityLabel, L("mikshat_carplay_north_up"))
+  func testMapOptionsReflectNorthAndHeadingModes() throws {
+    let mapTemplate = CPMapTemplate()
+    let northOptions = SettingsTemplateBuilder.buildMapOptionsTemplate(for: mapTemplate, northUp: true)
+    let headingButton = try XCTUnwrap(northOptions.gridButtons.first)
+    XCTAssertEqual(headingButton.titleVariants, [L("mikshat_carplay_heading_up")])
 
-    MapTemplateBuilder.setupMapButtons(template, positionMode: .followAndRotate, northUp: false)
-    let headingButton = try XCTUnwrap(template.mapButtons.dropFirst().first)
-    XCTAssertEqual(headingButton.accessibilityLabel, L("mikshat_carplay_heading_up"))
-    XCTAssertNotEqual(northButton.image?.pngData(), headingButton.image?.pngData())
-    XCTAssertEqual(template.mapButtons.count, 3)
+    let headingOptions = SettingsTemplateBuilder.buildMapOptionsTemplate(for: mapTemplate, northUp: false)
+    let northButton = try XCTUnwrap(headingOptions.gridButtons.first)
+    XCTAssertEqual(northButton.titleVariants, [L("mikshat_carplay_north_up")])
+    XCTAssertNotEqual(northButton.image.pngData(), headingButton.image.pngData())
+    XCTAssertEqual(northOptions.title, L("mikshat_carplay_map_options"))
+    XCTAssertEqual(northOptions.gridButtons.count, 4)
   }
 
-  func testPanningRetainsGPSAndBothZoomControls() {
+  func testPanningRetainsZoomAndGPSControls() {
     let template = CPMapTemplate()
     MapTemplateBuilder.configurePanUI(template)
 
-    XCTAssertEqual(template.mapButtons.map(\.accessibilityLabel),
-                   [L("mikshat_carplay_gps"), L("zoom_in"), L("zoom_out")])
-    XCTAssertFalse(template.hidesButtonsWithNavigationBar)
+    assertPersistentMapButtons(template)
     XCTAssertTrue(template.leadingNavigationBarButtons.isEmpty)
     XCTAssertEqual(template.trailingNavigationBarButtons.map(\.title), [L("done")])
   }
 
-  func testTripPreviewKeepsGPSAndOrientationWithoutReplacingItsPreviewState() {
+  func testTripPreviewKeepsZoomAndGPSWithoutReplacingItsPreviewState() {
     let template = MapTemplateBuilder.buildTripPreviewTemplate(forTrips: [])
     XCTAssertEqual((template.userInfo as? MapInfo)?.type, CPConstants.TemplateType.preview)
-    XCTAssertEqual(template.mapButtons.count, 2)
-    XCTAssertEqual(template.mapButtons.first?.accessibilityLabel, L("mikshat_carplay_gps"))
-    XCTAssertFalse(template.hidesButtonsWithNavigationBar)
+    assertPersistentMapButtons(template)
+    XCTAssertEqual(template.trailingNavigationBarButtons.map(\.title), [L("mikshat_carplay_map_options")])
 
-    MapTemplateBuilder.setupMapButtons(template, positionMode: .followAndRotate, northUp: false, allowsPanning: false)
+    MapTemplateBuilder.setupMapButtons(template)
 
-    XCTAssertEqual(template.mapButtons.count, 2)
-    XCTAssertEqual(template.mapButtons.last?.accessibilityLabel, L("mikshat_carplay_heading_up"))
+    assertPersistentMapButtons(template)
     XCTAssertEqual((template.userInfo as? MapInfo)?.type, CPConstants.TemplateType.preview)
   }
 
-  func testNavigationIncludesSaveInformationAndStopWithinButtonLimits() {
+  func testPreviewMapOptionsKeepOrientationAndSettingsWithoutPanning() {
+    let mapTemplate = MapTemplateBuilder.buildTripPreviewTemplate(forTrips: [])
+    let options = SettingsTemplateBuilder.buildMapOptionsTemplate(for: mapTemplate, allowsPanning: false, northUp: true)
+
+    XCTAssertEqual(options.gridButtons.map(\.titleVariants), [[L("mikshat_carplay_heading_up")],
+                                                           [L("mikshat_carplay_trip_info")],
+                                                           [L("settings")]])
+    XCTAssertEqual((mapTemplate.userInfo as? MapInfo)?.type, CPConstants.TemplateType.preview)
+  }
+
+  func testNavigationKeepsMuteSaveOptionsAndStopWithinButtonLimits() {
     let template = MapTemplateBuilder.buildNavigationTemplate(positionMode: .followAndRotate)
 
     XCTAssertEqual(template.leadingNavigationBarButtons.count, 2)
+    XCTAssertNotNil(template.leadingNavigationBarButtons.first?.image)
     XCTAssertEqual(template.leadingNavigationBarButtons.last?.title, L("mikshat_carplay_save_location"))
     XCTAssertEqual(template.trailingNavigationBarButtons.map(\.title),
-                   [L("mikshat_carplay_trip_info"), L("navigation_stop_button").capitalized])
-    XCTAssertEqual(template.mapButtons.count, 3)
-    XCTAssertFalse(template.hidesButtonsWithNavigationBar)
+                   [L("mikshat_carplay_map_options"), L("navigation_stop_button").capitalized])
+    assertPersistentMapButtons(template)
+
+    let options = SettingsTemplateBuilder.buildMapOptionsTemplate(for: template, northUp: false)
+    XCTAssertEqual(options.gridButtons.map(\.titleVariants), [[L("mikshat_carplay_north_up")],
+                                                           [L("mikshat_carplay_pan")],
+                                                           [L("mikshat_carplay_trip_info")],
+                                                           [L("settings")]])
   }
 
   func testLeavingPanningRestoresDestinationAndSaving() {
@@ -75,10 +85,9 @@ final class MapTemplateBuilderTests: XCTestCase {
 
     XCTAssertEqual(template.leadingNavigationBarButtons.map(\.title),
                    [L("pick_destination"), L("mikshat_carplay_save_location")])
-    XCTAssertEqual(template.trailingNavigationBarButtons.count, 2)
-    XCTAssertEqual(template.trailingNavigationBarButtons.last?.title, L("mikshat_carplay_trip_info"))
-    XCTAssertEqual(template.mapButtons.count, 3)
-    XCTAssertEqual(template.mapButtons.first?.accessibilityLabel, L("mikshat_carplay_gps"))
+    XCTAssertEqual(template.trailingNavigationBarButtons.map(\.title),
+                   [L("mikshat_carplay_map_options"), L("mikshat_carplay_trip_info")])
+    assertPersistentMapButtons(template)
   }
 
   func testLeavingPanningRestoresActiveTripActions() {
@@ -89,9 +98,8 @@ final class MapTemplateBuilderTests: XCTestCase {
     XCTAssertEqual(template.leadingNavigationBarButtons.count, 2)
     XCTAssertEqual(template.leadingNavigationBarButtons.last?.title, L("mikshat_carplay_save_location"))
     XCTAssertEqual(template.trailingNavigationBarButtons.map(\.title),
-                   [L("mikshat_carplay_trip_info"), L("navigation_stop_button").capitalized])
-    XCTAssertEqual(template.mapButtons.first?.accessibilityLabel, L("mikshat_carplay_gps"))
-    XCTAssertFalse(template.hidesButtonsWithNavigationBar)
+                   [L("mikshat_carplay_map_options"), L("navigation_stop_button").capitalized])
+    assertPersistentMapButtons(template)
   }
 
   func testReconfiguredTemplateIsNotRetainedByItsButtonHandlers() {
@@ -104,5 +112,24 @@ final class MapTemplateBuilderTests: XCTestCase {
     }
 
     XCTAssertNil(releasedTemplate)
+  }
+
+  func testMapOptionsDoNotRetainTheirMapTemplate() {
+    weak var releasedTemplate: CPMapTemplate?
+    var options: CPGridTemplate?
+    autoreleasepool {
+      let template = MapTemplateBuilder.buildNavigationTemplate(positionMode: .follow)
+      releasedTemplate = template
+      options = SettingsTemplateBuilder.buildMapOptionsTemplate(for: template)
+    }
+
+    XCTAssertNotNil(options)
+    XCTAssertNil(releasedTemplate)
+  }
+
+  private func assertPersistentMapButtons(_ template: CPMapTemplate, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertEqual(template.mapButtons.map(\.accessibilityLabel),
+                   [L("zoom_in"), L("zoom_out"), L("mikshat_carplay_gps")], file: file, line: line)
+    XCTAssertFalse(template.hidesButtonsWithNavigationBar, file: file, line: line)
   }
 }

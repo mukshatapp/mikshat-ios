@@ -57,6 +57,15 @@ final class CarPlayRouter: NSObject {
     isRoutingPresentationActive = isActive
   }
 
+  func restorePhoneRoutingPresentation() {
+    setRoutingPresentationActive(false)
+    setupInitialSpeedCameraMode()
+    cancelNavigationSession()
+    previewTrip = nil
+    MWMRouter.subscribeToEvents()
+    MWMRouter.restoreNavigationMapControlsFromCurrentState()
+  }
+
   func completeRouteAndRemovePoints() {
     if MWMRouter.isMikshatDirectActive() {
       MikshatNavigationCoordinator.stopDirectNavigation()
@@ -177,6 +186,7 @@ final class CarPlayRouter: NSObject {
   }
 
   func restoreTripPreviewOnCarplay(beforeRootTemplateDidAppear: Bool) {
+    guard isRoutingPresentationActive else { return }
     let manager = RoutingManager.routingManager
     // Connecting a display is not a request to change the phone's selected guidance mode.
     if manager.type == .ruler || MWMRouter.isMikshatDirectActive() {
@@ -270,7 +280,7 @@ final class CarPlayRouter: NSObject {
 
 extension CarPlayRouter {
   func startNavigationSession(forTrip trip: CPTrip, template: CPMapTemplate, isRestoring: Bool = false) {
-    guard matchesCurrentDestination(trip, routeType: .vehicle) else { return }
+    guard isRoutingPresentationActive, matchesCurrentDestination(trip, routeType: .vehicle) else { return }
     guard routeSession == nil else {
       let errorMessage = "Route session is already running."
       LOG(.error, errorMessage)
@@ -292,7 +302,7 @@ extension CarPlayRouter {
   }
 
   func startDirectNavigationSession(forTrip trip: CPTrip, template: CPMapTemplate) {
-    guard matchesCurrentDestination(trip, routeType: .ruler) else { return }
+    guard isRoutingPresentationActive, matchesCurrentDestination(trip, routeType: .ruler) else { return }
     if isDirectNavigationSession, sessionTemplate === template, let currentTrip,
        matchesCurrentDestination(currentTrip, routeType: .ruler) {
       return

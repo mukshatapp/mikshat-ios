@@ -468,7 +468,8 @@ void RuleDrawer::operator()(FeatureType & f)
 
   // FeatureType::GetLimitRect call invokes full geometry reading and decoding.
   // That's why this code follows after all lightweight return options.
-  feature::PrepareMikshatOverviewGeometry(f, m_zoomLevel);
+  feature::PrepareMikshatOverviewGeometry(
+      f, m_zoomLevel, feature::HasMikshatDetailVisibility(m_context->GetOutdoorVisibility()));
   if (!m_applyParams.m_tileRect.IsIntersect(f.GetLimitRect(m_zoomLevel)))
     return;
 

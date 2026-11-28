@@ -27491,7 +27491,7 @@ zh-Hant = 蓄水池
 [type.natural.water.river]
 en = River
 af = Rivier
-ar = نهر
+ar = مسيل
 ast = Ríu
 az = Çay
 be = Рака
@@ -46903,7 +46903,7 @@ zh-Hant = 閘門
 [type.waterway.river]
 en = River
 af = Rivier
-ar = نهر
+ar = مسيل
 az = Çay
 be = Рака
 bg = Река
@@ -46959,7 +46959,7 @@ zh-Hant = 河流
 [type.waterway.river.intermittent]
 en = Intermittent River
 af = Tydelike rivier
-ar = نهر متقطع
+ar = مسيل
 az = Müvəqqəti çay
 be = Перасыхаючая рака
 bg = Пресъхваща река
@@ -47019,7 +47019,7 @@ et = Jõgi tunnelis
 [type.waterway.stream]
 en = Stream
 af = Beek
-ar = تيار مائي
+ar = مسيل
 az = Kiçik çay
 be = Ручай
 bg = Поток
@@ -47075,7 +47075,7 @@ zh-Hant = 溪
 [type.waterway.stream.intermittent]
 en = Intermittent Stream
 af = Tydelike beek
-ar = تيار مائي متقطع
+ar = مسيل
 az = Müvəqqəti kiçik çay
 be = Перасыхаючы ручай
 bg = Пресъхващ поток

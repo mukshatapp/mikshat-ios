@@ -12,6 +12,10 @@
 # - BG-top: water (linear and areal)
 # - BG-by-size: landcover areas sorted by their size
 
+power-line                                          # line z6-
+power-minor_line                                    # line z6-
+=== 350
+
 historic-citywalls                                  # line z15-
 === 280
 

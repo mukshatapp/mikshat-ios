@@ -188,3 +188,6 @@
 
 @mikshat_sand_label: #000000;
 @mikshat_sand_halo: #FFFFFF;
+
+/* Electric lines use the browsing palette in navigation as well. */
+@powerline: #333333;

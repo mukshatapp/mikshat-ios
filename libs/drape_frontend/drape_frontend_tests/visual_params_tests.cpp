@@ -158,4 +158,41 @@ UNIT_TEST(Mikshat_OutdoorCategoryVisibilityUsesActualRuler)
                    [](auto const & entry) { return entry.second.size() > 1; }),
        ("One fixed draw zoom cannot represent the requested ruler thresholds"));
 }
+UNIT_TEST(Mikshat_AllDetailsUseActualTwoKilometreRuler)
+{
+  auto const previousUnits = measurement_utils::GetMeasurementUnits();
+  SCOPE_GUARD(RestoreUnits, [previousUnits] { settings::Set(settings::kMeasurementUnits, previousUnits); });
+  SCOPE_GUARD(RestoreVisualParams, [] { df::VisualParams::Init(1.0, 1024); });
+  std::map<int, std::set<bool>> eligibilityByZoom;
+  for (auto const & device : {std::array<int, 3>{393, 852, 3}, {1024, 1366, 2}, {800, 480, 1}, {960, 540, 2}})
+    for (bool const landscape : {false, true})
+    {
+      int const width = device[landscape ? 1 : 0] * device[2];
+      int const height = device[landscape ? 0 : 1] * device[2];
+      df::VisualParams::Init(device[2], df::CalculateTileSize(width, height));
+      for (double const latitude : {16.0, 25.0, 32.0, 54.0})
+        for (double const metres : {2010.0, 1990.0, 1500.0, 1010.0, 990.0, 490.0, 190.0})
+        {
+          auto const center = mercator::FromLatLon(latitude, 45.0);
+          auto const east = mercator::GetSmPoint(center, metres, 0.0);
+          ScreenBase screen;
+          screen.OnSize(0, 0, width, height);
+          screen.SetFromParams(center, 0.0, (east.x - center.x) / (60.0 * device[2]));
+          auto const rulerMetres = gui::RulerHelper::GetMetricRulerDistance(screen);
+          bool const expected = metres < 2000.0;
+          for (auto const units : {measurement_utils::Units::Metric, measurement_utils::Units::Imperial})
+          {
+            settings::Set(settings::kMeasurementUnits, units);
+            auto const mask = feature::GetMikshatOutdoorVisibility(rulerMetres);
+            TEST_EQUAL(feature::HasMikshatDetailVisibility(mask), expected, (device, latitude, metres, rulerMetres));
+            TEST_EQUAL(mask & feature::kMikshatAllVisibility, feature::kMikshatAllVisibility,
+                       ("The earlier 15/20/50 km tiers remain eligible"));
+          }
+          eligibilityByZoom[df::GetDrawTileScale(screen)].insert(expected);
+        }
+    }
+  TEST(std::any_of(eligibilityByZoom.begin(), eligibilityByZoom.end(),
+                   [](auto const & entry) { return entry.second.size() == 2; }),
+       ("The actual 2 km threshold cannot be represented by one fixed draw zoom"));
+}
 }  // namespace visual_params_tests

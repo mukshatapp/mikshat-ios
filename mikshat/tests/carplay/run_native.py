@@ -22,13 +22,19 @@ import rotation_diagnostic as native
 
 
 CARPLAY_CLASSES = {
-    "CarPlayServiceTests": 26,
+    "CarPlayServiceTests": 31,
     "CarPlaySceneDelegateTests": 2,
     "CarPlayManeuverMapperTests": 4,
     "CarPlayTripMetricsTests": 13,
-    "MapTemplateBuilderTests": 7,
-    "CarPlayRouterSharedSessionTests": 10,
+    "MapTemplateBuilderTests": 10,
+    "CarPlayRouterSharedSessionTests": 14,
     "CarPlaySharedGuidanceTests": 8,
+    "CarPlayWidgetLayoutTests": 3,
+    "CarPlaySpeedInfoViewTests": 8,
+    "NavigationDashboardLifecycleTests": 5,
+}
+NATIVE_CLASS_SOURCES = {
+    "NavigationDashboardLifecycleTests": ROOT / "iphone/Maps/Tests/Core/Routing/NavigationDashboardLifecycleTests.swift",
 }
 RESPONSIVE_CLASS = "MikshatResponsiveNavigationTests"
 INTERRUPTED_CASE_EVENT = re.compile(
@@ -44,7 +50,7 @@ def required_cases():
     cases = {}
     directory = ROOT / "iphone/Maps/Tests/Classes/CarPlay"
     for name, minimum in CARPLAY_CLASSES.items():
-        source = (directory / (name + ".swift")).read_text()
+        source = NATIVE_CLASS_SOURCES.get(name, directory / (name + ".swift")).read_text()
         if not re.search(r"\bclass\s+" + name + r"\s*:\s*XCTestCase\b", source):
             raise ValueError("Missing XCTest class: " + name)
         methods = re.findall(r"^\s+func\s+(test\w+)\s*\(", source, re.MULTILINE)

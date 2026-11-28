@@ -22,11 +22,14 @@ final class CarPlayDashboardMapViewController: MWMViewController {
     NSLayoutConstraint.activate([
       speedInfoView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 14),
       speedInfoView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -14),
+      speedInfoView.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 14),
+      speedInfoView.bottomAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -14),
     ])
   }
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
+    speedInfoView.updateAvailableSize(view.safeAreaLayoutGuide.layoutFrame.size)
     if mapView?.drapeEngineCreated == false, !MapsAppDelegate.isTestsEnvironment() {
       mapView?.createDrapeEngine()
     }
