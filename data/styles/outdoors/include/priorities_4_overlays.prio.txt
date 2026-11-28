@@ -1149,7 +1149,7 @@ natural-spring-drinking_water_no                    # icon z9- (also has caption
 
 isoline-step_10                                     # pathtext z16- (also has line z15-)
 isoline-zero                                        # pathtext z15- (also has line z15-)
-power-line                                          # pathtext z15- (also has line z13-, line::dash z13-)
+power-line                                          # pathtext z15- (also has line z6-, line::dash z13-)
 === 1000
 
 amenity-grave_yard                                  # icon z17- (also has caption(optional) z17-, area z14-)
