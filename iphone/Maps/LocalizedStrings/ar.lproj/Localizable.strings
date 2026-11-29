@@ -1432,7 +1432,7 @@
 "mikshat_cached_location" = "آخر موقع معروف على الخريطة — بانتظار تحديث الموقع";
 
 /* Mikshat selected-location weather */
-"mikshat_weather_available_hours" = "المتاح %d من أصل 12 ساعة مستقبلية";
+"mikshat_weather_available_hours" = "المتاح %d من أصل 24 ساعة مستقبلية";
 
 /* Mikshat selected-location weather */
 "mikshat_weather_condition_clear" = "صافٍ";
@@ -1549,7 +1549,7 @@
 "mikshat_weather_model_notice" = "القيم تقديرات نموذجية وليست بالضرورة قراءات مباشرة من محطة رصد.";
 
 /* Mikshat selected-location weather */
-"mikshat_weather_next_12_hours" = "الساعات الـ12 القادمة";
+"mikshat_weather_next_12_hours" = "الساعات الـ24 القادمة";
 
 /* Mikshat selected-location weather */
 "mikshat_weather_no_saved_forecast" = "لا توجد توقعات محفوظة لهذا الموقع";

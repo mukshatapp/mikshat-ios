@@ -1432,7 +1432,7 @@
 "mikshat_cached_location" = "Last known map position — waiting for a location update";
 
 /* Mikshat selected-location weather */
-"mikshat_weather_available_hours" = "%d of the next 12 hours available";
+"mikshat_weather_available_hours" = "%d of the next 24 hours available";
 
 /* Mikshat selected-location weather */
 "mikshat_weather_condition_clear" = "Clear";
@@ -1549,7 +1549,7 @@
 "mikshat_weather_model_notice" = "Values are model estimates and may differ from direct weather station observations.";
 
 /* Mikshat selected-location weather */
-"mikshat_weather_next_12_hours" = "Next 12 hours";
+"mikshat_weather_next_12_hours" = "Next 24 hours";
 
 /* Mikshat selected-location weather */
 "mikshat_weather_no_saved_forecast" = "No saved forecast for this location";
