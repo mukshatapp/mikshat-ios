@@ -17,7 +17,7 @@ final class MikshatWeatherViewController: UIViewController {
   private let statusLabel = weatherLabel(style: .caption1, secondary: true)
   private let currentCard = WeatherCard()
   private let currentStack = UIStackView()
-  private let currentTitle = weatherLabel(style: .headline)
+  private let currentTitle = weatherLabel(style: .headline, widthAware: true)
   private let currentIcon = UIImageView()
   private let currentHeading = UIStackView()
   private let conditionLabel = weatherLabel(style: .subheadline)
@@ -101,13 +101,6 @@ final class MikshatWeatherViewController: UIViewController {
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     updateResponsiveLayout()
-    let titleWidth = currentTitle.bounds.width
-    if titleWidth > 0 && abs(currentTitle.preferredMaxLayoutWidth - titleWidth) > 0.5 {
-      // Nested horizontal stacks need the resolved width before a multiline
-      // heading can report its full intrinsic height on compact screens.
-      currentTitle.preferredMaxLayoutWidth = titleWidth
-      view.setNeedsLayout()
-    }
     let availableWidth = hourlySection.bounds.width
     if abs(lastLayoutWidth - availableWidth) > 1 {
       lastLayoutWidth = availableWidth
@@ -936,8 +929,33 @@ private final class WeatherCard: UIView {
 }
 
 @MainActor
-private func weatherLabel(style: UIFont.TextStyle, secondary: Bool = false) -> UILabel {
-  let label = UILabel()
+private final class WeatherWidthAwareLabel: UILabel {
+  override var frame: CGRect {
+    didSet {
+      if abs(frame.width - oldValue.width) > 0.5 { invalidateIntrinsicContentSize() }
+    }
+  }
+
+  override var bounds: CGRect {
+    didSet {
+      if abs(bounds.width - oldValue.width) > 0.5 { invalidateIntrinsicContentSize() }
+    }
+  }
+
+  override var intrinsicContentSize: CGSize {
+    var size = super.intrinsicContentSize
+    guard numberOfLines != 1, bounds.width > 0 else { return size }
+    // Measure at the width assigned by the stack itself, including its first
+    // asynchronous reveal, rather than waiting for a controller layout callback.
+    let fitting = CGRect(origin: .zero, size: CGSize(width: bounds.width, height: UIView.layoutFittingExpandedSize.height))
+    size.height = ceil(super.textRect(forBounds: fitting, limitedToNumberOfLines: numberOfLines).height)
+    return size
+  }
+}
+
+@MainActor
+private func weatherLabel(style: UIFont.TextStyle, secondary: Bool = false, widthAware: Bool = false) -> UILabel {
+  let label: UILabel = widthAware ? WeatherWidthAwareLabel() : UILabel()
   label.font = .preferredFont(forTextStyle: style)
   label.adjustsFontForContentSizeCategory = true
   label.textColor = secondary ? .secondaryLabel : .label

@@ -66,9 +66,39 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  weather-ui:
+    name: Actual compact weather UIKit preflight
+    runs-on: xcode-27
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+      - name: Diagnose the known compact English weather title baseline
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          git fetch --no-tags --depth=1 origin dfabcb871932aab5968807b496313c5dcb3ee790
+          python3 mikshat/tests/weather-data/probe_ui.py \
+            --language en --controller-ref dfabcb871932aab5968807b496313c5dcb3ee790 --diagnose-baseline \
+            --output-dir build/weather-ui-preflight/baseline-en
+      - name: Execute actual current English weather UIKit regressions
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: >-
+          python3 mikshat/tests/weather-data/probe_ui.py --language en
+          --output-dir build/weather-ui-preflight/current-en
+      - name: Preserve actual weather UIKit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mikshat-weather-ui-preflight
+          path: build/weather-ui-preflight/
+          retention-days: 7
+          if-no-files-found: warn
+
   native:
     name: CarPlay, weather and app regressions (${{ matrix.language }})
-    needs: sdk-preflight
+    needs: [sdk-preflight, weather-ui]
     runs-on: xcode-27
     timeout-minutes: 85
     strategy:
