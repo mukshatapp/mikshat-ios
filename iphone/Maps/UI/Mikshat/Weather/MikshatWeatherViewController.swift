@@ -17,6 +17,7 @@ final class MikshatWeatherViewController: UIViewController {
   private let statusLabel = weatherLabel(style: .caption1, secondary: true)
   private let currentCard = WeatherCard()
   private let currentStack = UIStackView()
+  private let currentTitle = weatherLabel(style: .headline)
   private let currentIcon = UIImageView()
   private let currentHeading = UIStackView()
   private let conditionLabel = weatherLabel(style: .subheadline)
@@ -100,6 +101,13 @@ final class MikshatWeatherViewController: UIViewController {
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     updateResponsiveLayout()
+    let titleWidth = currentTitle.bounds.width
+    if titleWidth > 0 && abs(currentTitle.preferredMaxLayoutWidth - titleWidth) > 0.5 {
+      // Nested horizontal stacks need the resolved width before a multiline
+      // heading can report its full intrinsic height on compact screens.
+      currentTitle.preferredMaxLayoutWidth = titleWidth
+      view.setNeedsLayout()
+    }
     let availableWidth = hourlySection.bounds.width
     if abs(lastLayoutWidth - availableWidth) > 1 {
       lastLayoutWidth = availableWidth
@@ -215,9 +223,9 @@ final class MikshatWeatherViewController: UIViewController {
     currentStack.axis = .vertical
     currentStack.alignment = .fill
     currentStack.spacing = 3
-    let currentTitle = weatherLabel(style: .headline)
     currentTitle.text = L("mikshat_weather_current")
     currentTitle.accessibilityTraits.insert(.header)
+    currentTitle.setContentCompressionResistancePriority(.required, for: .vertical)
     currentIcon.contentMode = .scaleAspectFit
     currentIcon.accessibilityIdentifier = "weather.current.icon"
     currentIcon.tintColor = WeatherPalette.accent
