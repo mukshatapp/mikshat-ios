@@ -22,21 +22,27 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - name: Record selected toolchain
         run: |
           xcodebuild -version
           swiftc --version
       - name: Verify production 24-hour forecast decisions
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash mikshat/tests/weather-data/run.sh
       - name: Verify subscription decisions and iOS 15 StoreKit integration
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash mikshat/tests/subscriptions/run.sh
       - name: Verify generated Arabic and English catalogs
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           git submodule update --init --depth 1 tools/python/twine
           python3 tools/python/generate_ios_localizations.py --check
       - name: Typecheck and execute the actual public CarPlay panel adapter
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash mikshat/tests/carplay/typecheck_panels.sh
       - name: Verify exact app test inventory and log analysis
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s mikshat/tests/carplay -p 'test_*.py'
           python3 -m unittest discover -s mikshat/tests/weather-data -p 'test_*.py'

@@ -155,18 +155,26 @@ private enum WeatherDataTests {
     ]
     for (startText, firstClock, nextClock) in cases {
       let start = iso.date(from: startText)!
-      let samples = (0..<30).map { index in
-        MikshatWeatherSample(time: start.addingTimeInterval(Double(index) * 3600),
-                             temperatureC: index == 5 ? nil : Double(index), windSpeedKmh: 12,
-                             windDirectionDegrees: Double(index * 15), windGustsKmh: 18,
-                             weatherCode: index == 6 ? nil : 0, isDay: index >= 6 && index < 18)
+      var samples: [MikshatWeatherSample] = []
+      samples.reserveCapacity(30)
+      for index in 0..<30 {
+        let time = start.addingTimeInterval(Double(index) * 3600)
+        let temperature: Double? = index == 5 ? nil : Double(index)
+        let direction = Double(index * 15)
+        let code: Int? = index == 6 ? nil : 0
+        let isDay = index >= 6 && index < 18
+        let sample = MikshatWeatherSample(time: time, temperatureC: temperature, windSpeedKmh: 12,
+                                          windDirectionDegrees: direction, windGustsKmh: 18,
+                                          weatherCode: code, isDay: isDay)
+        samples.append(sample)
       }
       let now = start.addingTimeInterval(-1800)
       let snapshot = MikshatWeatherSnapshot(coordinate: coordinate, fetchedAt: now,
                                             timeZoneIdentifier: "Europe/Berlin", current: samples[0], hourly: samples)
       let hours = snapshot.futureHours(at: now)
       try expect(hours.count == 24 && hours == Array(samples.prefix(24)), "DST retains the next 24 source slots")
-      try expect(Set(hours.map(\.time)).count == 24, "Repeated local clocks are distinct absolute hours")
+      let absoluteTimes = Set<Date>(hours.map { $0.time })
+      try expect(absoluteTimes.count == 24, "Repeated local clocks are distinct absolute hours")
       try expect(zip(hours, hours.dropFirst()).allSatisfy { $1.time.timeIntervalSince($0.time) == 3600 },
                  "Spring/fall transitions never skip or duplicate source slots")
       try expect(hours[5].temperatureC == nil && hours[6].weatherCode == nil,
