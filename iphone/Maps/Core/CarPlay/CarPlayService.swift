@@ -1413,15 +1413,17 @@ extension CarPlayService: MWMLocationObserver {
 
   private func tripInformationActions() -> [CPTextButton] {
     let identity = currentGuidanceIdentity()
+    let sourceRoot = rootMapTemplate
     let done = CPTextButton(title: L("done"), textStyle: .normal) { [weak self] _ in
       self?.popTemplate(animated: true)
     }
     let changeDestination = CPTextButton(title: L("change_destination"), textStyle: .normal) { [weak self] _ in
       self?.pushTemplate(ListTemplateBuilder.buildListTemplate(for: .history), animated: true)
     }
-    let stop = CPTextButton(title: L("navigation_stop_button"), textStyle: .cancel) { [weak self] _ in
-      guard let self, identity != nil, currentGuidanceIdentity() == identity,
-            effectiveDisplay != .device else { return }
+    let stop = CPTextButton(title: L("navigation_stop_button"), textStyle: .cancel) { [weak self, weak sourceRoot] _ in
+      guard let self, let identity, let sourceRoot, currentGuidanceIdentity() == identity,
+            effectiveDisplay != .device, ownsMapTemplate(sourceRoot),
+            guidanceTemplateSession.matches(sourceRoot, identity: identity) else { return }
       cancelCurrentTrip()
       interfaceController?.popToRootTemplate(animated: true, completion: templateCompletion)
     }
