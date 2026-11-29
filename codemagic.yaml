@@ -68,17 +68,9 @@ workflows:
       - build/Mikshat-Build.xcresult
 
   mikshat-ios-testflight:
-    name: Mikshat iOS - signed TestFlight build
+    name: Mikshat iOS - signed IPA (manual distribution)
     instance_type: mac_mini_m2
     max_build_duration: 120
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: release/4.6.22
-          include: true
-          source: true
-      cancel_previous_builds: true
     integrations:
       app_store_connect: Mikshat-Codemagic
     environment:
@@ -94,7 +86,8 @@ workflows:
         APP_STORE_APPLE_ID: "6828427541"
         XCODE_WORKSPACE: xcode/omim.xcworkspace
         XCODE_SCHEME: OMaps
-        APP_VERSION: "4.6.22"
+        APP_VERSION: "4.6.23"
+        PREVIOUS_APP_VERSION: "4.6.22"
     scripts:
       - name: Verify CarPlay provisioning profile
         script: |
@@ -132,24 +125,11 @@ workflows:
       - name: Set app and widget versions
         script: |
           set -euo pipefail
-          # Query this release train; the highest marketing version may have a
-          # lower build number than a previously uploaded release.
-          LATEST_TESTFLIGHT_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" --pre-release-version "$APP_VERSION" --platform IOS)
-          LATEST_APP_STORE_BUILD_NUMBER=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" --app-store-version "$APP_VERSION" --platform IOS)
-          NEXT_BUILD_NUMBER=$(python3 - "${LATEST_TESTFLIGHT_BUILD_NUMBER:-0}" "${LATEST_APP_STORE_BUILD_NUMBER:-0}" "${PROJECT_BUILD_NUMBER:?Codemagic project build counter is required}" <<'PY'
-          import re
-          import sys
-          values = [value.strip() for value in sys.argv[1:]]
-          if any(not re.fullmatch(r"[0-9]+", value) for value in values):
-              raise SystemExit("Expected integer Apple build numbers and a Codemagic project counter")
-          testflight, app_store, project = map(int, values)
-          if project < 1:
-              raise SystemExit("Codemagic project build counter must be positive")
-          # Continue above the known uploaded build 2 and use the app-wide CI
-          # counter as a floor when Apple has not exposed a recent upload yet.
-          print(max(3, testflight + 1, app_store + 1, project))
-          PY
-          )
+          NEXT_BUILD_NUMBER=$(python3 mikshat/next_build_number.py \
+            --app-id "$APP_STORE_APPLE_ID" \
+            --version "$APP_VERSION" \
+            --previous-version "$PREVIOUS_APP_VERSION" \
+            --project-build-number "${PROJECT_BUILD_NUMBER:?Codemagic project build counter is required}")
           printf 'MIKSHAT_BUILD_NUMBER=%s\n' "$NEXT_BUILD_NUMBER" >> "$CM_ENV"
           printf 'Preparing Mikshat %s (%s), commit %s\n' "$APP_VERSION" "$NEXT_BUILD_NUMBER" "${CM_COMMIT:-unknown}"
           cd iphone/Maps
@@ -250,11 +230,6 @@ workflows:
       - build/vehicle-routing-verification/screenshots/captures.jsonl
       - build/vehicle-routing-verification/native-stacks/**
       - build/ios/xcarchive/*.xcarchive/dSYMs/*.dSYM
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true
-        submit_to_app_store: false
 
   mikshat-ios-rotation-diagnostics:
     name: Mikshat iOS - selected point rotation diagnostics
