@@ -17,12 +17,21 @@ class WeatherUIProbeTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        self.cases, self.manifest = PROBE.prepare_package(self.root, "en")
+        self.cases, self.manifest, self.host = PROBE.prepare_project(self.root, "en")
 
-    def test_package_preserves_actual_tests_sources_viewports_and_catalogs(self):
+    def test_hosted_project_preserves_actual_tests_sources_viewports_and_catalogs(self):
         production = self.root / "Sources" / PROBE.MODULE
         tests = self.root / "Tests" / (PROBE.MODULE + "Tests")
         self.assertEqual(len(self.cases), 7)
+        self.assertEqual(self.host["appBundleIdentifier"], PROBE.HOST_BUNDLE_ID)
+        self.assertEqual(self.host["scheme"], PROBE.MODULE)
+        project = Path(self.host["project"])
+        self.assertTrue(project.is_dir())
+        project_text = (project / "project.pbxproj").read_text()
+        self.assertIn('"TEST_HOST" = "$(BUILT_PRODUCTS_DIR)/' + PROBE.MODULE + '.app/' + PROBE.MODULE + '";',
+                      project_text)
+        self.assertIn('"BUNDLE_LOADER" = "$(TEST_HOST)";', project_text)
+        self.assertFalse((self.root / "Package.swift").exists())
         for source in (PROBE.CONTROLLER, PROBE.DATA):
             self.assertEqual((production / source.name).read_bytes(), source.read_bytes())
             record = self.manifest[str(source.relative_to(PROBE.ROOT))]
@@ -76,13 +85,14 @@ class WeatherUIProbeTests(unittest.TestCase):
     def test_process_context_requires_one_real_reported_documents_directory(self):
         documents = self.root / "Documents"
         documents.mkdir()
-        context = {"documents": str(documents), "bundleIdentifier": "com.apple.dt.xctest.tool"}
+        context = {"documents": str(documents), "bundleIdentifier": PROBE.HOST_BUNDLE_ID}
         line = "2026-11-29 15:00:00.123+0000 Probe[123:abc] " + PROBE.CONTEXT_MARKER + " " + json.dumps(context)
         path = self.root / "context.log"
         path.write_text(line + "\nTest Case 'other output' passed.\n")
         self.assertEqual(PROBE.native_context(path), context)
         for invalid in ("", line + "\n" + line, line.replace(str(documents), "relative/Documents"),
-                        line.replace(str(documents), str(documents / "missing"))):
+                        line.replace(str(documents), str(documents / "missing")),
+                        line.replace(PROBE.HOST_BUNDLE_ID, "com.apple.dt.xctest.tool")):
             with self.subTest(log=invalid):
                 path.write_text(invalid)
                 with self.assertRaises(ValueError):

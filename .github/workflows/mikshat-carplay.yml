@@ -69,19 +69,12 @@ jobs:
   weather-ui:
     name: Actual compact weather UIKit preflight
     runs-on: xcode-27
-    timeout-minutes: 35
+    timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         id: checkout
-      - name: Diagnose the known compact English weather title baseline
-        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
-        run: |
-          git fetch --no-tags --depth=1 origin dfabcb871932aab5968807b496313c5dcb3ee790
-          python3 mikshat/tests/weather-data/probe_ui.py \
-            --language en --controller-ref dfabcb871932aab5968807b496313c5dcb3ee790 --diagnose-baseline \
-            --output-dir build/weather-ui-preflight/baseline-en
       - name: Execute actual current English weather UIKit regressions
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: >-

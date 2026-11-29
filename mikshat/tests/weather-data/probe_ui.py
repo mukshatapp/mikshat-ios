@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the actual weather UIKit tests without compiling the map application.
 
-The isolated iOS Swift package copies production weather/data code, all real
+The isolated UIKit application hosts production weather/data code, all real
 weather view tests and the exact responsive viewport helper. Its only app bridge
 is localization through the actual strings resource and exact shared colors.
 """
@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "mikshat/tests/carplay"))
 import run_native
 
 MODULE = "MikshatWeatherUIProbe"
+HOST_BUNDLE_ID = "com.mikshat.weather-ui-probe"
 TEST_CLASS = "MikshatWeatherViewTests"
 CONTROLLER = ROOT / "iphone/Maps/UI/Mikshat/Weather/MikshatWeatherViewController.swift"
 DATA = CONTROLLER.with_name("MikshatWeatherData.swift")
@@ -73,7 +74,7 @@ def source_bytes(path, ref=None):
                           cwd=ROOT, capture_output=True, check=True).stdout
 
 
-def prepare_package(directory, language, controller_ref=None):
+def prepare_project(directory, language, controller_ref=None):
     source = TEST_SOURCE.read_text()
     marker = "@testable import Organic_Maps__Debug_\n"
     if source.count(marker) != 1:
@@ -117,9 +118,11 @@ def prepare_package(directory, language, controller_ref=None):
 {colors}
 private let weatherProbeStrings: Bundle = {{
   let requested = "{language}"
+  precondition(Bundle.main.bundleIdentifier == "{HOST_BUNDLE_ID}",
+               "Weather UIKit actions require the real UIApplication test host")
   precondition(Bundle.main.preferredLocalizations.first?.hasPrefix(requested) == true,
                "The native weather probe must run in its requested UI language")
-  guard let path = Bundle.module.path(forResource: requested, ofType: "lproj"),
+  guard let path = Bundle.main.path(forResource: requested, ofType: "lproj"),
         let bundle = Bundle(path: path) else {{
     preconditionFailure("Missing actual weather localization resource")
   }}
@@ -144,21 +147,13 @@ func L(_ key: String) -> String {{
         target.mkdir(parents=True)
         shutil.copy2(strings, target / strings.name)
         record(strings, strings.read_bytes())
-    (directory / "Package.swift").write_text(f'''// swift-tools-version: 5.10
-import PackageDescription
-let package = Package(
-  name: "{MODULE}",
-  defaultLocalization: "en",
-  platforms: [.iOS(.v15)],
-  products: [.library(name: "{MODULE}", targets: ["{MODULE}"])],
-  targets: [
-    .target(name: "{MODULE}", resources: [.process("Resources")]),
-    .testTarget(name: "{MODULE}Tests", dependencies: ["{MODULE}"])
-  ],
-  swiftLanguageVersions: [.v5]
-)
-''')
-    return cases, manifest
+    builder_path = Path(__file__).with_name("probe_ui_host.py")
+    builder = load_module("weather_ui_host_builder", builder_path)
+    host = builder.prepare_host_project(directory, language)
+    if host["scheme"] != MODULE or host["appBundleIdentifier"] != HOST_BUNDLE_ID:
+        raise ValueError("The real UIKit host must use the expected module and bundle identifier")
+    record(builder_path, builder_path.read_bytes())
+    return cases, manifest, host
 
 
 def baseline_failure_is_exact(log_path, cases, result):
@@ -189,6 +184,8 @@ def native_context(log_path):
     if (not isinstance(context, dict) or not isinstance(context.get("documents"), str)
             or not isinstance(context.get("bundleIdentifier"), str)):
         raise ValueError("The native weather process context must identify its Documents path and bundle ID")
+    if context["bundleIdentifier"] != HOST_BUNDLE_ID:
+        raise ValueError("The weather UIKit tests did not execute inside their real UIApplication host")
     documents = Path(context["documents"])
     if not documents.is_absolute() or not documents.is_dir():
         raise ValueError("The actual weather process Documents directory does not exist")
@@ -198,7 +195,7 @@ def native_context(log_path):
 def collect_images(log_path, evidence):
     collector = load_module("weather_ui_probe_images", ROOT / "mikshat/tests/weather-data/collect-native-images.py")
     # The bridge reports the exact same Foundation Documents lookup used by the
-    # unchanged screenshot method, for hosted and unhosted XCTest processes.
+    # unchanged screenshot method, inside the real UIApplication host.
     context = native_context(log_path)
     documents = Path(context["documents"])
     report = collector.image_manifest(documents)
@@ -228,7 +225,7 @@ def main():
         "passed": False, "language": options.language,
         "diagnosticBaseline": options.diagnose_baseline,
         "sourceHead": os.environ.get("GITHUB_SHA"), "controllerRevision": options.controller_ref or "working-tree",
-        "scope": "Actual production weather controller, data/repository, seven unchanged UIKit tests and exact viewport helper on an isolated iOS simulator; actual localization resources and production palette; injected forecast fixtures, no live weather or full-map-app assertion",
+        "scope": "Actual production weather controller, data/repository, seven unchanged UIKit tests and exact viewport helper in a real UIApplication test host on an isolated iOS simulator; actual localization resources and production palette; injected forecast fixtures, no live weather or full-map-app assertion",
     }
     try:
         toolchain = output(["xcodebuild", "-version"])
@@ -241,24 +238,31 @@ def main():
         if len(matching) != 1:
             raise RuntimeError("Exactly one available iOS 27.0 runtime is required")
         with tempfile.TemporaryDirectory(prefix="mikshat-weather-ui-") as temporary:
-            package = Path(temporary)
-            cases, manifest = prepare_package(package, options.language, options.controller_ref)
+            project_directory = Path(temporary)
+            cases, manifest, host = prepare_project(project_directory, options.language, options.controller_ref)
+            project = Path(host["project"])
             (evidence / "source-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
             (evidence / "required-cases.json").write_text(json.dumps({TEST_CLASS: cases}, indent=2) + "\n")
-            listing = json.loads(output(["xcodebuild", "-list", "-json"], cwd=package, timeout=120))
-            (evidence / "package-schemes.json").write_text(json.dumps(listing, indent=2) + "\n")
+            (evidence / "host-project.json").write_text(json.dumps(host, indent=2) + "\n")
+            for relative in host["generatedSHA256"]:
+                copied = evidence / "host-project" / relative
+                copied.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(project_directory / relative, copied)
+            listing = json.loads(output(["xcodebuild", "-project", str(project), "-list", "-json"],
+                                        cwd=project_directory, timeout=120))
+            (evidence / "project-schemes.json").write_text(json.dumps(listing, indent=2) + "\n")
             schemes = listing.get("workspace", listing.get("project", listing)).get("schemes", [])
             if MODULE not in schemes:
-                raise RuntimeError("The actual weather package did not expose its expected test scheme")
+                raise RuntimeError("The actual hosted weather project did not expose its expected test scheme")
             udid = output(["xcrun", "simctl", "create", "Mikshat Weather UI Preflight",
                            "com.apple.CoreSimulator.SimDeviceType.iPhone-16", matching[0]["identifier"]])
             (evidence / "simulator.json").write_text(json.dumps({"udid": udid, "runtime": matching[0]}, indent=2) + "\n")
             subprocess.run(["xcrun", "simctl", "boot", udid], check=True, timeout=60)
             subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], check=True, timeout=180)
             command = [
-                "xcodebuild", "test", "-scheme", MODULE, "-configuration", "Debug",
+                "xcodebuild", "test", "-project", str(project), "-scheme", MODULE, "-configuration", "Debug",
                 "-sdk", "iphonesimulator", "-destination", "id=" + udid,
-                "-destination-timeout", "120", "-derivedDataPath", str(package / "DerivedData"),
+                "-destination-timeout", "120", "-derivedDataPath", str(project_directory / "DerivedData"),
                 "-resultBundlePath", str(evidence / "WeatherUITests.xcresult"),
                 "-testLanguage", options.language, "-testRegion", "SA" if options.language == "ar" else "US",
                 "-parallel-testing-enabled", "NO", "-maximum-concurrent-test-simulator-destinations", "1",
@@ -270,7 +274,7 @@ def main():
             (evidence / "command.json").write_text(json.dumps(command, indent=2) + "\n")
             log_path = evidence / "xcodebuild-weather-ui.log"
             with log_path.open("w") as log:
-                result = subprocess.run(command, cwd=package, stdout=log, stderr=subprocess.STDOUT,
+                result = subprocess.run(command, cwd=project_directory, stdout=log, stderr=subprocess.STDOUT,
                                         text=True, timeout=600)
             summary["commandExitStatus"] = result.returncode
             summary["nativeExecution"] = run_native.analyze(log_path, {TEST_CLASS: cases})

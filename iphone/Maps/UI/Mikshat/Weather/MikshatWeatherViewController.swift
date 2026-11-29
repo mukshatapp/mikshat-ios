@@ -930,6 +930,17 @@ private final class WeatherCard: UIView {
 
 @MainActor
 private final class WeatherWidthAwareLabel: UILabel {
+  private var lastLaidOutWidth: CGFloat = 0
+
+  override func layoutSubviews() {
+    let width = bounds.width
+    if abs(width - lastLaidOutWidth) > 0.5 {
+      lastLaidOutWidth = width
+      invalidateIntrinsicContentSize()
+    }
+    super.layoutSubviews()
+  }
+
   override var frame: CGRect {
     didSet {
       if abs(frame.width - oldValue.width) > 0.5 { invalidateIntrinsicContentSize() }
