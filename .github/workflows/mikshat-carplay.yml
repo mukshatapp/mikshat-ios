@@ -14,8 +14,55 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  sdk-preflight:
+    name: Weather, entitlement and CarPlay SDK checks
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record selected toolchain
+        run: |
+          xcodebuild -version
+          swiftc --version
+      - name: Verify production 24-hour forecast decisions
+        run: bash mikshat/tests/weather-data/run.sh
+      - name: Verify subscription decisions and iOS 15 StoreKit integration
+        run: bash mikshat/tests/subscriptions/run.sh
+      - name: Verify generated Arabic and English catalogs
+        run: |
+          git submodule update --init --depth 1 tools/python/twine
+          python3 tools/python/generate_ios_localizations.py --check
+      - name: Typecheck and execute the actual public CarPlay panel adapter
+        run: bash mikshat/tests/carplay/typecheck_panels.sh
+      - name: Verify exact app test inventory and log analysis
+        run: |
+          python3 -m unittest discover -s mikshat/tests/carplay -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/weather-data -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/build-number -p 'test_*.py'
+          python3 - <<'PY'
+          import importlib.util
+          import json
+          spec = importlib.util.spec_from_file_location('app_native_inventory', 'mikshat/tests/carplay/run_native.py')
+          runner = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(runner)
+          cases = runner.required_cases()
+          print(json.dumps({'expectedCasesPerLanguage': sum(map(len, cases.values())),
+                            'classes': {name: len(methods) for name, methods in cases.items()}}))
+          PY
+      - name: Preserve focused SDK execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mikshat-carplay-sdk-preflight
+          path: build/carplay-sdk-preflight/
+          retention-days: 7
+          if-no-files-found: warn
+
   native:
-    name: CarPlay and phone regressions (${{ matrix.language }})
+    name: CarPlay, weather and app regressions (${{ matrix.language }})
+    needs: sdk-preflight
     runs-on: xcode-27
     timeout-minutes: 85
     strategy:
@@ -69,6 +116,7 @@ jobs:
             build/carplay-validation/**/*.json
             build/carplay-validation/**/*.log
             build/carplay-validation/**/*.txt
+            build/carplay-validation/**/*.png
             build/carplay-metal/
           retention-days: 7
           if-no-files-found: warn

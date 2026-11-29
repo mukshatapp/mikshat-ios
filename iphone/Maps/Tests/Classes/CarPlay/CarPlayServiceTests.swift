@@ -1,4 +1,5 @@
 import CarPlay
+import CoreLocation
 @testable import Organic_Maps__Debug_
 import XCTest
 
@@ -629,6 +630,65 @@ final class CarPlayServiceTests: XCTestCase {
     }
 
     XCTAssertEqual(actionCount, 0)
+  }
+
+  func testReplacementGuidanceUsesANewActualTemplateForSystemCancellation() throws {
+    let first = try XCTUnwrap(CarPlayGuidanceIdentity(kind: .vehicle,
+      coordinate: CLLocationCoordinate2D(latitude: 25, longitude: 45)))
+    let replacement = try XCTUnwrap(CarPlayGuidanceIdentity(kind: .vehicle,
+      coordinate: CLLocationCoordinate2D(latitude: 26, longitude: 46)))
+    let session = CarPlayGuidanceTemplateSession()
+    let oldTemplate = session.makeTemplate(for: first, positionMode: .follow)
+    let newTemplate = session.makeTemplate(for: replacement, positionMode: .follow)
+
+    XCTAssertFalse(oldTemplate === newTemplate)
+    XCTAssertFalse(session.matches(oldTemplate, identity: first))
+    XCTAssertFalse(session.matches(oldTemplate, identity: replacement), "An asynchronous old cancel cannot end the new trip.")
+    XCTAssertTrue(session.matches(newTemplate, identity: replacement))
+  }
+
+  func testRestartingTheSameDestinationCannotReuseTheRetiredTemplate() throws {
+    let identity = try XCTUnwrap(CarPlayGuidanceIdentity(kind: .vehicle,
+      coordinate: CLLocationCoordinate2D(latitude: 25, longitude: 45)))
+    let session = CarPlayGuidanceTemplateSession()
+    let oldTemplate = session.makeTemplate(for: identity, positionMode: .follow)
+    let oldGeneration = session.generation
+
+    session.invalidate()
+    let newTemplate = session.makeTemplate(for: identity, positionMode: .follow)
+
+    XCTAssertFalse(oldTemplate === newTemplate)
+    XCTAssertGreaterThan(session.generation, oldGeneration)
+    XCTAssertFalse(session.matches(oldTemplate, identity: identity))
+    XCTAssertTrue(session.matches(newTemplate, identity: identity))
+  }
+
+  func testSwitchingBetweenDirectAndVehicleGuidanceRetiresEachTemplate() throws {
+    let coordinate = CLLocationCoordinate2D(latitude: 25, longitude: 45)
+    let vehicle = try XCTUnwrap(CarPlayGuidanceIdentity(kind: .vehicle, coordinate: coordinate))
+    let direct = try XCTUnwrap(CarPlayGuidanceIdentity(kind: .direct, coordinate: coordinate))
+    let session = CarPlayGuidanceTemplateSession()
+    let vehicleTemplate = session.makeTemplate(for: vehicle, positionMode: .follow)
+    let directTemplate = session.makeTemplate(for: direct, positionMode: .followAndRotate)
+    let replacementVehicle = session.makeTemplate(for: vehicle, positionMode: .follow)
+
+    XCTAssertFalse(vehicleTemplate === replacementVehicle)
+    XCTAssertFalse(session.matches(vehicleTemplate, identity: vehicle))
+    XCTAssertFalse(session.matches(directTemplate, identity: direct))
+    XCTAssertTrue(session.matches(replacementVehicle, identity: vehicle))
+  }
+
+  func testGuidanceTemplateRegistryDoesNotRetainRetiredMapTemplates() throws {
+    let identity = try XCTUnwrap(CarPlayGuidanceIdentity(kind: .direct,
+      coordinate: CLLocationCoordinate2D(latitude: 25, longitude: 45)))
+    let session = CarPlayGuidanceTemplateSession()
+    weak var retired: CPMapTemplate?
+    autoreleasepool {
+      let template = session.makeTemplate(for: identity, positionMode: .follow)
+      retired = template
+      session.invalidate()
+    }
+    XCTAssertNil(retired)
   }
 
   func testTemplatesFromDisconnectedSessionAreRejectedAfterReconnect() {

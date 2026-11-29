@@ -79,6 +79,78 @@ final class CarPlayRouterSharedSessionTests: XCTestCase {
     XCTAssertEqual(MWMRouter.finishPoint()?.title, "Destination")
   }
 
+  func testDirectPresentationUsesNoSystemRoadManeuverSession() throws {
+    try startCoreDirectTrip()
+    let originalPoints = MWMRouter.points().map(\.title)
+    let trip = try XCTUnwrap(router.restoredDirectTrip())
+    let template = CPMapTemplate()
+
+    router.startDirectNavigationSession(forTrip: trip, template: template)
+    router.startDirectNavigationSession(forTrip: trip, template: template)
+
+    XCTAssertTrue(router.isDirectNavigationSession)
+    XCTAssertTrue(router.currentTrip === trip)
+    XCTAssertFalse(router.hasSystemNavigationSession, "Direct guidance must not create an empty road maneuver card.")
+    XCTAssertTrue(MWMRouter.isMikshatDirectActive())
+    XCTAssertEqual(MWMRouter.points().map(\.title), originalPoints)
+  }
+
+  func testReplacingDirectPresentationKeepsTheCoreRouteAndDropsTheOldTrip() throws {
+    try startCoreDirectTrip()
+    let trip = try XCTUnwrap(router.restoredDirectTrip())
+    router.startDirectNavigationSession(forTrip: trip, template: CPMapTemplate())
+    let originalPoints = MWMRouter.points().map(\.title)
+
+    router.cancelNavigationSession()
+
+    XCTAssertNil(router.currentTrip)
+    XCTAssertFalse(router.isDirectNavigationSession)
+    XCTAssertFalse(router.hasSystemNavigationSession)
+    XCTAssertTrue(MWMRouter.isMikshatDirectActive())
+    XCTAssertEqual(MWMRouter.points().map(\.title), originalPoints)
+    let restored = try XCTUnwrap(router.restoredDirectTrip())
+    router.startDirectNavigationSession(forTrip: restored, template: CPMapTemplate())
+    XCTAssertTrue(router.currentTrip === restored)
+    XCTAssertFalse(router.hasSystemNavigationSession)
+  }
+
+  func testStoppingDirectPresentationReturnsTheCoreToAnIdleMap() throws {
+    try startCoreDirectTrip()
+    let trip = try XCTUnwrap(router.restoredDirectTrip())
+    router.startDirectNavigationSession(forTrip: trip, template: CPMapTemplate())
+
+    router.cancelTrip()
+
+    XCTAssertFalse(MWMRouter.isMikshatDirectActive())
+    XCTAssertNil(router.currentTrip)
+    XCTAssertNil(router.previewTrip)
+    XCTAssertFalse(router.hasSystemNavigationSession)
+    XCTAssertEqual(MWMRouter.pointsCount(), 0)
+    XCTAssertEqual(MWMRouter.type(), .ruler)
+  }
+
+  func testRetiredCarPlayControlsWithoutAnOwnerCannotStartOrCancelGuidance() throws {
+    try startCoreDirectTrip()
+    let originalPoints = MWMRouter.points().map(\.title)
+    let key = "mikshat_carplay_north_up"
+    let previous = UserDefaults.standard.object(forKey: key)
+    defer {
+      if let previous { UserDefaults.standard.set(previous, forKey: key) }
+      else { UserDefaults.standard.removeObject(forKey: key) }
+    }
+    UserDefaults.standard.set(true, forKey: key)
+
+    let service = CarPlayService()
+    service.activateLocationOrientationControl()
+    service.cancelCurrentTrip(from: CPMapTemplate())
+    service.mapTemplateDidCancelNavigation(CPMapTemplate())
+
+    XCTAssertTrue(UserDefaults.standard.bool(forKey: key))
+    XCTAssertTrue(MWMRouter.isMikshatDirectActive())
+    XCTAssertEqual(MWMRouter.points().map(\.title), originalPoints)
+    XCTAssertEqual(MWMRouter.type(), .ruler)
+  }
+
   func testEndingRulerPreviewDoesNotChangeTheSelectedRouter() {
     seedEndpoints()
 

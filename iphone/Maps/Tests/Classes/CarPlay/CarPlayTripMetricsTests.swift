@@ -7,6 +7,32 @@ final class CarPlayTripMetricsTests: XCTestCase {
   private let coordinate = CLLocationCoordinate2D(latitude: 25, longitude: 45)
   private let destination = CLLocationCoordinate2D(latitude: 25.1, longitude: 45)
 
+  func testIdleMapShowsFreshSpeedWithoutInventingTripEstimates() {
+    for speed in [0.0, 35.0, 50.0] {
+      var metrics = CarPlayTripMetrics()
+      let snapshot = metrics.update(location: location(speed: speed), directDestination: nil,
+                                     routeDistance: nil, routeDuration: nil, now: epoch)
+      XCTAssertEqual(snapshot.speedMetersPerSecond, speed)
+      XCTAssertNil(snapshot.distanceMeters)
+      XCTAssertNil(snapshot.remainingTime)
+      XCTAssertNil(snapshot.arrivalDate)
+    }
+  }
+
+  func testIdleMapDoesNotTurnAnUnavailableOrStaleSpeedIntoZero() {
+    let fixes: [CLLocation?] = [nil, location(speed: -1), location(speed: .nan),
+                              location(speed: 35, timestamp: epoch.addingTimeInterval(-11))]
+    for fix in fixes {
+      var metrics = CarPlayTripMetrics()
+      let snapshot = metrics.update(location: fix, directDestination: nil,
+                                     routeDistance: nil, routeDuration: nil, now: epoch)
+      XCTAssertNil(snapshot.speedMetersPerSecond)
+      XCTAssertNil(snapshot.distanceMeters)
+      XCTAssertNil(snapshot.remainingTime)
+      XCTAssertNil(snapshot.arrivalDate)
+    }
+  }
+
   func testVehicleUsesRoutingDistanceAndDurationWhileStopped() throws {
     var metrics = CarPlayTripMetrics()
     let result = metrics.update(location: location(speed: 0), directDestination: nil,

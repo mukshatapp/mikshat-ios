@@ -59,6 +59,8 @@ final class MikshatWeatherViewTests: XCTestCase {
       let hours = try XCTUnwrap(try element("weather.hours", in: weather.view) as? UIScrollView)
       let cards = try XCTUnwrap(hours.subviews.compactMap { $0 as? UIStackView }.first).arrangedSubviews
       try assertHorizontalHours(in: hours, context: name)
+      XCTAssertEqual(try label("weather.hours.title", in: weather.view).text, L("mikshat_weather_next_12_hours"))
+      XCTAssertTrue(try element("weather.hours.availability", in: weather.view).isHidden)
       XCTAssertEqual(hours.contentOffset.x, isRTL ? max(0, hours.contentSize.width - hours.bounds.width) : 0, accuracy: 1)
       let temperature = try label("weather.current.temperature", in: weather.view)
       XCTAssertEqual((temperature.text ?? "").components(separatedBy: "°C").count - 1, 1)
@@ -76,7 +78,8 @@ final class MikshatWeatherViewTests: XCTestCase {
       try writeScreenshot(container.view, name: name + "-forecast")
       hours.setContentOffset(CGPoint(x: isRTL ? 0 : max(0, hours.contentSize.width - hours.bounds.width), y: 0), animated: false)
       layout(container)
-      try assertVisible(try XCTUnwrap(cards.last), in: hours, context: name + "-twelfth-hour")
+      try assertVisible(try XCTUnwrap(cards.last), in: hours, context: name + "-twenty-fourth-hour")
+      try writeScreenshot(container.view, name: name + "-last-hour")
 
       // Keep the same visible hour and fraction when data rebuilds and the viewport resizes.
       hours.setContentOffset(CGPoint(x: isRTL ? hours.contentSize.width - hours.bounds.width - 300 : 300, y: 0), animated: false)
@@ -105,6 +108,29 @@ final class MikshatWeatherViewTests: XCTestCase {
       try assertSheetPolicy(weather, size: size, context: name + "-returned")
       window.isHidden = true
     }
+  }
+
+  @MainActor
+  func testShortForecastReportsAvailableHoursWithoutInventingCards() async throws {
+    let directory = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let repository = MikshatWeatherRepository(cacheDirectory: directory, client: WeatherFixtureClient(hourlyCount: 5))
+    let weather = MikshatWeatherViewController(name: "توقعات جزئية", latitude: 24.65, longitude: 46.71,
+                                              repository: repository)
+    let (window, container) = host(weather, size: CGSize(width: 390, height: 844))
+    defer { window.isHidden = true }
+    try await waitUntil("Partial forecast rendered") {
+      self.descendants(weather.view).contains { $0.accessibilityIdentifier == "weather.current" }
+        && (try? self.element("weather.refresh", in: weather.view) as? UIButton)?.isEnabled == true
+    }
+    layout(container)
+    let hours = try XCTUnwrap(try element("weather.hours", in: weather.view) as? UIScrollView)
+    try assertHorizontalHours(in: hours, expectedCount: 5, context: "partial-forecast")
+    let availability = try label("weather.hours.availability", in: weather.view)
+    XCTAssertFalse(availability.isHidden)
+    XCTAssertEqual(availability.text, String(format: L("mikshat_weather_available_hours"), 5))
+    XCTAssertEqual(try label("weather.hours.title", in: weather.view).text, L("mikshat_weather_next_12_hours"))
+    try writeScreenshot(container.view, name: "partial-forecast")
   }
 
   @MainActor
@@ -302,11 +328,11 @@ final class MikshatWeatherViewTests: XCTestCase {
   }
 
   @MainActor
-  private func assertHorizontalHours(in hours: UIScrollView, context: String = "",
+  private func assertHorizontalHours(in hours: UIScrollView, expectedCount: Int = 24, context: String = "",
                                      file: StaticString = #filePath, line: UInt = #line) throws {
     let stack = try XCTUnwrap(hours.subviews.compactMap { $0 as? UIStackView }.first, file: file, line: line)
     let cards = stack.arrangedSubviews
-    XCTAssertEqual(cards.count, 12, file: file, line: line)
+    XCTAssertEqual(cards.count, expectedCount, file: file, line: line)
     XCTAssertEqual(stack.axis, .horizontal, file: file, line: line)
     XCTAssertEqual(hours.semanticContentAttribute, isRTL ? .forceRightToLeft : .forceLeftToRight, file: file, line: line)
     XCTAssertEqual(stack.semanticContentAttribute, hours.semanticContentAttribute, file: file, line: line)
@@ -315,7 +341,7 @@ final class MikshatWeatherViewTests: XCTestCase {
                              "Hourly forecast must scroll horizontally without a vertical clipping area", file: file, line: line)
     XCTAssertGreaterThan(hours.bounds.height, 0, file: file, line: line)
     XCTAssertFalse(hours.hasAmbiguousLayout, file: file, line: line)
-    XCTAssertEqual(Set(cards.compactMap(\.accessibilityIdentifier)).count, 12, file: file, line: line)
+    XCTAssertEqual(Set(cards.compactMap(\.accessibilityIdentifier)).count, expectedCount, file: file, line: line)
     for (index, card) in cards.enumerated() {
       XCTAssertFalse(card.isHidden, file: file, line: line)
       XCTAssertFalse(card.hasAmbiguousLayout, file: file, line: line)
@@ -527,9 +553,11 @@ actor WeatherFixtureClient: MikshatWeatherClient {
   private(set) var calls = 0
   let fails: Bool
   let delayNanoseconds: UInt64
-  init(fails: Bool = false, delayNanoseconds: UInt64 = 0) {
+  let hourlyCount: Int
+  init(fails: Bool = false, delayNanoseconds: UInt64 = 0, hourlyCount: Int = 48) {
     self.fails = fails
     self.delayNanoseconds = delayNanoseconds
+    self.hourlyCount = hourlyCount
   }
 
   func fetch(for coordinate: MikshatWeatherCoordinate, now: Date) async throws -> MikshatWeatherSnapshot {
@@ -538,10 +566,10 @@ actor WeatherFixtureClient: MikshatWeatherClient {
     if fails { throw URLError(.notConnectedToInternet) }
     let firstHour = Date(timeIntervalSince1970: (floor(now.timeIntervalSince1970 / 3600) + 1) * 3600)
     let codes = [0, 1, 2, 3, 45, 51, 61, 66, 71, 80, 85, 95]
-    let hourly = (0..<12).map { index in
+    let hourly = (0..<hourlyCount).map { index in
       MikshatWeatherSample(time: firstHour.addingTimeInterval(Double(index) * 3600), temperatureC: 26,
                            windSpeedKmh: 16, windDirectionDegrees: Double(index * 30), windGustsKmh: 25,
-                           weatherCode: codes[index], isDay: index < 6)
+                           weatherCode: codes[index % codes.count], isDay: index % 24 >= 6 && index % 24 < 18)
     }
     let current = MikshatWeatherSample(time: now.addingTimeInterval(-300), temperatureC: 27, windSpeedKmh: 18,
                                        windDirectionDegrees: 45, windGustsKmh: 31, weatherCode: 0, isDay: true)

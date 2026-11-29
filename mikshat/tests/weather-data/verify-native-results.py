@@ -13,7 +13,7 @@ EXPECTED_CLASSES = {
     "SearchHistoryOnlyTests": 7,
     "MikshatMemoryDiagnosticsTests": 2,
     "MikshatHeadingCacheLifecycleTests": 2,
-    "MikshatWeatherViewTests": 6,
+    "MikshatWeatherViewTests": 7,
 }
 # XCTest events may be concatenated directly after a concurrent NSLog message.
 # The quoted class/method and outcome still identify the complete event.

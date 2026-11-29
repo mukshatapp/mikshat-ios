@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the CarPlay app-hosted regressions on one isolated iPhone simulator.
+"""Run CarPlay, weather and app regressions on an isolated iPhone simulator.
 
 This checks UIKit, route state and location fixtures. It does not claim a real
 CarPlay display connection, signed entitlement verification or vehicle testing.
@@ -22,19 +22,39 @@ import rotation_diagnostic as native
 
 
 CARPLAY_CLASSES = {
-    "CarPlayServiceTests": 31,
+    "CarPlayServiceTests": 35,
     "CarPlaySceneDelegateTests": 2,
     "CarPlayManeuverMapperTests": 4,
-    "CarPlayTripMetricsTests": 13,
-    "MapTemplateBuilderTests": 10,
-    "CarPlayRouterSharedSessionTests": 14,
+    "CarPlayTripMetricsTests": 15,
+    "MapTemplateBuilderTests": 16,
+    "CarPlayRouterSharedSessionTests": 18,
     "CarPlaySharedGuidanceTests": 8,
     "CarPlayWidgetLayoutTests": 3,
     "CarPlaySpeedInfoViewTests": 8,
+    "CarPlayTripPanelPresenterTests": 10,
     "NavigationDashboardLifecycleTests": 5,
 }
 NATIVE_CLASS_SOURCES = {
     "NavigationDashboardLifecycleTests": ROOT / "iphone/Maps/Tests/Core/Routing/NavigationDashboardLifecycleTests.swift",
+}
+APP_REGRESSION_CLASSES = {
+    "SearchHistoryOnlyTests": ("UI/SearchOnMapTests/SearchHistoryOnlyTests.swift", 14),
+    "SearchOnMapTests": ("UI/SearchOnMapTests/SearchOnMapTests.swift", 40),
+    "MikshatResponsiveCompassTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 5),
+    "MikshatResponsivePlaceCoordinatesTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 3),
+    "MikshatResponsivePresentationTests": ("UI/SearchOnMapTests/MikshatResponsivePresentationTests.swift", 2),
+    "MikshatMemoryDiagnosticsTests": ("UI/SearchOnMapTests/MikshatMemoryDiagnosticsTests.swift", 2),
+    "MikshatHeadingCacheLifecycleTests": ("UI/SearchOnMapTests/MikshatMemoryDiagnosticsTests.swift", 2),
+    "MikshatWeatherViewTests": ("UI/Weather/MikshatWeatherViewTests.swift", 7),
+    "BookmarksListSortingTests": ("Bookmarks/BookmarksListSortingTests.swift", 12),
+    "RecentlyDeletedCategoriesViewModelTests": (
+        "Bookmarks/Categories/RecentlyDeletedTests/RecentlyDeletedCategoriesViewModelTests.swift", 19),
+    "TrackRecordingManagerTests": ("Core/TrackRecorder/TrackRecordingManagerTests.swift", 9),
+    "MikshatSubscriptionEntitlementTests": ("UI/Subscriptions/MikshatSubscriptionEntitlementTests.swift", 11),
+    "DeepLinkHandlerTests": ("Core/DeepLink/DeepLinkHandlerTests.swift", 12),
+    "GeoNavigationToOMURLConverterTests": (
+        "Core/GeoNavigationToOMURLConverterTests/GeoNavigationToOMURLConverterTests.swift", 11),
+    "MikshatSupplementaryMapsTests": ("Core/Storage/MikshatSupplementaryMapsTests.swift", 4),
 }
 RESPONSIVE_CLASS = "MikshatResponsiveNavigationTests"
 INTERRUPTED_CASE_EVENT = re.compile(
@@ -69,6 +89,16 @@ def required_cases():
     # The two active-Metal road-entry cases need the large map fixtures and have
     # their own gate; keep the four ordinary phone entry regressions here.
     cases["MikshatRoutingEntryTests"] = list(native.PRODUCTION_CASES["MikshatRoutingEntryTests"])
+    for name, (relative_source, minimum) in APP_REGRESSION_CLASSES.items():
+        source = (ROOT / "iphone/Maps/Tests" / relative_source).read_text()
+        match = re.search(r"^(?:final\s+)?class\s+" + re.escape(name) + r"\s*:\s*XCTestCase\s*\{(.*?)^\}",
+                          source, re.MULTILINE | re.DOTALL)
+        if not match:
+            raise ValueError("Missing app regression class: " + name)
+        methods = re.findall(r"^\s+func\s+(test\w+)\s*\(", match[1], re.MULTILINE)
+        if len(methods) < minimum or len(methods) != len(set(methods)):
+            raise ValueError("Incomplete or repeated source cases in " + name)
+        cases[name] = methods
     return cases
 
 
@@ -130,7 +160,7 @@ def main():
     region = "SA" if options.language == "ar" else "US"
     udid = None
     summary = {"passed": False, "language": options.language, "region": region,
-               "scope": "App-hosted CarPlay and phone regressions on an isolated iPhone simulator; no physical CarPlay or entitlement assertion"}
+               "scope": "App-hosted CarPlay, weather and app regressions on an isolated iPhone simulator; no physical CarPlay, live StoreKit transaction or entitlement assertion"}
     try:
         cases = required_cases()
         (directory / "required-cases.json").write_text(json.dumps(cases, indent=2) + "\n")
@@ -193,9 +223,31 @@ def main():
         summary["nativeExecution"] = analyze(log_path, cases)
         summary["passed"] = result.returncode == 0 and summary["nativeExecution"]["passed"]
         summary["classification"] = "nativeTestsPassed" if summary["passed"] else "nativeTestsFailed"
+        if summary["passed"]:
+            # The simulator is removed below. Collect real UIKit fixture images
+            # now, checking the exact weather manifest rather than stale counts.
+            collector = ROOT / "mikshat/tests/weather-data/collect-native-images.py"
+            with (directory / "native-images.log").open("w") as images_log:
+                native.command([sys.executable, str(collector), udid, str(directory / "images")],
+                               stdout=images_log, stderr=subprocess.STDOUT, timeout=120)
+            summary["nativeWeatherImagesVerified"] = True
+            image_lines = (directory / "native-images.log").read_text().splitlines()
+            manifests = [json.loads(line) for line in image_lines if line.startswith('{"nativeWeatherImages":')]
+            if len(manifests) != 1 or not manifests[0].get("passed"):
+                raise RuntimeError("Missing exact native weather image manifest")
+            summary["nativeWeatherImages"] = manifests[0]
+            # Keep the two bounded real-UIKit previews accessible through job
+            # logs as well as artifacts; no temporary download URL is required.
+            for line in image_lines:
+                if line.startswith("MIKSHAT_WEATHER_PREVIEW ") and len(line) <= 200_000:
+                    print(line, flush=True)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        summary["passed"] = False
         summary["error"] = str(error)
-        summary["classification"] = "buildFailed" if getattr(error, "cmd", [])[:2] == ["xcodebuild", "build-for-testing"] else "infrastructureFailed"
+        if summary.get("nativeExecution", {}).get("passed"):
+            summary["classification"] = "nativeEvidenceFailed"
+        else:
+            summary["classification"] = "buildFailed" if getattr(error, "cmd", [])[:2] == ["xcodebuild", "build-for-testing"] else "infrastructureFailed"
         if summary["classification"] == "buildFailed":
             log = directory / "xcodebuild-build.log"
             if log.exists():

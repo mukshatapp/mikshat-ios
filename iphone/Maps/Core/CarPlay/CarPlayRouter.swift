@@ -16,6 +16,7 @@ final class CarPlayRouter: NSObject {
 
   private let listenerContainer: ListenerContainer<CarPlayRouterListener>
   private var routeSession: CPNavigationSession?
+  private var directTrip: CPTrip?
   private weak var sessionTemplate: CPMapTemplate?
   private var registeredManeuvers = [CPManeuver]()
   private var initialSpeedCamSettings: SpeedCameraManagerMode
@@ -23,8 +24,9 @@ final class CarPlayRouter: NSObject {
   private(set) var isDirectNavigationSession = false
   private(set) var isRebuildingForCarPlay = false
   var currentTrip: CPTrip? {
-    routeSession?.trip
+    routeSession?.trip ?? directTrip
   }
+  var hasSystemNavigationSession: Bool { routeSession != nil }
 
   var previewTrip: CPTrip?
   var speedCameraMode: SpeedCameraManagerMode {
@@ -288,6 +290,7 @@ extension CarPlayRouter {
       return
     }
     LOG(.info, "Starting a new navigation session")
+    directTrip = nil
     isDirectNavigationSession = false
     previewTrip = trip
     routeSession = template.startNavigationSession(for: trip)
@@ -310,21 +313,25 @@ extension CarPlayRouter {
     cancelNavigationSession()
     isDirectNavigationSession = true
     previewTrip = trip
-    routeSession = template.startNavigationSession(for: trip)
+    directTrip = trip
     sessionTemplate = template
-    // Direct guidance keeps the core session and does not publish road maneuvers.
-    routeSession?.upcomingManeuvers = []
+    // A system navigation session requires road maneuvers. Direct guidance uses
+    // the core straight-line session and the separate trip-information panel.
   }
 
   func cancelNavigationSession() {
     LOG(.info, "Сancelling navigation session")
-    routeSession?.cancelTrip()
+    let systemSession = routeSession
     routeSession = nil
+    directTrip = nil
     sessionTemplate = nil
     isDirectNavigationSession = false
     isRebuildingForCarPlay = false
     registeredManeuvers.removeAll()
     RoutingManager.routingManager.resetOnNewTurnCallback()
+    // Clear ownership before asking CarPlay to cancel; delegate callbacks must
+    // never mistake a retiring session for an active user cancellation.
+    systemSession?.cancelTrip()
   }
 
   func cancelTrip() {
@@ -335,13 +342,15 @@ extension CarPlayRouter {
 
   func finishTrip() {
     LOG(.info, "Finishing trip")
-    routeSession?.finishTrip()
+    let systemSession = routeSession
     routeSession = nil
+    directTrip = nil
     sessionTemplate = nil
     isDirectNavigationSession = false
     registeredManeuvers.removeAll()
     completeRouteAndRemovePoints()
     RoutingManager.routingManager.resetOnNewTurnCallback()
+    systemSession?.finishTrip()
   }
 
   func updateUpcomingManeuvers(reusingPrimaryManeuver primaryManeuver: CPManeuver? = nil) {

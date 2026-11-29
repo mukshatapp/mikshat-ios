@@ -49,6 +49,8 @@ struct MikshatWeatherSample: Codable, Equatable, Sendable {
 }
 
 struct MikshatWeatherSnapshot: Codable, Equatable, Sendable {
+  static let forecastHourLimit = 24
+
   let coordinate: MikshatWeatherCoordinate
   let fetchedAt: Date
   let timeZoneIdentifier: String
@@ -57,7 +59,8 @@ struct MikshatWeatherSnapshot: Codable, Equatable, Sendable {
 
   var timeZone: TimeZone { TimeZone(identifier: timeZoneIdentifier) ?? TimeZone(secondsFromGMT: 0)! }
 
-  func futureHours(at now: Date = Date(), limit: Int = 12) -> [MikshatWeatherSample] {
+  func futureHours(at now: Date = Date(),
+                   limit: Int = MikshatWeatherSnapshot.forecastHourLimit) -> [MikshatWeatherSample] {
     Array(hourly.lazy.filter { $0.time > now }.prefix(max(0, limit)))
   }
 

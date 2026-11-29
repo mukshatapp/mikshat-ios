@@ -279,6 +279,7 @@ final class MikshatWeatherViewController: UIViewController {
     hourlySection.spacing = 5
     let hourlyTitle = weatherLabel(style: .headline)
     hourlyTitle.text = L("mikshat_weather_next_12_hours")
+    hourlyTitle.accessibilityIdentifier = "weather.hours.title"
     hourlyTitle.accessibilityTraits.insert(.header)
     hourlySection.addArrangedSubview(hourlyTitle)
     hourlyScroll.showsHorizontalScrollIndicator = true
@@ -569,9 +570,12 @@ final class MikshatWeatherViewController: UIViewController {
   private func rebuildHourly(_ snapshot: MikshatWeatherSnapshot) {
     hourlyScroll.prepareForRebuild()
     removeArrangedViews(from: hourlyStack)
-    let hours = snapshot.futureHours()
-    hourlyAvailability.text = hours.count < 12 ? String(format: L("mikshat_weather_available_hours"), hours.count) : nil
-    hourlyAvailability.isHidden = hours.count == 12
+    let now = Date()
+    let hours = snapshot.futureHours(at: now)
+    hourlyAvailability.text = hours.count < MikshatWeatherSnapshot.forecastHourLimit
+      ? String(format: L("mikshat_weather_available_hours"), hours.count) : nil
+    hourlyAvailability.isHidden = hours.count == MikshatWeatherSnapshot.forecastHourLimit
+    hourlyAvailability.accessibilityIdentifier = "weather.hours.availability"
     hourlyScroll.isHidden = hours.isEmpty
     let time = DateFormatter()
     time.locale = weatherInterfaceLocale
@@ -584,7 +588,6 @@ final class MikshatWeatherViewController: UIViewController {
     day.setLocalizedDateFormatFromTemplate("EEEdMMM")
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = snapshot.timeZone
-    let now = Date()
     var cardContents: [UIStackView] = []
     let accessibility = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
     let scaledWidth = UIFontMetrics(forTextStyle: .body).scaledValue(for: 280, compatibleWith: traitCollection)
@@ -619,7 +622,7 @@ final class MikshatWeatherViewController: UIViewController {
       degrees.semanticContentAttribute = .forceLeftToRight
       let speed = forecastLabel(style: .caption1)
       speed.text = String(format: L("mikshat_weather_hour_wind"), windSpeed(sample.windSpeedKmh))
-      // A compact horizontal heading reduces card height without omitting any of the 12 hours
+      // A compact horizontal heading reduces card height without omitting any of the 24 hours
       // or their wind and condition fields. Accessibility sizes retain generous vertical rows.
       let itemsHeader: [UIView]
       if accessibility {

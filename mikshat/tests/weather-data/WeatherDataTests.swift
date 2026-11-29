@@ -68,13 +68,14 @@ private enum WeatherDataTests {
     let fixture = try Data(contentsOf: URL(fileURLWithPath: path))
     let snapshot = try MikshatWeatherParser.parse(fixture, coordinate: coordinate, fetchedAt: now)
     try parserTests(fixture, snapshot)
+    try forecastWindowTests()
     try presentationTests(snapshot)
     try requestTests()
     try await repositoryTests(snapshot)
     try await concurrentValidationTests(snapshot)
     try await resourceAndRetryTests(snapshot)
     try await cachedDateValidationTests(snapshot)
-    print("PASS: weather parser, units, missing values, WMO/day/night, wind, UTC/DST, per-site bounded atomic cache, freshness, offline retention, dedupe and retries")
+    print("PASS: weather parser, next 24 absolute hours, units, missing values, WMO/day/night, wind, UTC/DST, per-site bounded atomic cache, freshness, offline retention, dedupe and retries")
   }
 
   static func modified(_ data: Data, _ change: (inout [String: Any]) -> Void) throws -> Data {
@@ -89,8 +90,8 @@ private enum WeatherDataTests {
     try expect(snapshot.current.weatherCode == 0 && snapshot.current.isDay == false, "Persist raw WMO/day metadata")
     try expect(snapshot.hourly.count == 72, "All source hours retained")
     let first = snapshot.futureHours(at: snapshot.current.time)
-    try expect(first.count == 12, "Exactly first twelve future hours")
-    try expect(first.map(\.time) == Array(snapshot.hourly[22..<34]).map(\.time), "No cherry picking")
+    try expect(first.count == 24, "Exactly first twenty-four future hours")
+    try expect(first.map(\.time) == Array(snapshot.hourly[22..<46]).map(\.time), "No cherry picking")
     try expect(first[1].temperatureC == nil, "Null temperature stays missing; hour retained")
     try expect(first[2].isDay == nil, "Unknown day/night remains unknown")
     let equal = snapshot.futureHours(at: snapshot.hourly[22].time)
@@ -98,6 +99,7 @@ private enum WeatherDataTests {
     try expect(snapshot.futureHours(at: snapshot.hourly[69].time).count == 2, "Old cache shows remaining hours")
     try expect(snapshot.futureHours(at: snapshot.hourly[71].time).isEmpty, "Expired cache has no future hours")
     try expect(snapshot.futureHours(at: now, limit: -1).isEmpty, "Negative limit safe")
+    try expect(snapshot.futureHours(at: now, limit: 0).isEmpty, "Zero limit safe")
     try expect(snapshot.isFresh(at: now.addingTimeInterval(899)), "Fresh before fifteen minutes")
     try expect(!snapshot.isFresh(at: now.addingTimeInterval(900)), "Stale at fifteen minutes")
     try expect(!snapshot.isFresh(at: now.addingTimeInterval(-1)), "Future fetched time not fresh")
@@ -143,6 +145,46 @@ private enum WeatherDataTests {
     let encoded = try JSONEncoder().encode(snapshot)
     let decoded = try JSONDecoder().decode(MikshatWeatherSnapshot.self, from: encoded)
     try expect(decoded == snapshot, "Cache roundtrip retains raw codes/day/time/timezone")
+  }
+
+  static func forecastWindowTests() throws {
+    let iso = ISO8601DateFormatter()
+    let cases = [
+      ("2026-10-25T00:00:00Z", "2026-10-25 02:00 +0200", "2026-10-25 02:00 +0100"),
+      ("2026-03-29T00:00:00Z", "2026-03-29 01:00 +0100", "2026-03-29 03:00 +0200"),
+    ]
+    for (startText, firstClock, nextClock) in cases {
+      let start = iso.date(from: startText)!
+      let samples = (0..<30).map { index in
+        MikshatWeatherSample(time: start.addingTimeInterval(Double(index) * 3600),
+                             temperatureC: index == 5 ? nil : Double(index), windSpeedKmh: 12,
+                             windDirectionDegrees: Double(index * 15), windGustsKmh: 18,
+                             weatherCode: index == 6 ? nil : 0, isDay: index >= 6 && index < 18)
+      }
+      let now = start.addingTimeInterval(-1800)
+      let snapshot = MikshatWeatherSnapshot(coordinate: coordinate, fetchedAt: now,
+                                            timeZoneIdentifier: "Europe/Berlin", current: samples[0], hourly: samples)
+      let hours = snapshot.futureHours(at: now)
+      try expect(hours.count == 24 && hours == Array(samples.prefix(24)), "DST retains the next 24 source slots")
+      try expect(Set(hours.map(\.time)).count == 24, "Repeated local clocks are distinct absolute hours")
+      try expect(zip(hours, hours.dropFirst()).allSatisfy { $1.time.timeIntervalSince($0.time) == 3600 },
+                 "Spring/fall transitions never skip or duplicate source slots")
+      try expect(hours[5].temperatureC == nil && hours[6].weatherCode == nil,
+                 "Missing readings must not shrink the 24-hour window")
+      try expect(hours[0].isDay == false && hours[6].isDay == true, "Each hour keeps its own day/night metadata")
+      let formatter = DateFormatter()
+      formatter.locale = Locale(identifier: "en_US_POSIX")
+      formatter.timeZone = snapshot.timeZone
+      formatter.dateFormat = "yyyy-MM-dd HH:mm Z"
+      try expect(formatter.string(from: hours[0].time) == firstClock, "Selected-site clock at DST boundary")
+      try expect(formatter.string(from: hours[1].time) == nextClock, "Selected-site clock follows its real UTC offset")
+      let short = MikshatWeatherSnapshot(coordinate: coordinate, fetchedAt: now,
+                                         timeZoneIdentifier: snapshot.timeZoneIdentifier,
+                                         current: samples[0], hourly: Array(samples.prefix(5)))
+      try expect(short.futureHours(at: now) == Array(samples.prefix(5)), "Short responses never fabricate 24 hours")
+      try expect(snapshot.futureHours(at: samples[23].time) == Array(samples.suffix(6)),
+                 "Aging caches expose only genuinely future slots")
+    }
   }
 
   static func presentationTests(_ snapshot: MikshatWeatherSnapshot) throws {

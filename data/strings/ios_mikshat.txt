@@ -156,3 +156,17 @@ ar = تعد مزامنة iCloud ميزة تجريبية قيد التطوير. �
 tags = apple-maps
 en = Favorites color changed
 ar = تم تغيير لون المفضلة
+
+[mikshat_weather_next_12_hours]
+comment = Preserve the stable iOS resource identifier for the 24-hour forecast window.
+comment = Mikshat selected-location weather
+tags = apple-maps
+en = Next 24 hours
+ar = الساعات الـ24 القادمة
+
+[mikshat_weather_available_hours]
+comment = Preserve the stable iOS resource identifier for the 24-hour forecast window.
+comment = Mikshat selected-location weather
+tags = apple-maps
+en = %d of the next 24 hours available
+ar = المتاح %d من أصل 24 ساعة مستقبلية

@@ -7,7 +7,7 @@ struct WeatherLiveProbe {
     let coordinate = MikshatWeatherCoordinate(latitude: 24.7136, longitude: 46.6753)
     let snapshot = try await MikshatOpenMeteoClient().fetch(for: coordinate, now: Date())
     let hours = snapshot.futureHours(at: Date())
-    guard hours.count == 12, snapshot.timeZoneIdentifier == "Asia/Riyadh",
+    guard hours.count == 24, snapshot.timeZoneIdentifier == "Asia/Riyadh",
           snapshot.coordinate == coordinate else {
       throw NSError(domain: "MikshatWeatherLiveProbe", code: 1,
                     userInfo: [NSLocalizedDescriptionKey: "Live response did not meet forecast/site/timezone requirements"])
