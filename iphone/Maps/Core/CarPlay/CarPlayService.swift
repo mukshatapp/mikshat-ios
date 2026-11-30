@@ -2002,13 +2002,13 @@ extension CarPlayService {
       isTemplateOperationInProgress = true
       controller.popToRootTemplate(animated: false) { [weak self, weak controller] success, error in
         Task { @MainActor in
-          guard let self, let controller, interfaceController === controller else { return }
-          isTemplateOperationInProgress = false
-          templateCompletion(success, error)
-          guard success, destinationSelection.matches(token), currentGuidanceIdentity() == guidance,
-                routingOwner == .carPlay, effectiveDisplay != .device,
-                controller.topTemplate === rootMapTemplate else {
-            destinationSelection.release(token)
+          guard let self, let controller, self.interfaceController === controller else { return }
+          self.isTemplateOperationInProgress = false
+          self.templateCompletion(success, error)
+          guard success, self.destinationSelection.matches(token), self.currentGuidanceIdentity() == guidance,
+                self.routingOwner == .carPlay, self.effectiveDisplay != .device,
+                controller.topTemplate === self.rootMapTemplate else {
+            self.destinationSelection.release(token)
             return
           }
           // Validate everything that may change during StoreKit or template transitions
@@ -2016,13 +2016,13 @@ extension CarPlayService {
           guard store.hasActiveSubscription, !LocationManager.isLocationProhibited(),
                 MikshatHeading.navigationLocation != nil,
                 bookmarkId.map({ BookmarksManager.shared().hasBookmark($0) }) ?? true else { return }
-          cancelCurrentTrip()
+          self.cancelCurrentTrip()
           MWMRouter.setType(.ruler)
-          MWMRouter.buildToPoint(endPoint, bestRouter: false)
+          MWMRouter.build(to: endPoint, bestRouter: false)
           if !MikshatNavigationCoordinator.startCarPlayDirectNavigation(to: endPoint) {
-            showGuidanceMessage(L("mikshat_location_unavailable"))
+            self.showGuidanceMessage(L("mikshat_location_unavailable"))
           }
-          synchronizeSharedGuidance()
+          self.synchronizeSharedGuidance()
         }
       }
     }
