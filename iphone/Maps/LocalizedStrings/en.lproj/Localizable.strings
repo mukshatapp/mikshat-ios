@@ -1683,3 +1683,18 @@
 
 /* CarPlay map controls available while browsing or following a trip. */
 "mikshat_carplay_map_options" = "Map options";
+
+/* Phone placeholder while CarPlay owns the map; %@ is the localized application name. */
+"mikshat_carplay_phone_placeholder" = "You are now using %@ on the car screen";
+
+/* Short arrival-time label in the compact CarPlay direct-guidance information card. */
+"mikshat_carplay_arrival_short" = "Arrival";
+
+/* Short remaining-distance label in the compact CarPlay direct-guidance information card. */
+"mikshat_carplay_distance_short" = "Distance";
+
+/* CarPlay preserves the premium requirement for direct guidance without presenting a paywall over the phone placeholder. */
+"mikshat_carplay_direct_subscription_on_phone" = "Direct guidance requires an active subscription. Manage your subscription on your phone.";
+
+/* A selected CarPlay bookmark was deleted before its navigation mode was chosen. */
+"mikshat_carplay_destination_unavailable" = "This saved location is no longer available.";

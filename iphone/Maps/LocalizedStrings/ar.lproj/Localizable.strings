@@ -1683,3 +1683,18 @@
 
 /* CarPlay map controls available while browsing or following a trip. */
 "mikshat_carplay_map_options" = "خيارات الخريطة";
+
+/* Phone placeholder while CarPlay owns the map; %@ is the localized application name. */
+"mikshat_carplay_phone_placeholder" = "أنت تستخدم الآن %@ على شاشة السيارة";
+
+/* Short arrival-time label in the compact CarPlay direct-guidance information card. */
+"mikshat_carplay_arrival_short" = "وصول";
+
+/* Short remaining-distance label in the compact CarPlay direct-guidance information card. */
+"mikshat_carplay_distance_short" = "مسافة";
+
+/* CarPlay preserves the premium requirement for direct guidance without presenting a paywall over the phone placeholder. */
+"mikshat_carplay_direct_subscription_on_phone" = "التوجيه المباشر يتطلب اشتراكًا فعالًا. يمكنك إدارة الاشتراك من الجوال.";
+
+/* A selected CarPlay bookmark was deleted before its navigation mode was chosen. */
+"mikshat_carplay_destination_unavailable" = "هذا الموقع المحفوظ لم يعد متاحًا.";
