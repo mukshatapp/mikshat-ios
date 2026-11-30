@@ -38,7 +38,7 @@ jobs:
         run: |
           git submodule update --init --depth 1 tools/python/twine
           python3 tools/python/generate_ios_localizations.py --check
-      - name: Typecheck and execute the actual public CarPlay panel adapter
+      - name: Typecheck and execute the actual public CarPlay actions
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash mikshat/tests/carplay/typecheck_panels.sh
       - name: Verify exact app test inventory and log analysis

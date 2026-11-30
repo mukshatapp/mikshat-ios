@@ -33,12 +33,28 @@ enum MikshatNavigationCoordinator {
     return false
   }
 
-  private static func startUnlockedCustomNavigation() -> Bool {
+  /// CarPlay refreshes the entitlement before preparing this exact destination.
+  /// Keep the final check here so a delayed selection cannot unlock another trip.
+  @MainActor
+  static func startCarPlayDirectNavigation(to destination: MWMRoutePoint) -> Bool {
+    let coordinate = CLLocationCoordinate2D(latitude: destination.latitude, longitude: destination.longitude)
+    guard !LocationManager.isLocationProhibited(), MikshatSubscriptionStore.shared.hasActiveSubscription,
+          destination.type == .finish, CLLocationCoordinate2DIsValid(coordinate),
+          !isDirectActive, !MWMRouter.isMikshatDirectActive(), MWMRouter.type() == .ruler,
+          let prepared = MWMRouter.finishPoint(),
+          prepared.latitude == destination.latitude, prepared.longitude == destination.longitude,
+          MikshatHeading.navigationLocation != nil else { return false }
+    let started = startUnlockedCustomNavigation(usesCompass: false)
+    if started { compassSelected = false }
+    return started
+  }
+
+  private static func startUnlockedCustomNavigation(usesCompass: Bool? = nil) -> Bool {
     guard !isDirectActive,
           let point = MWMRouter.finishPoint(), let map = MapViewController.shared() else { return false }
     LocationManager.start()
     let destination = CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)
-    if compassSelected {
+    if usesCompass ?? compassSelected {
       let title = point.title
       let controller = MikshatCompassViewController(target: destination, name: title, onClose: {
         restoreDestinationSelection(coordinate: destination, title: title)

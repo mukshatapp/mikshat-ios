@@ -294,6 +294,47 @@ final class CarPlayRouterSharedSessionTests: XCTestCase {
     XCTAssertEqual(MWMNavigationDashboardManager.shared().state, .ready)
   }
 
+  func testCarPlayDirectEntryWithoutPreparedDestinationKeepsThePhoneSelectionAndCoreIdle() async {
+    await MainActor.run {
+      let previousChoice = MikshatNavigationCoordinator.compassSelected
+      defer { MikshatNavigationCoordinator.compassSelected = previousChoice }
+      MikshatNavigationCoordinator.compassSelected = true
+      let controller = MapViewController.shared()
+      let presented = controller?.presentedViewController
+
+      let started = MikshatNavigationCoordinator.startCarPlayDirectNavigation(
+        to: point(type: .finish, title: "Unprepared destination", coordinate: 15)
+      )
+
+      XCTAssertFalse(started)
+      XCTAssertEqual(MWMRouter.pointsCount(), 0)
+      XCTAssertFalse(MWMRouter.isMikshatDirectActive())
+      XCTAssertFalse(MikshatNavigationCoordinator.isDirectActive)
+      XCTAssertTrue(MikshatNavigationCoordinator.compassSelected)
+      XCTAssertTrue(controller?.presentedViewController === presented)
+    }
+  }
+
+  func testCarPlayDirectEntryDoesNotReplaceAnAlreadyActiveCoreJourney() async throws {
+    try await MainActor.run {
+      try startCoreDirectTrip()
+      let originalPoints = MWMRouter.points().map(\.title)
+      let originalFinish = try XCTUnwrap(MWMRouter.finishPoint())
+
+      let started = MikshatNavigationCoordinator.startCarPlayDirectNavigation(
+        to: point(type: .finish, title: "Delayed replacement", coordinate: 15)
+      )
+
+      XCTAssertFalse(started)
+      XCTAssertTrue(MWMRouter.isMikshatDirectActive())
+      XCTAssertEqual(MWMRouter.type(), .ruler)
+      XCTAssertEqual(MWMRouter.points().map(\.title), originalPoints)
+      XCTAssertEqual(MWMRouter.finishPoint()?.latitude, originalFinish.latitude)
+      XCTAssertEqual(MWMRouter.finishPoint()?.longitude, originalFinish.longitude)
+      XCTAssertFalse(MikshatNavigationCoordinator.isDirectActive)
+    }
+  }
+
   private func seedEndpoints() {
     MWMRouter.addPoint(point(type: .start, title: "Origin", coordinate: 10))
     MWMRouter.addPoint(point(type: .finish, title: "Destination", coordinate: 13))

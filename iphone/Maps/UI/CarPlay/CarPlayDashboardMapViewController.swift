@@ -27,9 +27,13 @@ final class CarPlayDashboardMapViewController: MWMViewController {
     ])
   }
 
+  override func viewWillLayoutSubviews() {
+    super.viewWillLayoutSubviews()
+    speedInfoView.updateAvailableSize(view.bounds.inset(by: view.safeAreaInsets).size)
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-    speedInfoView.updateAvailableSize(view.safeAreaLayoutGuide.layoutFrame.size)
     if mapView?.drapeEngineCreated == false, !MapsAppDelegate.isTestsEnvironment() {
       mapView?.createDrapeEngine()
     }

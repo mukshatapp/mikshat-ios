@@ -165,6 +165,92 @@ final class MikshatResponsivePresentationTests: XCTestCase {
   }
 }
 
+final class MikshatPhoneCarPlayPresentationTests: XCTestCase {
+  @MainActor
+  func testCarPlayPlaceholderCoversLatePhoneControlsWithoutRestoringRetiredNavigation() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    let placeholder = try presentationElement("carplay.phonePlaceholder", in: map.view)
+    let retiredNavigation = UIView(frame: CGRect(x: 12, y: 120, width: 120, height: 44))
+    let lateControl = UIButton(type: .system)
+    lateControl.frame = CGRect(x: 12, y: 180, width: 44, height: 44)
+    map.view.addSubview(retiredNavigation)
+    defer {
+      retiredNavigation.removeFromSuperview()
+      lateControl.removeFromSuperview()
+      map.disableCarPlayRepresentation()
+    }
+
+    for _ in 0..<3 {
+      retiredNavigation.isHidden = false
+      map.enableCarPlayRepresentation()
+      // A route or recording callback can attach controls after ownership moved.
+      map.view.addSubview(lateControl)
+      map.view.setNeedsLayout()
+      map.view.layoutIfNeeded()
+      XCTAssertFalse(placeholder.isHidden)
+      XCTAssertTrue(placeholder.accessibilityViewIsModal)
+      XCTAssertTrue(map.view.subviews.last === placeholder)
+      XCTAssertEqual(placeholder.frame, map.view.bounds)
+      let point = lateControl.center
+      let hit = map.view.hitTest(point, with: nil)
+      XCTAssertTrue(hit === placeholder || hit?.isDescendant(of: placeholder) == true,
+                    "Hidden phone-map controls must not intercept Continue on Phone or receive taps")
+
+      // Ending guidance on the car must not resurrect its phone card on return.
+      retiredNavigation.isHidden = true
+      map.disableCarPlayRepresentation()
+      map.view.layoutIfNeeded()
+      XCTAssertTrue(placeholder.isHidden)
+      XCTAssertFalse(placeholder.accessibilityViewIsModal)
+      XCTAssertTrue(retiredNavigation.isHidden)
+      XCTAssertFalse(lateControl.isHidden)
+      XCTAssertTrue(map.view.hitTest(point, with: nil) === lateControl)
+      XCTAssertTrue(map.mapView.superview === map.view)
+    }
+  }
+
+  @MainActor
+  func testBrandedPhonePlaceholderAndContinueActionFitAfterRotation() throws {
+    let controller = UIViewController()
+    let placeholder = CarplayPlaceholderView(frame: .zero)
+    controller.view.addSubview(placeholder)
+    NSLayoutConstraint.activate([
+      placeholder.leadingAnchor.constraint(equalTo: controller.view.leadingAnchor),
+      placeholder.trailingAnchor.constraint(equalTo: controller.view.trailingAnchor),
+      placeholder.topAnchor.constraint(equalTo: controller.view.topAnchor),
+      placeholder.bottomAnchor.constraint(equalTo: controller.view.bottomAnchor),
+    ])
+    let host = PresentationUIKitHost(controller, size: CGSize(width: 320, height: 568))
+    defer { host.close() }
+    for size in [CGSize(width: 320, height: 568), CGSize(width: 568, height: 320),
+                  CGSize(width: 768, height: 1024), CGSize(width: 1024, height: 768)] {
+      host.resize(size)
+      let description = try XCTUnwrap(try presentationElement(
+        "carplay.phonePlaceholder.description", in: placeholder) as? UILabel)
+      let button = try XCTUnwrap(try presentationElement(
+        "carplay.phonePlaceholder.continue", in: placeholder) as? UIButton)
+      XCTAssertEqual(description.text, String(format: L("mikshat_carplay_phone_placeholder"), L("mikshat_app_name")))
+      XCTAssertTrue(description.text?.contains(L("mikshat_app_name")) == true)
+      XCTAssertFalse(description.text?.contains("Organic Maps") == true)
+      XCTAssertEqual(button.title(for: .normal), L("car_continue_on_the_phone"))
+      XCTAssertTrue(button.isEnabled)
+      XCTAssertFalse(placeholder.hasAmbiguousLayout)
+      let safe = placeholder.safeAreaLayoutGuide.layoutFrame
+      let descriptionFrame = description.convert(description.bounds, to: placeholder)
+      let buttonFrame = button.convert(button.bounds, to: placeholder)
+      XCTAssertTrue(safe.insetBy(dx: -1, dy: -1).contains(descriptionFrame))
+      XCTAssertTrue(safe.insetBy(dx: -1, dy: -1).contains(buttonFrame))
+      XCTAssertGreaterThanOrEqual(buttonFrame.height, 44)
+      XCTAssertFalse(descriptionFrame.intersects(buttonFrame))
+      for style in [UIUserInterfaceStyle.light, .dark] {
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        XCTAssertEqual(placeholder.backgroundColor?.resolvedColor(with: traits).cgColor.alpha ?? 0, 1, accuracy: 0.001)
+      }
+    }
+  }
+}
+
 // Exercise the production MapViewController, its actual storyboard outlets and
 // child/presentation containers in the real app window. These cases use public
 // scene (phone) or physical-device (iPad CI) rotation and verify UIKit changed geometry;

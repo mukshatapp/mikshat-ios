@@ -47442,3 +47442,33 @@ comment = CarPlay map controls available while browsing or following a trip.
 tags = apple-maps
 en = Map options
 ar = خيارات الخريطة
+
+[mikshat_carplay_phone_placeholder]
+comment = Phone placeholder while CarPlay owns the map; %@ is the localized application name.
+tags = apple-maps
+en = You are now using %@ on the car screen
+ar = أنت تستخدم الآن %@ على شاشة السيارة
+
+[mikshat_carplay_arrival_short]
+comment = Short arrival-time label in the compact CarPlay direct-guidance information card.
+tags = apple-maps
+en = Arrival
+ar = وصول
+
+[mikshat_carplay_distance_short]
+comment = Short remaining-distance label in the compact CarPlay direct-guidance information card.
+tags = apple-maps
+en = Distance
+ar = مسافة
+
+[mikshat_carplay_direct_subscription_on_phone]
+comment = CarPlay preserves the premium requirement for direct guidance without presenting a paywall over the phone placeholder.
+tags = apple-maps
+en = Direct guidance requires an active subscription. Manage your subscription on your phone.
+ar = التوجيه المباشر يتطلب اشتراكًا فعالًا. يمكنك إدارة الاشتراك من الجوال.
+
+[mikshat_carplay_destination_unavailable]
+comment = A selected CarPlay bookmark was deleted before its navigation mode was chosen.
+tags = apple-maps
+en = This saved location is no longer available.
+ar = هذا الموقع المحفوظ لم يعد متاحًا.

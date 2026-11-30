@@ -26,12 +26,12 @@ CARPLAY_CLASSES = {
     "CarPlaySceneDelegateTests": 2,
     "CarPlayManeuverMapperTests": 4,
     "CarPlayTripMetricsTests": 15,
-    "MapTemplateBuilderTests": 16,
-    "CarPlayRouterSharedSessionTests": 18,
-    "CarPlaySharedGuidanceTests": 8,
-    "CarPlayWidgetLayoutTests": 3,
-    "CarPlaySpeedInfoViewTests": 8,
-    "CarPlayTripPanelPresenterTests": 10,
+    "MapTemplateBuilderTests": 21,
+    "CarPlayRouterSharedSessionTests": 20,
+    "CarPlaySharedGuidanceTests": 11,
+    "CarPlayWidgetLayoutTests": 9,
+    "CarPlaySpeedInfoViewTests": 13,
+    "CarPlayActionTemplatesTests": 12,
     "NavigationDashboardLifecycleTests": 5,
 }
 NATIVE_CLASS_SOURCES = {
@@ -40,9 +40,10 @@ NATIVE_CLASS_SOURCES = {
 APP_REGRESSION_CLASSES = {
     "SearchHistoryOnlyTests": ("UI/SearchOnMapTests/SearchHistoryOnlyTests.swift", 14),
     "SearchOnMapTests": ("UI/SearchOnMapTests/SearchOnMapTests.swift", 40),
-    "MikshatResponsiveCompassTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 5),
+    "MikshatResponsiveCompassTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 8),
     "MikshatResponsivePlaceCoordinatesTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 3),
     "MikshatResponsivePresentationTests": ("UI/SearchOnMapTests/MikshatResponsivePresentationTests.swift", 2),
+    "MikshatPhoneCarPlayPresentationTests": ("UI/SearchOnMapTests/MikshatResponsivePresentationTests.swift", 2),
     "MikshatMemoryDiagnosticsTests": ("UI/SearchOnMapTests/MikshatMemoryDiagnosticsTests.swift", 2),
     "MikshatHeadingCacheLifecycleTests": ("UI/SearchOnMapTests/MikshatMemoryDiagnosticsTests.swift", 2),
     "MikshatWeatherViewTests": ("UI/Weather/MikshatWeatherViewTests.swift", 7),
@@ -240,6 +241,20 @@ def main():
             # logs as well as artifacts; no temporary download URL is required.
             for line in image_lines:
                 if line.startswith("MIKSHAT_WEATHER_PREVIEW ") and len(line) <= 200_000:
+                    print(line, flush=True)
+            collector = ROOT / "mikshat/tests/carplay/collect_native_images.py"
+            with (directory / "carplay-native-images.log").open("w") as images_log:
+                native.command([sys.executable, str(collector), udid, str(directory / "images/carplay")],
+                               stdout=images_log, stderr=subprocess.STDOUT, timeout=120)
+            image_lines = (directory / "carplay-native-images.log").read_text().splitlines()
+            prefix = "MIKSHAT_CARPLAY_IMAGE_MANIFEST "
+            manifests = [json.loads(line[len(prefix):]) for line in image_lines if line.startswith(prefix)]
+            if len(manifests) != 1 or not manifests[0].get("passed"):
+                raise RuntimeError("Missing exact native CarPlay component image manifest")
+            summary["nativeCarPlayImages"] = manifests[0]
+            summary["nativeCarPlayImagesVerified"] = True
+            for line in image_lines:
+                if line.startswith("MIKSHAT_CARPLAY_PREVIEW ") and len(line) <= 200_000:
                     print(line, flush=True)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         summary["passed"] = False

@@ -5,6 +5,38 @@ import XCTest
 final class CarPlaySharedGuidanceTests: XCTestCase {
   private let destination = CLLocationCoordinate2D(latitude: 25.1, longitude: 45.2)
 
+  func testDestinationModeCanBeClaimedOnlyOnceUntilReleased() {
+    var selection = CarPlayDestinationSelectionState()
+    let token = selection.begin()
+    XCTAssertTrue(selection.claim(token))
+    XCTAssertFalse(selection.claim(token))
+    selection.release(token)
+    XCTAssertTrue(selection.claim(token))
+  }
+
+  func testReplacedDestinationRejectsAnOldEntitlementCompletion() {
+    var selection = CarPlayDestinationSelectionState()
+    let retired = selection.begin()
+    XCTAssertTrue(selection.claim(retired))
+    let current = selection.begin()
+    XCTAssertFalse(selection.matches(retired))
+    XCTAssertFalse(selection.claim(retired))
+    selection.release(retired)
+    XCTAssertTrue(selection.claim(current))
+    XCTAssertFalse(selection.claim(current))
+  }
+
+  func testPhoneHandoffOrDisconnectInvalidatesPendingDestinationMode() {
+    var selection = CarPlayDestinationSelectionState()
+    let retired = selection.begin()
+    XCTAssertTrue(selection.claim(retired))
+    selection.invalidate()
+    XCTAssertFalse(selection.matches(retired))
+    XCTAssertFalse(selection.claim(retired))
+    let nextConnection = selection.begin()
+    XCTAssertTrue(selection.claim(nextConnection))
+  }
+
   func testCarPlayInterfaceUsesRequestedLanguage() {
     let arguments = ProcessInfo.processInfo.arguments
     let observed = String((Bundle.main.preferredLocalizations.first ?? "").prefix(2))

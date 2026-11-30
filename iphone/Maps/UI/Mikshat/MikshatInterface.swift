@@ -1030,6 +1030,23 @@ enum MikshatHeading {
     return LocationManager.lastKnownLocation()
   }
 
+  // Saving a stationary position does not require a new speed/course reading.
+  // Keep this policy separate from the freshness gate used by navigation.
+  static var locationForSaving: CLLocation? {
+    latestValidLocationForSaving(current: LocationManager.lastLocation(),
+                                 lastKnown: LocationManager.lastKnownLocation(),
+                                 locationProhibited: LocationManager.isLocationProhibited())
+  }
+
+  static func latestValidLocationForSaving(current: CLLocation?, lastKnown: CLLocation?,
+                                          locationProhibited: Bool) -> CLLocation? {
+    guard !locationProhibited else { return nil }
+    return [current, lastKnown].compactMap { $0 }.filter {
+      CLLocationCoordinate2DIsValid($0.coordinate) && $0.horizontalAccuracy.isFinite && $0.horizontalAccuracy >= 0
+        && $0.timestamp.timeIntervalSince1970.isFinite
+    }.max { $0.timestamp < $1.timestamp }
+  }
+
   // The caller supplies a position already rendered from Core Location or the real map arrow.
   // Actions must not silently substitute a newer/different coordinate after the user taps.
   static func positionForAction(_ rendered: CLLocation?, locationProhibited: Bool) -> CLLocation? {
@@ -1169,7 +1186,7 @@ enum MikshatLocationActions {
   }
 
   static func saveCurrent(from controller: UIViewController) {
-    guard let fix = MikshatHeading.currentLocation else { showLocationError(from: controller); return }
+    guard let fix = MikshatHeading.locationForSaving else { showLocationError(from: controller); return }
     save(fix.coordinate, from: controller)
   }
 

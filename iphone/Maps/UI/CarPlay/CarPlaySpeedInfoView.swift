@@ -8,16 +8,21 @@ final class CarPlaySpeedInfoView: UIView {
   private let speedCamImageView = UIImageView(image: .icCarplayCamera)
   private let speedCamLimitLabel = UILabel()
 
-  private var currentSpeedMps: Double = 0
+  private var currentSpeedMps: Double = .nan
   private var speedLimitMps: Double?
   private var speedCamLimitMps: Double?
   private var isCameraOnRoute = false
   private var isSpeedCamBlinking = false
   private var isCompact = false
   private var cameraDiameterConstraint: NSLayoutConstraint!
+  private var cameraHeightConstraint: NSLayoutConstraint!
   private var cameraSpacingConstraint: NSLayoutConstraint!
   private var speedLabelHeightConstraint: NSLayoutConstraint!
   private var unitLabelHeightConstraint: NSLayoutConstraint!
+  private var cardWidthConstraint: NSLayoutConstraint!
+  private var cardHeightConstraint: NSLayoutConstraint!
+  private var speedLabelWidthConstraint: NSLayoutConstraint!
+  private var unitLabelWidthConstraint: NSLayoutConstraint!
 
   override var isHidden: Bool {
     didSet {
@@ -52,7 +57,8 @@ final class CarPlaySpeedInfoView: UIView {
   }
 
   override var intrinsicContentSize: CGSize {
-    isCompact ? CGSize(width: 84, height: 116) : CGSize(width: 104, height: 140)
+    let warningHeight: CGFloat = showsCameraOrLimit ? cameraDiameter + cameraSpacing : 0
+    return CGSize(width: preferredCardWidth, height: cardHeight + warningHeight)
   }
 
   /// The dashboard has less space than the main map, independently of the screen's size class.
@@ -80,8 +86,8 @@ final class CarPlaySpeedInfoView: UIView {
     let hasCurrentSpeed = currentSpeedMps.isFinite && currentSpeedMps >= 0
     let speedMeasure = Measure(asSpeed: hasCurrentSpeed ? currentSpeedMps : 0)
     currentSpeedLabel.text = hasCurrentSpeed ? speedMeasure.valueAsString : "—"
-    speedUnitLabel.text = speedMeasure.unit
-    currentSpeedView.accessibilityValue = "\(currentSpeedLabel.text ?? "—") \(speedMeasure.unit)"
+    speedUnitLabel.text = Settings.measurementUnits() == .metric ? L("mikshat_kmh") : speedMeasure.unit
+    currentSpeedView.accessibilityValue = "\(currentSpeedLabel.text ?? "—") \(speedUnitLabel.text ?? "")"
     currentSpeedView.layer.borderColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor
     currentSpeedView.backgroundColor = .secondarySystemBackground
     currentSpeedLabel.textColor = .label
@@ -111,6 +117,8 @@ final class CarPlaySpeedInfoView: UIView {
       speedCamImageView.tintColor = .speedLimitLightGray
       speedCamLimitContainer.layer.borderColor = UIColor.speedLimitLightGray.cgColor
     }
+    updateLayoutMetrics()
+    invalidateIntrinsicContentSize()
     updateBlinkingState()
     if !isSpeedCamBlinking {
       updateStaticCameraVisibility()
@@ -119,6 +127,9 @@ final class CarPlaySpeedInfoView: UIView {
 
   private func setupLayout() {
     backgroundColor = .clear
+    isUserInteractionEnabled = false
+    setContentCompressionResistancePriority(.required, for: .horizontal)
+    setContentCompressionResistancePriority(.required, for: .vertical)
     currentSpeedView.translatesAutoresizingMaskIntoConstraints = false
     currentSpeedView.layer.cornerRadius = 12
     currentSpeedView.layer.borderWidth = 1
@@ -129,12 +140,12 @@ final class CarPlaySpeedInfoView: UIView {
 
     setupLabel(currentSpeedLabel, identifier: "carplay.current-speed")
     currentSpeedLabel.adjustsFontSizeToFitWidth = true
-    currentSpeedLabel.minimumScaleFactor = 0.85
+    currentSpeedLabel.minimumScaleFactor = 1
     currentSpeedView.addSubview(currentSpeedLabel)
 
     setupLabel(speedUnitLabel, identifier: "carplay.speed-unit")
     speedUnitLabel.adjustsFontSizeToFitWidth = true
-    speedUnitLabel.minimumScaleFactor = 0.75
+    speedUnitLabel.minimumScaleFactor = 1
     currentSpeedView.addSubview(speedUnitLabel)
 
     speedCamLimitContainer.translatesAutoresizingMaskIntoConstraints = false
@@ -153,27 +164,34 @@ final class CarPlaySpeedInfoView: UIView {
     speedCamLimitContainer.addSubview(speedCamLimitLabel)
 
     cameraDiameterConstraint = speedCamLimitContainer.widthAnchor.constraint(equalToConstant: 44)
+    cameraHeightConstraint = speedCamLimitContainer.heightAnchor.constraint(equalToConstant: 0)
     cameraSpacingConstraint = currentSpeedView.topAnchor.constraint(equalTo: speedCamLimitContainer.bottomAnchor, constant: 6)
     speedLabelHeightConstraint = currentSpeedLabel.heightAnchor.constraint(equalToConstant: 52)
     unitLabelHeightConstraint = speedUnitLabel.heightAnchor.constraint(equalToConstant: 20)
+    cardWidthConstraint = currentSpeedView.widthAnchor.constraint(equalToConstant: preferredCardWidth)
+    cardHeightConstraint = currentSpeedView.heightAnchor.constraint(equalToConstant: cardHeight)
+    speedLabelWidthConstraint = currentSpeedLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 0)
+    unitLabelWidthConstraint = speedUnitLabel.widthAnchor.constraint(equalToConstant: 0)
     NSLayoutConstraint.activate([
       speedCamLimitContainer.topAnchor.constraint(equalTo: topAnchor),
       speedCamLimitContainer.centerXAnchor.constraint(equalTo: centerXAnchor),
       cameraDiameterConstraint,
-      speedCamLimitContainer.heightAnchor.constraint(equalTo: speedCamLimitContainer.widthAnchor),
+      cameraHeightConstraint,
       cameraSpacingConstraint,
       currentSpeedView.leadingAnchor.constraint(equalTo: leadingAnchor),
       currentSpeedView.trailingAnchor.constraint(equalTo: trailingAnchor),
       currentSpeedView.bottomAnchor.constraint(equalTo: bottomAnchor),
-      currentSpeedLabel.leadingAnchor.constraint(equalTo: currentSpeedView.leadingAnchor, constant: 6),
-      currentSpeedLabel.trailingAnchor.constraint(equalTo: currentSpeedView.trailingAnchor, constant: -6),
-      currentSpeedLabel.topAnchor.constraint(equalTo: currentSpeedView.topAnchor, constant: 6),
+      cardWidthConstraint,
+      cardHeightConstraint,
+      currentSpeedLabel.leadingAnchor.constraint(equalTo: currentSpeedView.leadingAnchor, constant: 10),
+      currentSpeedLabel.trailingAnchor.constraint(equalTo: speedUnitLabel.leadingAnchor, constant: -8),
+      currentSpeedLabel.centerYAnchor.constraint(equalTo: currentSpeedView.centerYAnchor),
+      speedLabelWidthConstraint,
       speedLabelHeightConstraint,
-      speedUnitLabel.leadingAnchor.constraint(equalTo: currentSpeedView.leadingAnchor, constant: 4),
-      speedUnitLabel.trailingAnchor.constraint(equalTo: currentSpeedView.trailingAnchor, constant: -4),
-      speedUnitLabel.topAnchor.constraint(equalTo: currentSpeedLabel.bottomAnchor),
+      speedUnitLabel.trailingAnchor.constraint(equalTo: currentSpeedView.trailingAnchor, constant: -10),
+      speedUnitLabel.centerYAnchor.constraint(equalTo: currentSpeedView.centerYAnchor),
+      unitLabelWidthConstraint,
       unitLabelHeightConstraint,
-      speedUnitLabel.bottomAnchor.constraint(lessThanOrEqualTo: currentSpeedView.bottomAnchor, constant: -4),
       speedCamImageView.centerXAnchor.constraint(equalTo: speedCamLimitContainer.centerXAnchor),
       speedCamImageView.centerYAnchor.constraint(equalTo: speedCamLimitContainer.centerYAnchor),
       speedCamImageView.widthAnchor.constraint(equalTo: speedCamLimitContainer.widthAnchor, multiplier: 0.5),
@@ -188,15 +206,40 @@ final class CarPlaySpeedInfoView: UIView {
   }
 
   private func updateLayoutMetrics() {
-    let cameraDiameter: CGFloat = isCompact ? 36 : 44
     cameraDiameterConstraint.constant = cameraDiameter
+    cameraHeightConstraint.constant = showsCameraOrLimit ? cameraDiameter : 0
+    speedCamLimitContainer.isHidden = !showsCameraOrLimit
     speedCamLimitContainer.layer.cornerRadius = cameraDiameter / 2
-    cameraSpacingConstraint.constant = isCompact ? 4 : 6
-    speedLabelHeightConstraint.constant = isCompact ? 40 : 52
+    cameraSpacingConstraint.constant = showsCameraOrLimit ? cameraSpacing : 0
+    speedLabelHeightConstraint.constant = isCompact ? 40 : 48
     unitLabelHeightConstraint.constant = isCompact ? 18 : 20
-    currentSpeedLabel.font = .monospacedDigitSystemFont(ofSize: isCompact ? 30 : 38, weight: .bold)
+    currentSpeedLabel.font = .monospacedDigitSystemFont(ofSize: isCompact ? 32 : 38, weight: .bold)
     speedUnitLabel.font = .systemFont(ofSize: isCompact ? 12 : 14, weight: .semibold)
     speedCamLimitLabel.font = .monospacedDigitSystemFont(ofSize: isCompact ? 15 : 17, weight: .bold)
+    speedLabelWidthConstraint.constant = threeDigitWidth
+    unitLabelWidthConstraint.constant = unitWidth
+    cardWidthConstraint.constant = preferredCardWidth
+    cardHeightConstraint.constant = cardHeight
+  }
+
+  private var cardHeight: CGFloat { isCompact ? 56 : 64 }
+  private var cameraDiameter: CGFloat { isCompact ? 36 : 44 }
+  private var cameraSpacing: CGFloat { isCompact ? 4 : 6 }
+  private var showsCameraOrLimit: Bool { isCameraOnRoute || hasDisplayedSpeedLimit }
+
+  private var threeDigitWidth: CGFloat {
+    ["888", "٨٨٨", "۸۸۸"].map {
+      ceil(($0 as NSString).size(withAttributes: [.font: currentSpeedLabel.font!]).width)
+    }.max() ?? 0
+  }
+
+  private var unitWidth: CGFloat {
+    ceil(((speedUnitLabel.text ?? Measure(asSpeed: 0).unit) as NSString)
+      .size(withAttributes: [.font: speedUnitLabel.font!]).width)
+  }
+
+  private var preferredCardWidth: CGFloat {
+    max(isCompact ? 132 : 152, threeDigitWidth + unitWidth + 28)
   }
 
   private func setupLabel(_ label: UILabel, identifier: String) {

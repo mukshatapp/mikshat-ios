@@ -153,6 +153,51 @@ final class MikshatResponsiveCompassTests: XCTestCase {
     XCTAssertNil(MikshatHeading.positionForAction(invalidMetadata, locationProhibited: false))
     XCTAssertFalse(MikshatHeading.isFresh(weak), "Accepting a displayed point must not make stale speed/course fresh")
   }
+
+  @MainActor
+  func testStationaryLastKnownPositionRemainsSaveableWithoutRefreshingSpeedOrCourse() throws {
+    let stationary = CLLocation(coordinate: responsiveSelectedPoint, altitude: 80,
+                                horizontalAccuracy: 5, verticalAccuracy: 5, course: 72, speed: 0,
+                                timestamp: Date(timeIntervalSinceNow: -1_800))
+    let selected = try XCTUnwrap(MikshatHeading.latestValidLocationForSaving(
+      current: nil, lastKnown: stationary, locationProhibited: false))
+    XCTAssertTrue(selected === stationary, "Saving must use the actual last-known coordinate, not a map center")
+    XCTAssertFalse(MikshatHeading.isFresh(selected), "Saving a cached fix must not make its speed/course fresh")
+    XCTAssertEqual(selected.timestamp, stationary.timestamp)
+  }
+
+  @MainActor
+  func testSavingSelectsTheNewestValidPositionAndFallsBackFromAnInvalidCurrentFix() throws {
+    let older = CLLocation(coordinate: responsiveSelectedPoint, altitude: 0,
+                           horizontalAccuracy: 5, verticalAccuracy: -1,
+                           timestamp: Date(timeIntervalSinceNow: -600))
+    let newer = CLLocation(coordinate: responsiveDestination, altitude: 0,
+                           horizontalAccuracy: 8_000, verticalAccuracy: -1,
+                           timestamp: Date(timeIntervalSinceNow: -300))
+    for (current, cached) in [(older, newer), (newer, older)] {
+      XCTAssertTrue(MikshatHeading.latestValidLocationForSaving(
+        current: current, lastKnown: cached, locationProhibited: false) === newer)
+    }
+    let invalid = CLLocation(coordinate: responsiveDestination, altitude: 0,
+                             horizontalAccuracy: -1, verticalAccuracy: -1, timestamp: Date())
+    XCTAssertTrue(MikshatHeading.latestValidLocationForSaving(
+      current: invalid, lastKnown: older, locationProhibited: false) === older)
+  }
+
+  @MainActor
+  func testSavingRejectsMissingInvalidAndProhibitedPositions() {
+    let valid = responsiveLocation()
+    XCTAssertNil(MikshatHeading.latestValidLocationForSaving(
+      current: valid, lastKnown: valid, locationProhibited: true))
+    XCTAssertNil(MikshatHeading.latestValidLocationForSaving(
+      current: nil, lastKnown: nil, locationProhibited: false))
+    let invalidCoordinate = CLLocation(coordinate: CLLocationCoordinate2D(latitude: 91, longitude: 47), altitude: 0,
+                                       horizontalAccuracy: 5, verticalAccuracy: -1, timestamp: Date())
+    let invalidMetadata = CLLocation(coordinate: responsiveSelectedPoint, altitude: 0,
+                                     horizontalAccuracy: .nan, verticalAccuracy: -1, timestamp: Date())
+    XCTAssertNil(MikshatHeading.latestValidLocationForSaving(
+      current: invalidCoordinate, lastKnown: invalidMetadata, locationProhibited: false))
+  }
 }
 
 final class MikshatResponsivePlaceCoordinatesTests: XCTestCase {

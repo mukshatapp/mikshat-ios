@@ -497,6 +497,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)viewDidLoad
 {
   [super viewDidLoad];
+  self.carplayPlaceholderView.hidden = YES;
   [MikshatHomeControls installInView:self.view];
   [self setupPlacePageContainer];
   [self setupSearchContainer];
@@ -568,6 +569,11 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)viewDidLayoutSubviews
 {
   [super viewDidLayoutSubviews];
+  // Navigation can attach phone overlays after the map has moved to CarPlay.
+  // Keep the modal placeholder above them without changing their route state.
+  UIView * placeholder = self.carplayPlaceholderView;
+  if (placeholder && !placeholder.hidden && self.view.subviews.lastObject != placeholder)
+    [self.view bringSubviewToFront:placeholder];
   // Split View and safe-area changes can resize the same orientation/size class.
   [self updatePlacePageContainerConstraints];
   if (!self.mapView.drapeEngineCreated && !MapsAppDelegate.isTestsEnvironment)
@@ -1030,6 +1036,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   if (!self.controlsView.isHidden)
     self.controlsView.hidden = YES;
   self.carplayPlaceholderView.hidden = NO;
+  [self.view bringSubviewToFront:self.carplayPlaceholderView];
 }
 
 #pragma mark - MWMBookmarksObserver
