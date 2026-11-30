@@ -334,6 +334,8 @@ workflows:
       - name: Check catalogs and verification harnesses
         script: |
           set -euo pipefail
+          bash mikshat/tests/weather-data/run.sh
+          bash mikshat/tests/subscriptions/run.sh
           python3 tools/python/generate_ios_localizations.py --check
           python3 -m unittest discover -s mikshat/tests/carplay -p 'test_*.py'
           python3 -m unittest discover -s mikshat/tests/build-number -p 'test_*.py'
