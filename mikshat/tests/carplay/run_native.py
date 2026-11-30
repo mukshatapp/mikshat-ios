@@ -213,6 +213,8 @@ def main():
         command = ["xcodebuild", "test-without-building", "-xctestrun", str(plan_path),
                    "-destination", "id=" + udid, "-destination-timeout", "120",
                    "-resultBundlePath", str(directory / "Tests.xcresult"),
+                   # System diagnostics can stall after the test host has exited successfully.
+                   "-collect-test-diagnostics", "never",
                    "-parallel-testing-enabled", "NO", "-maximum-concurrent-test-simulator-destinations", "1",
                    "-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", "120",
                    "-maximum-test-execution-time-allowance", "180", *filters,
