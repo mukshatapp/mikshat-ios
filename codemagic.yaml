@@ -279,3 +279,78 @@ workflows:
     artifacts:
       - build/rotation-diagnostic/rotation-diagnostics.zip
       - build/rotation-diagnostic/summary.json
+
+  mikshat-carplay-verification:
+    name: Mikshat CarPlay - verification only
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: verification/carplay-compact-controls
+          include: true
+          source: true
+      cancel_previous_builds: true
+    environment:
+      xcode: "27.0"
+      vars:
+        LANG: en_US.UTF-8
+        LC_ALL: en_US.UTF-8
+    scripts:
+      - name: Verify application and test sources match the candidate
+        script: |
+          set -euo pipefail
+          mkdir -p build/carplay-validation
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          expected = ["040000 tree 06705584b4134eee882a63aaa77a42e981c53eba\ttools","040000 tree 094fa846cd456500f459208c1bf999ecca0be7ee\tdata","040000 tree 0fd1392d31ae642615d4194a9d4e5e4bb02c24ec\t.claude","040000 tree 0fd9b2f3e3e852a70b4b72a7edbae0709f53ef89\tcmake","040000 tree 1795c8b86e422d545ed43aff603607f61a6cf2c3\t.reuse","040000 tree 3640c991489f1c1b87975efd4aea17ee69d94abb\t.github","040000 tree 4140b899bf6c357240e3944d90be59bdd5e79a5a\txcode","040000 tree 5c2e45e88afda2e5a5264a33598208a4edc403b7\tpackaging","040000 tree 67382d96f389794122094306c46a9fc5d13aeed8\tqt","040000 tree 7c4994e0e536bc8b3e1f9e5c245b0fcdb9cf3cb5\tgenerator","040000 tree 90981f817bceeadfc3ef2fc4521bc56a2c1ac880\t.agents","040000 tree 925e4095ae131ce47684f773f6380ca3b38ea5ba\t.gemini","040000 tree 949d5ad4f4c9759220c41e9e00ac05be7e73ccd3\tiphone","040000 tree 96764fe90452bdd7fde4c0fb5a40dd231a9a8968\t3party","040000 tree b0b0b7303583a3ace12f4b7ffb7b34374d77a256\t.vscode","040000 tree c01afad8b38e3f5bc3cf2a1d17d6037b71a6928e\tLICENSES","040000 tree d76fe1ae0cee20b4946015b0b32860b15b3d914b\tdev_sandbox","040000 tree f3e41c4ea7d1068353d2439e5ed3061d23a97b4a\tandroid","040000 tree f47189cfe525c31a41fa758014f5ccef7670716a\tmikshat","040000 tree f93e72d7917b73cd861c73abf90fa98249eb27e9\tlibs","040000 tree fd16254d0e22249cb703be93eab7336add3fc172\tdocs","100644 blob 02a7f40daaa9ef291e3d247ca17131c887683da1\t.gitmodules","100644 blob 04a0f7c7921a1613020ad25b788e3f76304a2127\tNOTICE","100644 blob 1bdee7a012fead88bed71e34b140788ac3f43fa3\t.prettierrc.yaml","100644 blob 2738249474c1a8c3cefdf418b3aee8b449d7c9b9\tINSTALL.md","100644 blob 331d67f9ef1ca574ada3d8e7a4e4fb5fcce21ec3\t.clang-format-ignore","100644 blob 3e9cc35def0370c6381aeaff84b8000bcb97b153\t.clangd","100644 blob 4c177e7ed72c5b129ad7a1228481236dfa23207e\tCONTRIBUTORS","100644 blob 5274cc450cec6ef65b030a46f1fa5f40fa0bd20f\t.gitattributes","100644 blob 55acfbc28b8a68e29dfbc2a85c8ae38958a938f1\tCLAUDE.md","100644 blob 58e7d2779e858caac534e8fbf98c410963146f74\tCMakeLists.txt","100644 blob 7262ce8c178eda14afe10307cf6cb7a78d84c981\tCONTRIBUTING.md","100644 blob 7d3f87751aeed01fa6a05a5da719559e0e0d979e\tREADME.md","100644 blob 87b0b7202e80e6be1e774711d98fc8f60c548c9b\tDATA_LICENSE.txt","100644 blob 946db46c746e9f2abb3b91ee42efe303011217c3\tdefines.hpp","100644 blob a4002ef75ff758d8081ba78c74377a981fedc193\tprivate.h","100644 blob a7af8863a7996266ef9109f7cdb948fb3ebae267\tpyproject.toml","100644 blob aa49b569a61694333b02d7e40e87de3da36cdb76\t.clang-format","100644 blob affdf948935e3e14c289e399074dcec25044e014\tprecompiled_headers.hpp","100644 blob b06e6e7282c5bc46e18448303fcb2048993b7307\tpackage.json","100644 blob c2c79ee15740aaf8f7578e2ddab47e63a5669e30\tgcovr.cfg","100644 blob db0e73ece0b84437474325c59224db54625b191d\t.git-blame-ignore-revs","100644 blob e1f3265522449eb877be85e65b04d8dd5a55d5fe\t.gitignore","100644 blob e93356f99e49cf391102a2a42072000b421c0f2d\tCMakePresets.json","100644 blob f654703604edfaeda6445b985eabb5c9bb368c7d\tLEGAL","120000 blob 5431dc12a1a08538a658cbc512941cea40b758b4\tLICENSE","120000 blob 681311eb9cf453d0faddf3aacaec7357e97ba8e9\tAGENTS.md"]
+          actual = sorted(line for line in subprocess.check_output(
+              ["git", "ls-tree", "HEAD"], text=True).splitlines()
+              if line.split("\t", 1)[1] != "codemagic.yaml")
+          if actual != expected:
+              raise SystemExit("Application or test source differs from the verified candidate")
+          evidence = {"candidateCommit": "dff220cb2bcb0f1ca9474bc72de453adce20102d",
+                      "verificationCommit": subprocess.check_output(
+                          ["git", "rev-parse", "HEAD"], text=True).strip(),
+                      "sourceTreesMatch": True, "permittedDifference": "codemagic.yaml"}
+          Path("build/carplay-validation/source-parity.json").write_text(
+              json.dumps(evidence, indent=2) + "\n")
+          print(json.dumps(evidence))
+          PY
+      - name: Download pinned dependencies
+        script: |
+          set -euo pipefail
+          git submodule update --init --recursive --depth 1 --jobs 8
+      - name: Prepare application resources and verify Metal
+        script: |
+          set -euo pipefail
+          python3 mikshat/prepare_branding.py
+          python3 mikshat/prepare_satellite.py
+          python3 mikshat/tests/update-native/prepare_metal.py build/carplay-metal
+      - name: Check catalogs and verification harnesses
+        script: |
+          set -euo pipefail
+          python3 tools/python/generate_ios_localizations.py --check
+          python3 -m unittest discover -s mikshat/tests/carplay -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/build-number -p 'test_*.py'
+      - name: Build and test the Arabic application
+        script: |
+          set -euo pipefail
+          python3 mikshat/tests/carplay/run_native.py --language ar --output-dir build/carplay-validation/ar --derived-data build/SearchDerivedData
+      - name: Build and test the English application
+        script: |
+          set -euo pipefail
+          python3 mikshat/tests/carplay/run_native.py --language en --output-dir build/carplay-validation/en --derived-data build/SearchDerivedData
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/build/SearchDerivedData
+    artifacts:
+      - build/carplay-validation/**/*.json
+      - build/carplay-validation/**/*.log
+      - build/carplay-validation/**/*.txt
+      - build/carplay-validation/**/*.png
+      - build/carplay-metal/**
