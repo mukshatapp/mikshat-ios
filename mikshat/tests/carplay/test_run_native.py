@@ -106,6 +106,13 @@ class CarPlayNativeResultTests(unittest.TestCase):
         result = self.analyze("** TEST BUILD SUCCEEDED **\n")
         self.assertFalse(result["passed"], result)
 
+    def testPassingAllCasesStillRequiresXcodeToFinish(self):
+        result = self.analyze(START + PASS + SUMMARY.replace("** TEST EXECUTE SUCCEEDED **\n", ""))
+        self.assertEqual(result["missingCases"], [])
+        self.assertEqual(result["testFailures"], [])
+        self.assertFalse(result["xcodebuildSucceeded"], result)
+        self.assertFalse(result["passed"], result)
+
 
 if __name__ == "__main__":
     unittest.main()

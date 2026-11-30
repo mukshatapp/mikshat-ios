@@ -136,12 +136,49 @@ enum CarPlayVisualFixture {
     let directory = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
       .appendingPathComponent("MikshatCarPlayTestImages", isDirectory: true)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.filter {
+      $0.session.role == .windowApplication &&
+        ($0.activationState == .foregroundActive || $0.activationState == .foregroundInactive)
+    }
+    let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+    let window: UIWindow
+    if let scene {
+      window = UIWindow(windowScene: scene)
+    } else {
+      window = UIWindow(frame: UIScreen.main.bounds)
+    }
+    window.overrideUserInterfaceStyle = view.overrideUserInterfaceStyle
+    let controller = UIViewController()
+    window.rootViewController = controller
+    let originalFrame = view.frame
+    controller.view.addSubview(view)
+    window.isHidden = false
+    defer {
+      view.removeFromSuperview()
+      view.frame = originalFrame
+      window.isHidden = true
+      window.rootViewController = nil
+    }
+    window.layoutIfNeeded()
+    view.setNeedsLayout()
+    view.layoutIfNeeded()
+    XCTAssertEqual(view.traitCollection.userInterfaceStyle, view.overrideUserInterfaceStyle)
     let format = UIGraphicsImageRendererFormat()
     format.scale = 2
-    let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image {
-      view.layer.render(in: $0.cgContext)
+    var image: UIImage!
+    // Detached layer rendering resolves dynamic colors using the caller's traits.
+    view.traitCollection.performAsCurrent {
+      image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image {
+        view.layer.render(in: $0.cgContext)
+      }
     }
-    try XCTUnwrap(image.pngData()).write(to: directory.appendingPathComponent(name + ".png"), options: .atomic)
+    let pngData = try XCTUnwrap(image.pngData())
+    if name.contains("-dark-") {
+      let lightName = name.replacingOccurrences(of: "-dark-", with: "-light-")
+      let lightData = try Data(contentsOf: directory.appendingPathComponent(lightName + ".png"))
+      XCTAssertNotEqual(pngData, lightData, "Dark fixtures must render a distinct appearance from the matching light fixture.")
+    }
+    try pngData.write(to: directory.appendingPathComponent(name + ".png"), options: .atomic)
     let attachment = XCTAttachment(image: image)
     attachment.name = "CarPlay UIKit component - " + name
     attachment.lifetime = .keepAlways
