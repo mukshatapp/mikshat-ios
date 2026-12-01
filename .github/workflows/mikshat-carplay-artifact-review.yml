@@ -1,0 +1,64 @@
+name: CarPlay native artifact review
+
+'on':
+  push:
+    branches:
+      - verification/carplay-native-evidence-dec1
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  review:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Download existing native verification evidence
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46603072532
+          pattern: mikshat-carplay-*-ios27
+          path: evidence
+      - name: Report existing test timings and component captures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import json
+          import re
+          from pathlib import Path
+
+          reports = []
+          for summary_path in Path('evidence').rglob('summary.json'):
+              if summary_path.parent.name not in ('ar', 'en') or summary_path.parent.parent.name != 'carplay-validation':
+                  continue
+              summary = json.loads(summary_path.read_text())
+              assert summary['passed'] and summary['nativeExecution']['expectedTotal'] == 331
+              assert summary['nativeCarPlayImagesVerified'] and summary['nativeWeatherImagesVerified']
+              text = (summary_path.parent / 'xcodebuild-test.log').read_text(errors='replace')
+              cases = {}
+              for match in re.finditer(r"Test Case '-\[(?:OMapsTests\.)?(CarPlayServiceTests|MapTemplateBuilderTests) ([^\]]+)\]' passed \(([0-9.]+) seconds\)", text):
+                  cases[match[1] + '.' + match[2]] = float(match[3])
+              local = re.findall(r'MIKSHAT_CARPLAY_LOCAL_PANNING_CONFIGURATION_SECONDS\s+([0-9.]+)', text)
+              report = {'sourceCommit': '44b1d8c882a16ea11a494aa51ea7445d2595aa13', 'nativeRun': 46603072532,
+                        'language': summary['language'], 'nativeCasesPassed': 331, 'durationsSeconds': cases,
+                        'localPanningConfigurationSeconds': [float(x) for x in local],
+                        'scope': 'Existing actual UIKit evidence; not a connected CarPlay display or vehicle timing'}
+              reports.append(report)
+              print('MIKSHAT_CARPLAY_ARTIFACT_REVIEW ' + json.dumps(report), flush=True)
+              images = summary_path.parent / 'images' / 'carplay'
+              manifest = json.loads((images / 'manifest.json').read_text())
+              assert manifest['passed'] and manifest['nativeCarPlayComponentImages'] == 24
+              for name in ('bottom-layout-main-light-information.png', 'bottom-layout-compact-dark-information.png'):
+                  data = (images / name).read_bytes()
+                  assert data.startswith(b'\x89PNG\r\n\x1a\n')
+                  encoded = base64.b64encode(data).decode('ascii')
+                  assert len(encoded) <= 200_000
+                  print('MIKSHAT_CARPLAY_LAYOUT_PREVIEW ' + json.dumps({
+                      'language': summary['language'], 'name': name, 'pngBase64': encoded,
+                      'scope': report['scope']}), flush=True)
+          assert reports, 'No successful app evidence found'
+          PY
