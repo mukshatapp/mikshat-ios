@@ -110,6 +110,8 @@ final class CarPlayService: NSObject {
   private var destinationSelection = CarPlayDestinationSelectionState()
   private weak var destinationModeTemplate: CPGridTemplate?
   private var presentationGeneration: UInt64 = 0
+  private var guidanceStartup: (mode: String, startedAt: TimeInterval,
+                                identity: CarPlayGuidanceIdentity?, selectionToken: UInt64?)?
 
   var isNorthUp: Bool {
     UserDefaults.standard.object(forKey: "mikshat_carplay_north_up") as? Bool ?? true
@@ -166,7 +168,7 @@ final class CarPlayService: NSObject {
       return carplayVC?.mapWidgetLayoutMargins ?? .zero
     case .dashboardCarPlay:
       dashboardVC?.view.layoutIfNeeded()
-      return dashboardVC?.view.safeAreaInsets ?? .zero
+      return dashboardVC?.mapWidgetLayoutMargins ?? .zero
     }
   }
 
@@ -348,6 +350,7 @@ final class CarPlayService: NSObject {
 
     switch destination {
     case .device:
+      guidanceStartup = nil
       guidanceTemplateSession.invalidate()
       if !mapWasOnPhone {
         mapVC.disableCarPlayRepresentation()
@@ -453,6 +456,10 @@ final class CarPlayService: NSObject {
 
     mapTemplate.mapDelegate = self
     mapTemplate.tripEstimateStyle = rootTemplateStyle
+    if MapTemplateBuilder.isPanning(mapTemplate) {
+      MapTemplateBuilder.configurePanUI(mapTemplate)
+      return
+    }
     if let info = mapTemplate.userInfo as? MapInfo {
       switch info.type {
       case CPConstants.TemplateType.navigation:
@@ -775,7 +782,7 @@ final class CarPlayService: NSObject {
     // The trip finished alert hides all the buttons.
     for template in interfaceController?.templates.compactMap({ $0 as? CPMapTemplate }) ?? [] {
       guard !template.mapButtons.isEmpty else { continue }
-      if template.isPanningInterfaceVisible {
+      if MapTemplateBuilder.isPanning(template) {
         MapTemplateBuilder.configurePanUI(template)
       } else {
         MapTemplateBuilder.setupMapButtons(template)
@@ -823,7 +830,6 @@ final class CarPlayService: NSObject {
       return
     }
     let mapTemplate = guidanceTemplateSession.makeTemplate(for: identity, positionMode: currentPositionMode)
-    configureNavigationUI(mapTemplate)
     mapTemplate.mapDelegate = self
     guard let interfaceController else { return }
     carplayVC?.hideTripInformation()
@@ -923,6 +929,7 @@ final class CarPlayService: NSObject {
 
   func cancelCurrentTrip() {
     LOG(.info, "Cancel current trip")
+    guidanceStartup = nil
     guidanceTemplateSession.invalidate()
     destinationSelection.invalidate()
     destinationModeTemplate = nil
@@ -1115,6 +1122,7 @@ extension CarPlayService: MWMLocationObserver {
   }
 
   private func stopGuidanceObservation() {
+    guidanceStartup = nil
     guidanceTemplateSession.invalidate()
     destinationSelection.invalidate()
     destinationModeTemplate = nil
@@ -1205,14 +1213,12 @@ extension CarPlayService: MWMLocationObserver {
         if identity.kind == .direct, let trip = router.restoredDirectTrip() {
           router.previewTrip = trip
           if let template = rootMapTemplate {
-            configureNavigationUI(template)
             router.startDirectNavigationSession(forTrip: trip, template: template)
             updateVisibleViewPortState(.navigation)
           }
         } else if let (trip, _) = router.restoredNavigationSession() {
           router.previewTrip = trip
           if let template = rootMapTemplate {
-            configureNavigationUI(template)
             router.startNavigationSession(forTrip: trip, template: template, isRestoring: true)
             updateVisibleViewPortState(.navigation)
           }
@@ -1220,12 +1226,14 @@ extension CarPlayService: MWMLocationObserver {
       }
     }
 
-    let routeInfo = identity.kind == .vehicle ? RoutingManager.routingManager.routeInfo : nil
+    let locationAllowed = !LocationManager.isLocationProhibited()
+    let routeInfo = identity.kind == .vehicle && locationAllowed ? RoutingManager.routingManager.routeInfo : nil
     let directDestination = identity.kind == .direct
       ? CLLocationCoordinate2D(latitude: identity.latitude, longitude: identity.longitude) : nil
     let routeDistance = routeInfo.map { Measurement(value: $0.targetDistance, unit: $0.targetUnits).converted(to: .meters).value }
     tripSnapshot = tripMetrics.update(
-      location: LocationManager.isLocationProhibited() ? nil : LocationManager.lastLocation(),
+      location: locationAllowed ? LocationManager.lastLocation() : nil,
+      lastKnownLocation: locationAllowed ? LocationManager.lastKnownLocation() : nil,
       directDestination: directDestination,
       routeDistance: routeDistance,
       routeDuration: routeInfo?.timeToTarget
@@ -1255,6 +1263,33 @@ extension CarPlayService: MWMLocationObserver {
       carplayVC?.hideTripInformation()
     }
     refreshTripInformation(updateActions: change != .unchanged)
+    if router.currentTrip != nil, !isTemplateOperationInProgress, mapState.attachedDisplay == .mainCarPlay,
+       interfaceController?.topTemplate === rootMapTemplate, guidanceStartup?.identity == identity {
+      recordGuidanceStartup("guidance-visible", finished: true)
+    }
+  }
+
+  private func beginGuidanceStartup(_ mode: String, kind: CarPlayGuidanceIdentity.Kind,
+                                    destination: MWMRoutePoint?, selectionToken: UInt64? = nil) {
+    let identity = destination.flatMap {
+      CarPlayGuidanceIdentity(kind: kind, coordinate: CLLocationCoordinate2D(latitude: $0.latitude,
+                                                                          longitude: $0.longitude))
+    }
+    guidanceStartup = (mode, ProcessInfo.processInfo.systemUptime, identity, selectionToken)
+    recordGuidanceStartup("requested")
+  }
+
+  private func recordGuidanceStartup(_ stage: String, selectionToken: UInt64? = nil,
+                                     destination: MWMRoutePoint? = nil, finished: Bool = false) {
+    guard let trace = guidanceStartup,
+          selectionToken == nil || trace.selectionToken == selectionToken else { return }
+    if let destination {
+      guard trace.identity?.latitude == destination.latitude,
+            trace.identity?.longitude == destination.longitude else { return }
+    }
+    let milliseconds = Int((ProcessInfo.processInfo.systemUptime - trace.startedAt) * 1000)
+    LOG(.info, "CarPlay startup \(trace.mode) \(stage): \(milliseconds) ms")
+    if finished { guidanceStartup = nil }
   }
 
   private func prepareRootForSharedGuidance(_ identity: CarPlayGuidanceIdentity) -> Bool {
@@ -1298,7 +1333,6 @@ extension CarPlayService: MWMLocationObserver {
     router?.cancelNavigationSession()
     template.mapDelegate = self
     template.tripEstimateStyle = rootTemplateStyle
-    configureNavigationUI(template)
     templateSession.register(template)
     isTemplateOperationInProgress = true
     controller.setRootTemplate(template, animated: false) { [weak self, weak controller] success, error in
@@ -1339,7 +1373,7 @@ extension CarPlayService: MWMLocationObserver {
     activateMainCarPlay()
     LocationManager.start()
     pendingNorthUp = isNorthUp
-    if let template = rootMapTemplate, template.isPanningInterfaceVisible {
+    if let template = rootMapTemplate, MapTemplateBuilder.isPanning(template) {
       template.dismissPanningInterface(animated: true)
       return
     }
@@ -1366,7 +1400,7 @@ extension CarPlayService: MWMLocationObserver {
 
   func activatePanningControl(from template: CPMapTemplate) {
     guard ownsMapTemplate(template), interfaceController?.topTemplate === template else { return }
-    if template.isPanningInterfaceVisible {
+    if MapTemplateBuilder.isPanning(template) {
       template.dismissPanningInterface(animated: true)
     } else {
       template.showPanningInterface(animated: true)
@@ -1653,6 +1687,11 @@ extension CarPlayService: CPSessionConfigurationDelegate {
 // MARK: - CPMapTemplateDelegate
 
 extension CarPlayService: CPMapTemplateDelegate {
+  func mapTemplateWillShowPanningInterface(_ mapTemplate: CPMapTemplate) {
+    guard ownsMapTemplate(mapTemplate) else { return }
+    MapTemplateBuilder.setPanning(true, on: mapTemplate)
+  }
+
   func mapTemplateDidShowPanningInterface(_ mapTemplate: CPMapTemplate) {
     guard ownsMapTemplate(mapTemplate) else { return }
     MapTemplateBuilder.configurePanUI(mapTemplate)
@@ -1661,6 +1700,7 @@ extension CarPlayService: CPMapTemplateDelegate {
 
   func mapTemplateDidDismissPanningInterface(_ mapTemplate: CPMapTemplate) {
     guard ownsMapTemplate(mapTemplate) else { return }
+    MapTemplateBuilder.setPanning(false, on: mapTemplate)
     if let info = mapTemplate.userInfo as? MapInfo,
        info.type == CPConstants.TemplateType.navigation {
       configureNavigationUI(mapTemplate)
@@ -1717,6 +1757,8 @@ extension CarPlayService: CPMapTemplateDelegate {
       }
       return
     }
+    beginGuidanceStartup("vehicle-guidance", kind: .vehicle,
+                         destination: (trip.userInfo as? [String: MWMRoutePoint])?[CPConstants.Trip.end])
     mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.previewAccepted)
     mapTemplate.hideTripPreviews()
 
@@ -1837,10 +1879,13 @@ extension CarPlayService: CarPlayRouterListener {
   func didCreateRoute(routeInfo: RouteInfo, trip: CPTrip) {
     guard let currentTemplate = interfaceController?.topTemplate as? CPMapTemplate,
           let info = currentTemplate.userInfo as? MapInfo,
-          info.type == CPConstants.TemplateType.preview
+          info.type == CPConstants.TemplateType.preview,
+          info.trips?.contains(where: { $0 === trip }) == true
     else {
       return
     }
+    recordGuidanceStartup("road-route-built",
+                          destination: (trip.userInfo as? [String: MWMRoutePoint])?[CPConstants.Trip.end])
     currentTemplate.updateEstimates(routeInfo.tripTravelEstimates, for: trip)
   }
 
@@ -1920,6 +1965,7 @@ extension CarPlayService {
         return
       }
       if type == .vehicle {
+        beginGuidanceStartup("vehicle-preview", kind: .vehicle, destination: endPoint, selectionToken: token)
         guard !LocationManager.isLocationProhibited(), let router,
               let start = MWMRoutePoint(lastLocationAndType: .start, intermediateIndex: 0) else {
           destinationSelection.release(token)
@@ -1975,12 +2021,18 @@ extension CarPlayService {
   private func startSelectedDirectDestination(_ endPoint: MWMRoutePoint, token: UInt64,
                                               controller: CPInterfaceController,
                                               guidance: CarPlayGuidanceIdentity?, bookmarkId: MWMMarkID?) {
+    beginGuidanceStartup("direct-guidance", kind: .direct, destination: endPoint, selectionToken: token)
     Task { @MainActor [weak self, weak controller] in
       guard let self else { return }
       let store = MikshatSubscriptionStore.shared
       store.start()
-      await store.refreshEntitlements()
+      // An already verified, unexpired snapshot needs no extra StoreKit scan per trip.
+      // Await an in-flight scan so a pending entitlement update is never bypassed.
+      if !store.hasActiveSubscription || store.isCheckingEntitlements {
+        await store.refreshEntitlements()
+      }
       guard let controller, destinationSelectionIsCurrent(token, controller: controller, guidance: guidance) else { return }
+      recordGuidanceStartup("entitlement-resolved", selectionToken: token)
       guard store.hasActiveSubscription else {
         destinationSelection.release(token)
         showGuidanceMessage(L("mikshat_carplay_direct_subscription_on_phone"))
@@ -2016,7 +2068,10 @@ extension CarPlayService {
           guard store.hasActiveSubscription, !LocationManager.isLocationProhibited(),
                 MikshatHeading.navigationLocation != nil,
                 bookmarkId.map({ BookmarksManager.shared().hasBookmark($0) }) ?? true else { return }
+          let trace = self.guidanceStartup
           self.cancelCurrentTrip()
+          self.guidanceStartup = trace
+          self.recordGuidanceStartup("destination-prepared", selectionToken: token)
           MWMRouter.setType(.ruler)
           MWMRouter.build(to: endPoint, bestRouter: false)
           if !MikshatNavigationCoordinator.startCarPlayDirectNavigation(to: endPoint) {
@@ -2067,6 +2122,9 @@ extension CarPlayService {
                                                         additionalRoutesButtonTitle: nil,
                                                         overviewButtonTitle: nil)
     mapTemplate.showTripPreviews(trips, textConfiguration: tripTextConfig)
+    recordGuidanceStartup("preview-visible",
+                          destination: (trips.first?.userInfo as? [String: MWMRoutePoint])?[CPConstants.Trip.end],
+                          finished: true)
   }
 
   func handleListItemSelection(_ selectableItem: CPSelectableListItem, completionHandler: @escaping () -> Void) {

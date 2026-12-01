@@ -97,6 +97,89 @@ final class CarPlayWidgetLayoutTests: XCTestCase {
     XCTAssertEqual(try label("distance-value", in: view).text, "—")
   }
 
+  func testBottomSpeedAndTripInformationStaySideBySideInBothDirectionsAndSizes() throws {
+    for direction in [UISemanticContentAttribute.forceLeftToRight, .forceRightToLeft] {
+      let controller = try XCTUnwrap(UIStoryboard(name: "CarPlay", bundle: nil)
+        .instantiateInitialViewController() as? CarPlayMapViewController)
+      controller.loadViewIfNeeded()
+      controller.view.semanticContentAttribute = direction
+      let speed = try XCTUnwrap(descendant(in: controller.view) { $0 is CarPlaySpeedInfoView })
+      let trip = try XCTUnwrap(descendant(in: controller.view) { $0 is CarPlayTripInfoView })
+      controller.showSpeedControl()
+      for size in [CGSize(width: 800, height: 480), CGSize(width: 480, height: 320),
+                   CGSize(width: 360, height: 216), CGSize(width: 320, height: 216)] {
+        controller.view.frame = CGRect(origin: .zero, size: size)
+        controller.updateTripInformation(.init(speedMetersPerSecond: 120 / 3.6, distanceMeters: 343_532,
+                                              remainingTime: 600, arrivalDate: Date(timeIntervalSince1970: 1_800_000_000)))
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        let safeFrame = controller.view.safeAreaLayoutGuide.layoutFrame
+        XCTAssertTrue(safeFrame.contains(speed.frame))
+        XCTAssertTrue(safeFrame.contains(trip.frame))
+        XCTAssertEqual(speed.frame.minX, safeFrame.minX + 14, accuracy: 0.1)
+        XCTAssertEqual(trip.frame.minX, speed.frame.maxX + 12, accuracy: 0.1)
+        XCTAssertEqual(trip.frame.maxY, speed.frame.maxY, accuracy: 0.1)
+        XCTAssertEqual(trip.bounds.height, 56)
+        XCTAssertFalse(speed.frame.intersects(trip.frame))
+        XCTAssertGreaterThanOrEqual(controller.mapWidgetLayoutMargins.bottom,
+                                   controller.view.bounds.maxY - min(speed.frame.minY, trip.frame.minY) + 8)
+        for identifier in ["arrival-title", "arrival-value", "distance-title", "distance-value"] {
+          let value = try label(identifier, in: trip)
+          XCTAssertTrue(trip.bounds.contains(value.convert(value.bounds, to: trip)), identifier)
+          let width = (value.text! as NSString).size(withAttributes: [.font: value.font!]).width
+          XCTAssertLessThanOrEqual(width * value.minimumScaleFactor, value.bounds.width + 1, identifier)
+        }
+      }
+    }
+  }
+
+  func testRulerReservationFollowsIdleSpeedWarningsAndDisappearsWithTheSpeedCard() throws {
+    let controller = try XCTUnwrap(UIStoryboard(name: "CarPlay", bundle: nil)
+      .instantiateInitialViewController() as? CarPlayMapViewController)
+    controller.loadViewIfNeeded()
+    controller.view.frame = CGRect(x: 0, y: 0, width: 800, height: 480)
+    controller.view.layoutIfNeeded()
+    let emptyMargins = controller.mapWidgetLayoutMargins
+    controller.showSpeedControl()
+    controller.updateCurrentSpeed(120 / 3.6, speedLimitMps: nil)
+    controller.view.layoutIfNeeded()
+    let ordinaryMargins = controller.mapWidgetLayoutMargins
+    XCTAssertGreaterThan(ordinaryMargins.bottom, emptyMargins.bottom)
+    controller.updateCameraInfo(isCameraOnRoute: true, speedLimitMps: 100 / 3.6)
+    controller.view.layoutIfNeeded()
+    XCTAssertGreaterThan(controller.mapWidgetLayoutMargins.bottom, ordinaryMargins.bottom)
+    controller.hideSpeedControl()
+    XCTAssertEqual(controller.mapWidgetLayoutMargins, emptyMargins)
+  }
+
+  func testNativeBottomInformationSnapshotsKeepSpeedPhysicallyLeftOfTrip() throws {
+    let previousUnits = Settings.measurementUnits()
+    defer { Settings.setMeasurementUnits(previousUnits) }
+    Settings.setMeasurementUnits(.metric)
+    for (sizeName, size) in [("main", CGSize(width: 800, height: 480)), ("compact", CGSize(width: 360, height: 216))] {
+      for (styleName, style) in [("light", UIUserInterfaceStyle.light), ("dark", UIUserInterfaceStyle.dark)] {
+        let controller = try XCTUnwrap(UIStoryboard(name: "CarPlay", bundle: nil)
+          .instantiateInitialViewController() as? CarPlayMapViewController)
+        controller.loadViewIfNeeded()
+        controller.view.overrideUserInterfaceStyle = style
+        controller.view.backgroundColor = .systemBackground
+        controller.view.frame = CGRect(origin: .zero, size: size)
+        controller.showSpeedControl()
+        controller.updateCurrentSpeed(120 / 3.6, speedLimitMps: nil)
+        controller.updateTripInformation(.init(speedMetersPerSecond: 120 / 3.6, distanceMeters: 12_345,
+                                              remainingTime: 600, arrivalDate: Date(timeIntervalSince1970: 1_800_000_000)))
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        let speed = try XCTUnwrap(descendant(in: controller.view) { $0 is CarPlaySpeedInfoView })
+        let trip = try XCTUnwrap(descendant(in: controller.view) { $0 is CarPlayTripInfoView })
+        XCTAssertLessThan(speed.frame.maxX, trip.frame.minX)
+        XCTAssertEqual(speed.frame.maxY, trip.frame.maxY, accuracy: 0.1)
+        try CarPlayVisualFixture.write(controller.view,
+                                      name: "bottom-layout-\(sizeName)-\(styleName)-information", test: self)
+      }
+    }
+  }
+
   func testNativeDirectTripSnapshotsKeepTheSameSizeWhenArrivalIsUnavailable() throws {
     for (sizeName, size) in [("main", CGSize(width: 800, height: 480)), ("compact", CGSize(width: 360, height: 216))] {
       for (styleName, style) in [("light", UIUserInterfaceStyle.light), ("dark", UIUserInterfaceStyle.dark)] {
@@ -146,6 +229,9 @@ enum CarPlayVisualFixture {
       window = UIWindow(windowScene: scene)
     } else {
       window = UIWindow(frame: UIScreen.main.bounds)
+    }
+    if name.hasPrefix("bottom-layout-") {
+      window.frame = CGRect(origin: .zero, size: view.bounds.size)
     }
     window.overrideUserInterfaceStyle = view.overrideUserInterfaceStyle
     let controller = UIViewController()

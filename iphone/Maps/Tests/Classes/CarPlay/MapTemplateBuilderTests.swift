@@ -1,4 +1,5 @@
 import CarPlay
+import MapKit
 @testable import Organic_Maps__Debug_
 import XCTest
 
@@ -216,6 +217,54 @@ final class MapTemplateBuilderTests: XCTestCase {
     }
   }
 
+  func testNavigationAndBrowseConfigurationNeverQueryTheRemotePanningInterface() {
+    let template = PanningQuerySpyMapTemplate()
+    let started = ProcessInfo.processInfo.systemUptime
+    MapTemplateBuilder.configureBaseUI(template, positionMode: .follow, isOnRoute: false)
+    MapTemplateBuilder.updateTrackRecordingButton(on: template, isRecording: true)
+    MapTemplateBuilder.configureNavigationUI(template, positionMode: .followAndRotate)
+    MapTemplateBuilder.configurePanUI(template)
+    MapTemplateBuilder.setupMapButtons(template)
+    MapTemplateBuilder.setupLeadingNavigationBarButtons(template, positionMode: .follow, isOnRoute: true)
+    MapTemplateBuilder.setPanning(false, on: template)
+    MapTemplateBuilder.configureBaseUI(template, positionMode: .notFollow, isOnRoute: false)
+    XCTAssertEqual(template.remotePanningQueries, 0)
+    assertBrowseBarButtons(template)
+    print("MIKSHAT_CARPLAY_LOCAL_PANNING_CONFIGURATION_SECONDS \(ProcessInfo.processInfo.systemUptime - started)")
+  }
+
+  func testNativePanningCallbacksPreserveThePreviewDestinationAndReturnItsControls() {
+    let choice = CPRouteChoice(summaryVariants: ["Preview"], additionalInformationVariants: [], selectionSummaryVariants: [])
+    let trip = CPTrip(origin: MKMapItem(), destination: MKMapItem(), routeChoices: [choice])
+    let template = MapTemplateBuilder.buildTripPreviewTemplate(forTrips: [trip])
+    XCTAssertFalse(MapTemplateBuilder.isPanning(template))
+    MapTemplateBuilder.configurePanUI(template)
+    XCTAssertTrue(MapTemplateBuilder.isPanning(template))
+    XCTAssertEqual((template.userInfo as? MapInfo)?.type, CPConstants.TemplateType.preview)
+    XCTAssertTrue((template.userInfo as? MapInfo)?.trips?.first === trip)
+    let done = template.trailingNavigationBarButtons.first
+    MapTemplateBuilder.setupLeadingNavigationBarButtons(template, positionMode: .follow, isOnRoute: false)
+    MapTemplateBuilder.updateTrackRecordingButton(on: template, isRecording: true)
+    XCTAssertTrue(template.trailingNavigationBarButtons.first === done)
+    MapTemplateBuilder.setPanning(false, on: template)
+    MapTemplateBuilder.setupMapButtons(template, positionMode: .follow)
+    XCTAssertFalse(MapTemplateBuilder.isPanning(template))
+    XCTAssertTrue((template.userInfo as? MapInfo)?.trips?.first === trip)
+    assertPersistentMapButtons(template, mode: .follow)
+  }
+
+  func testLeavingPanningForNavigationOrBrowseResetsItsLocalState() {
+    let template = CPMapTemplate()
+    MapTemplateBuilder.configurePanUI(template)
+    MapTemplateBuilder.configureNavigationUI(template, positionMode: .follow)
+    XCTAssertFalse(MapTemplateBuilder.isPanning(template))
+    XCTAssertEqual((template.userInfo as? MapInfo)?.type, CPConstants.TemplateType.navigation)
+    MapTemplateBuilder.configurePanUI(template)
+    MapTemplateBuilder.configureBaseUI(template, positionMode: .notFollow, isOnRoute: false)
+    XCTAssertFalse(MapTemplateBuilder.isPanning(template))
+    assertBrowseBarButtons(template)
+  }
+
   private var positionModes: [MWMMyPositionMode] {
     [.follow, .followAndRotate, .notFollow, .pendingPosition, .notFollowNoPosition]
   }
@@ -238,5 +287,14 @@ final class MapTemplateBuilderTests: XCTestCase {
                    file: file, line: line)
     XCTAssertEqual(template.mapButtons.count, 4, file: file, line: line)
     XCTAssertFalse(template.hidesButtonsWithNavigationBar, file: file, line: line)
+  }
+}
+
+private final class PanningQuerySpyMapTemplate: CPMapTemplate {
+  private(set) var remotePanningQueries = 0
+
+  override var isPanningInterfaceVisible: Bool {
+    remotePanningQueries += 1
+    return false
   }
 }

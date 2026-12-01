@@ -7,11 +7,20 @@ final class CarPlayDashboardMapViewController: MWMViewController {
   private let placeholderActionView = UIView()
   private let placeholderActionLabel = UILabel()
   private var isPhoneModePlaceholderVisible = false
+  private var previousWidgetLayoutMargins: UIEdgeInsets?
   private let speedInfoView: CarPlaySpeedInfoView = {
     let view = CarPlaySpeedInfoView()
     view.isHidden = true
     return view
   }()
+
+  var mapWidgetLayoutMargins: UIEdgeInsets {
+    var margins = view.safeAreaInsets
+    if !speedInfoView.isHidden {
+      margins.bottom = max(margins.bottom, view.bounds.maxY - speedInfoView.frame.minY + 8)
+    }
+    return margins
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -20,10 +29,9 @@ final class CarPlayDashboardMapViewController: MWMViewController {
     speedInfoView.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(speedInfoView)
     NSLayoutConstraint.activate([
-      speedInfoView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 14),
-      speedInfoView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -14),
-      speedInfoView.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 14),
-      speedInfoView.bottomAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -14),
+      speedInfoView.leftAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leftAnchor, constant: 14),
+      speedInfoView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -14),
+      speedInfoView.rightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.rightAnchor, constant: -14),
     ])
   }
 
@@ -38,6 +46,11 @@ final class CarPlayDashboardMapViewController: MWMViewController {
       mapView?.createDrapeEngine()
     }
     updateVisibleViewport()
+    let margins = mapWidgetLayoutMargins
+    if previousWidgetLayoutMargins != margins {
+      previousWidgetLayoutMargins = margins
+      MWMMapWidgetsHelper.updateLayoutForAvailableArea()
+    }
   }
 
   func addMapView(_ mapView: EAGLView) {
@@ -70,16 +83,20 @@ final class CarPlayDashboardMapViewController: MWMViewController {
 
   func updateVisibleViewport() {
     guard CarPlayService.shared.isCarplayActivated, let mapView else { return }
-    let frame = view.bounds.inset(by: view.safeAreaInsets)
+    let frame = view.bounds.inset(by: mapWidgetLayoutMargins)
     FrameworkHelper.setVisibleViewport(frame, scaleFactor: mapView.contentScaleFactor)
   }
 
   func hideSpeedControl() {
     speedInfoView.isHidden = true
+    view.setNeedsLayout()
+    view.layoutIfNeeded()
   }
 
   func showSpeedControl() {
     speedInfoView.isHidden = false
+    view.setNeedsLayout()
+    view.layoutIfNeeded()
   }
 
   func updateCurrentSpeed(_ speedMps: Double, speedLimitMps: Double?) {

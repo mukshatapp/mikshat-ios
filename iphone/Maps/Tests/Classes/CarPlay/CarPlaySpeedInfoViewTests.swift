@@ -91,13 +91,20 @@ final class CarPlaySpeedInfoViewTests: XCTestCase {
       .instantiateInitialViewController() as? CarPlayMapViewController)
     controller.loadViewIfNeeded()
     let card = try XCTUnwrap(descendant(in: controller.view) { $0 is CarPlaySpeedInfoView } as? CarPlaySpeedInfoView)
-    for size in [CGSize(width: 800, height: 480), CGSize(width: 360, height: 216)] {
-      controller.view.frame = CGRect(origin: .zero, size: size)
-      controller.view.setNeedsLayout()
-      controller.view.layoutIfNeeded()
-      XCTAssertEqual(card.bounds.size, card.intrinsicContentSize)
-      XCTAssertGreaterThan(card.bounds.width, card.bounds.height)
-      XCTAssertTrue(controller.view.bounds.contains(card.frame))
+    controller.additionalSafeAreaInsets = UIEdgeInsets(top: 10, left: 18, bottom: 42, right: 24)
+    for direction in [UISemanticContentAttribute.forceLeftToRight, .forceRightToLeft] {
+      controller.view.semanticContentAttribute = direction
+      for size in [CGSize(width: 800, height: 480), CGSize(width: 360, height: 216)] {
+        controller.view.frame = CGRect(origin: .zero, size: size)
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        let safeFrame = controller.view.safeAreaLayoutGuide.layoutFrame
+        XCTAssertEqual(card.bounds.size, card.intrinsicContentSize)
+        XCTAssertGreaterThan(card.bounds.width, card.bounds.height)
+        XCTAssertTrue(safeFrame.contains(card.frame))
+        XCTAssertEqual(card.frame.minX, safeFrame.minX + 14, accuracy: 0.1)
+        XCTAssertEqual(card.frame.maxY, safeFrame.maxY - 14, accuracy: 0.1)
+      }
     }
   }
 
@@ -105,13 +112,23 @@ final class CarPlaySpeedInfoViewTests: XCTestCase {
     let controller = CarPlayDashboardMapViewController()
     controller.loadViewIfNeeded()
     let card = try XCTUnwrap(descendant(in: controller.view) { $0 is CarPlaySpeedInfoView } as? CarPlaySpeedInfoView)
-    for size in [CGSize(width: 360, height: 216), CGSize(width: 800, height: 480), CGSize(width: 360, height: 216)] {
-      controller.view.frame = CGRect(origin: .zero, size: size)
-      controller.view.setNeedsLayout()
-      controller.view.layoutIfNeeded()
-      XCTAssertEqual(card.bounds.size, card.intrinsicContentSize)
-      XCTAssertGreaterThan(card.bounds.width, card.bounds.height)
-      XCTAssertTrue(controller.view.bounds.contains(card.frame))
+    controller.additionalSafeAreaInsets = UIEdgeInsets(top: 10, left: 18, bottom: 42, right: 24)
+    controller.showSpeedControl()
+    for direction in [UISemanticContentAttribute.forceLeftToRight, .forceRightToLeft] {
+      controller.view.semanticContentAttribute = direction
+      for size in [CGSize(width: 360, height: 216), CGSize(width: 800, height: 480), CGSize(width: 360, height: 216)] {
+        controller.view.frame = CGRect(origin: .zero, size: size)
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        let safeFrame = controller.view.safeAreaLayoutGuide.layoutFrame
+        XCTAssertEqual(card.bounds.size, card.intrinsicContentSize)
+        XCTAssertGreaterThan(card.bounds.width, card.bounds.height)
+        XCTAssertTrue(safeFrame.contains(card.frame))
+        XCTAssertEqual(card.frame.minX, safeFrame.minX + 14, accuracy: 0.1)
+        XCTAssertEqual(card.frame.maxY, safeFrame.maxY - 14, accuracy: 0.1)
+        XCTAssertGreaterThanOrEqual(controller.mapWidgetLayoutMargins.bottom,
+                                   controller.view.bounds.maxY - card.frame.minY + 8)
+      }
     }
   }
 

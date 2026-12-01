@@ -36,13 +36,21 @@ class CarPlayNativeImageTests(unittest.TestCase):
         for name, (width, height) in images.EXPECTED_SIZES.items():
             (self.root / name).write_bytes(png(width, height))
 
-    def test_complete_production_component_manifest_has_twenty_images(self):
+    def test_complete_production_component_manifest_includes_bottom_layouts(self):
         report = images.image_manifest(self.root)
         self.assertTrue(report["passed"], report)
-        self.assertEqual(report["nativeCarPlayComponentImages"], 20)
+        self.assertEqual(report["nativeCarPlayComponentImages"], 24)
         self.assertEqual(report["dimensions"]["speed-main-light-three-digits.png"], [304, 128])
         self.assertEqual(report["dimensions"]["direct-trip-compact-dark-waiting.png"], [464, 112])
+        self.assertEqual(report["dimensions"]["bottom-layout-compact-dark-information.png"], [720, 432])
         self.assertIn("not a connected CarPlay display", report["scope"])
+
+    def test_component_captures_without_the_new_bottom_layouts_are_rejected(self):
+        for name in self.root.glob("bottom-layout-*.png"):
+            name.unlink()
+        report = images.image_manifest(self.root)
+        self.assertFalse(report["passed"])
+        self.assertEqual(len(report["missing"]), 4)
 
     def test_missing_unavailable_arrival_capture_is_rejected(self):
         name = "direct-trip-main-dark-waiting.png"
