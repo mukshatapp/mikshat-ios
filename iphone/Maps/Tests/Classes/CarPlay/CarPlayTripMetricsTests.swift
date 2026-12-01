@@ -52,6 +52,125 @@ final class CarPlayTripMetricsTests: XCTestCase {
     XCTAssertNil(result.arrivalDate)
   }
 
+  func testStationaryDirectDistanceUsesAnOldValidFixImmediatelyWithoutShowingOldSpeed() throws {
+    var metrics = CarPlayTripMetrics()
+    let fix = location(speed: 0, timestamp: epoch.addingTimeInterval(-3_600))
+    let result = metrics.update(location: fix, directDestination: destination,
+                                routeDistance: nil, routeDuration: nil, now: epoch)
+    XCTAssertEqual(try XCTUnwrap(result.distanceMeters), 11_080, accuracy: 100)
+    XCTAssertNil(result.speedMetersPerSecond)
+    XCTAssertNil(result.remainingTime)
+    XCTAssertNil(result.arrivalDate)
+  }
+
+  func testDirectDistanceUsesLastKnownLocationWhenCurrentFixIsMissing() throws {
+    var metrics = CarPlayTripMetrics()
+    let cached = location(speed: 30, timestamp: epoch.addingTimeInterval(-60))
+    let result = metrics.update(location: nil, lastKnownLocation: cached, directDestination: destination,
+                                routeDistance: 999_999, routeDuration: 999_999, now: epoch)
+    XCTAssertEqual(try XCTUnwrap(result.distanceMeters), 11_080, accuracy: 100)
+    XCTAssertNil(result.speedMetersPerSecond)
+    XCTAssertNil(result.remainingTime)
+    XCTAssertNil(result.arrivalDate)
+  }
+
+  func testDirectDistanceSelectsTheNewestValidCoordinateAmongCurrentAndKnownFixes() throws {
+    for currentIsNewest in [true, false] {
+      var metrics = CarPlayTripMetrics()
+      let newest = location(speed: 0, timestamp: epoch.addingTimeInterval(-30),
+                            coordinate: CLLocationCoordinate2D(latitude: 25.05, longitude: 45))
+      let older = location(speed: 0, timestamp: epoch.addingTimeInterval(-60))
+      let result = metrics.update(location: currentIsNewest ? newest : older,
+                                  lastKnownLocation: currentIsNewest ? older : newest,
+                                  directDestination: destination, routeDistance: nil, routeDuration: nil, now: epoch)
+      let expected = newest.distance(from: CLLocation(latitude: destination.latitude, longitude: destination.longitude))
+      XCTAssertEqual(try XCTUnwrap(result.distanceMeters), expected, accuracy: 0.001)
+      XCTAssertNil(result.speedMetersPerSecond)
+      XCTAssertNil(result.remainingTime)
+    }
+  }
+
+  func testInvalidCurrentFixDoesNotPreventValidCachedDirectDistance() throws {
+    var metrics = CarPlayTripMetrics()
+    let invalid = location(speed: 10, coordinate: CLLocationCoordinate2D(latitude: 91, longitude: 45))
+    let cached = location(speed: 10, timestamp: epoch.addingTimeInterval(-60))
+    let result = metrics.update(location: invalid, lastKnownLocation: cached, directDestination: destination,
+                                routeDistance: nil, routeDuration: nil, now: epoch)
+    XCTAssertEqual(try XCTUnwrap(result.distanceMeters), 11_080, accuracy: 100)
+    XCTAssertNil(result.speedMetersPerSecond)
+    XCTAssertNil(result.remainingTime)
+  }
+
+  func testInvalidOrFutureCachedLocationsCannotInventDirectDistance() {
+    let invalid = [
+      location(speed: 0, accuracy: -1),
+      location(speed: 0, accuracy: 101),
+      location(speed: 0, accuracy: .nan),
+      location(speed: 0, timestamp: Date(timeIntervalSince1970: .nan)),
+      location(speed: 0, timestamp: epoch.addingTimeInterval(2)),
+      location(speed: 0, coordinate: CLLocationCoordinate2D(latitude: .nan, longitude: 45)),
+    ]
+    for fix in invalid {
+      var metrics = CarPlayTripMetrics()
+      assertEmpty(metrics.update(location: nil, lastKnownLocation: fix, directDestination: destination,
+                                  routeDistance: nil, routeDuration: nil, now: epoch))
+    }
+  }
+
+  func testRemovingAllowedLocationInputsClearsDirectDistanceWithoutRetainingAHiddenFix() throws {
+    var metrics = CarPlayTripMetrics()
+    let cached = location(speed: 0, timestamp: epoch.addingTimeInterval(-60))
+    let initial = metrics.update(location: nil, lastKnownLocation: cached, directDestination: destination,
+                                 routeDistance: nil, routeDuration: nil, now: epoch)
+    XCTAssertNotNil(initial.distanceMeters)
+    assertEmpty(metrics.update(location: nil, lastKnownLocation: nil, directDestination: destination,
+                                routeDistance: nil, routeDuration: nil, now: epoch))
+  }
+
+  func testChangingDestinationRecomputesCachedDistanceWithoutWaitingForMovement() throws {
+    var metrics = warmedMetrics()
+    let cached = location(speed: 10, timestamp: epoch.addingTimeInterval(-60))
+    let newDestination = CLLocationCoordinate2D(latitude: 25.2, longitude: 45)
+    let result = metrics.update(location: nil, lastKnownLocation: cached, directDestination: newDestination,
+                                routeDistance: nil, routeDuration: nil, now: epoch.addingTimeInterval(3))
+    let expected = cached.distance(from: CLLocation(latitude: newDestination.latitude, longitude: newDestination.longitude))
+    XCTAssertEqual(try XCTUnwrap(result.distanceMeters), expected, accuracy: 0.001)
+    XCTAssertNil(result.speedMetersPerSecond)
+    XCTAssertNil(result.remainingTime)
+    XCTAssertNil(result.arrivalDate)
+  }
+
+  func testCachedDistanceDoesNotWarmUpArrivalBeforeThreeFreshMovingFixes() throws {
+    var metrics = CarPlayTripMetrics()
+    let cached = location(speed: 10, timestamp: epoch.addingTimeInterval(-60))
+    for offset in 0...3 {
+      let snapshot = metrics.update(location: nil, lastKnownLocation: cached, directDestination: destination,
+                                    routeDistance: nil, routeDuration: nil, now: epoch.addingTimeInterval(Double(offset)))
+      XCTAssertNotNil(snapshot.distanceMeters)
+      XCTAssertNil(snapshot.remainingTime)
+    }
+    for offset in 4...6 {
+      let now = epoch.addingTimeInterval(Double(offset))
+      let snapshot = metrics.update(location: location(speed: 10, timestamp: now), lastKnownLocation: cached,
+                                    directDestination: destination, routeDistance: nil, routeDuration: nil, now: now)
+      if offset < 6 {
+        XCTAssertNil(snapshot.remainingTime)
+      } else {
+        XCTAssertNotNil(snapshot.remainingTime)
+      }
+    }
+  }
+
+  func testKnownLocationDoesNotInventVehicleSpeedButRoadEstimatesRemainAvailable() throws {
+    var metrics = CarPlayTripMetrics()
+    let snapshot = metrics.update(location: nil, lastKnownLocation: location(speed: 10), directDestination: nil,
+                                   routeDistance: 500, routeDuration: 60, now: epoch)
+    XCTAssertNil(snapshot.speedMetersPerSecond)
+    XCTAssertEqual(snapshot.distanceMeters, 500)
+    XCTAssertEqual(snapshot.remainingTime, 60)
+    XCTAssertEqual(try XCTUnwrap(snapshot.arrivalDate), epoch.addingTimeInterval(60))
+  }
+
   func testDirectETARequiresDistinctFixesAndUsesSmoothedSpeed() throws {
     var metrics = CarPlayTripMetrics()
     for speed in [8.0, 10.0] {
@@ -92,12 +211,41 @@ final class CarPlayTripMetricsTests: XCTestCase {
                                 routeDistance: nil, routeDuration: nil, now: resumed).remainingTime)
   }
 
-  func testStaleOrMissingFixDoesNotDisplayCachedVehicleMetrics() {
+  func testStaleOrMissingFixKeepsEngineVehicleEstimatesWithoutShowingStaleSpeed() throws {
     for fix in [location(speed: 10), nil] {
       var metrics = CarPlayTripMetrics()
+      let now = epoch.addingTimeInterval(11)
       let result = metrics.update(location: fix, directDestination: nil, routeDistance: 500,
-                                  routeDuration: 60, now: epoch.addingTimeInterval(11))
-      assertEmpty(result)
+                                  routeDuration: 60, now: now)
+      XCTAssertNil(result.speedMetersPerSecond)
+      XCTAssertEqual(result.distanceMeters, 500)
+      XCTAssertEqual(result.remainingTime, 60)
+      XCTAssertEqual(try XCTUnwrap(result.arrivalDate), now.addingTimeInterval(60))
+    }
+  }
+
+  func testVehicleRoadMetricsClearWhenTheEngineStopsProvidingRouteInfo() {
+    var metrics = CarPlayTripMetrics()
+    let initial = metrics.update(location: nil, directDestination: nil, routeDistance: 500,
+                                 routeDuration: 60, now: epoch)
+    XCTAssertEqual(initial.distanceMeters, 500)
+    assertEmpty(metrics.update(location: nil, directDestination: nil, routeDistance: nil,
+                                routeDuration: nil, now: epoch.addingTimeInterval(1)))
+  }
+
+  func testOutOfOrderVehicleFixCannotHideNewRoadEstimatesOrRestoreOldSpeed() throws {
+    var metrics = CarPlayTripMetrics()
+    let initialTime = epoch.addingTimeInterval(2)
+    _ = metrics.update(location: location(speed: 10, timestamp: initialTime), directDestination: nil,
+                        routeDistance: 500, routeDuration: 60, now: initialTime)
+    for offset in [1.0, 1.5] {
+      let now = epoch.addingTimeInterval(3)
+      let snapshot = metrics.update(location: location(speed: 20, timestamp: epoch.addingTimeInterval(offset)),
+                                     directDestination: nil, routeDistance: 450, routeDuration: 50, now: now)
+      XCTAssertNil(snapshot.speedMetersPerSecond)
+      XCTAssertEqual(snapshot.distanceMeters, 450)
+      XCTAssertEqual(snapshot.remainingTime, 50)
+      XCTAssertEqual(try XCTUnwrap(snapshot.arrivalDate), now.addingTimeInterval(50))
     }
   }
 
@@ -168,6 +316,21 @@ final class CarPlayTripMetricsTests: XCTestCase {
     assertEmpty(metrics.update(location: location(speed: 10, timestamp: epoch.addingTimeInterval(1)),
                                 directDestination: destination, routeDistance: nil, routeDuration: nil,
                                 now: epoch.addingTimeInterval(3)))
+  }
+
+  func testOutOfOrderCurrentFixStillUsesNewerKnownDirectCoordinateWithoutOldSpeedOrETA() throws {
+    var metrics = warmedMetrics()
+    let now = epoch.addingTimeInterval(3)
+    let newest = location(speed: 20, timestamp: now,
+                          coordinate: CLLocationCoordinate2D(latitude: 25.05, longitude: 45))
+    let snapshot = metrics.update(location: location(speed: 10, timestamp: epoch.addingTimeInterval(1)),
+                                   lastKnownLocation: newest, directDestination: destination,
+                                   routeDistance: nil, routeDuration: nil, now: now)
+    let expected = newest.distance(from: CLLocation(latitude: destination.latitude, longitude: destination.longitude))
+    XCTAssertEqual(try XCTUnwrap(snapshot.distanceMeters), expected, accuracy: 0.001)
+    XCTAssertNil(snapshot.speedMetersPerSecond)
+    XCTAssertNil(snapshot.remainingTime)
+    XCTAssertNil(snapshot.arrivalDate)
   }
 
   func testUnreasonablyLongDirectETAIsUnavailable() {

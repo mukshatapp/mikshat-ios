@@ -53,6 +53,7 @@ struct CarPlayTripMetrics {
   }
 
   mutating func update(location: CLLocation?,
+                       lastKnownLocation: CLLocation? = nil,
                        directDestination: CLLocationCoordinate2D?,
                        routeDistance: Double?,
                        routeDuration: TimeInterval?,
@@ -65,25 +66,46 @@ struct CarPlayTripMetrics {
       isDirect = newIsDirect
     }
 
-    guard let location, Self.isUsable(location, now: now) else {
+    let distanceLocation: CLLocation?
+    if newIsDirect {
+      distanceLocation = [location, lastKnownLocation].compactMap { $0 }
+        .filter { Self.isUsableForDistance($0, now: now) }
+        .max { $0.timestamp < $1.timestamp }
+    } else {
+      distanceLocation = nil
+    }
+    var freshLocation = location.flatMap { Self.isUsable($0, now: now) ? $0 : nil }
+    if let candidate = freshLocation, let lastLocationTimestamp, candidate.timestamp < lastLocationTimestamp {
+      if newIsDirect, distanceLocation.map({ $0.timestamp >= lastLocationTimestamp }) != true {
+        return .empty
+      }
+      freshLocation = nil
+      speedSamples.removeAll(keepingCapacity: true)
+    } else if let freshLocation {
+      lastLocationTimestamp = freshLocation.timestamp
+    } else {
       speedSamples.removeAll(keepingCapacity: true)
       lastLocationTimestamp = nil
-      return .empty
     }
-    if let lastLocationTimestamp, location.timestamp < lastLocationTimestamp {
-      return .empty
-    }
-    lastLocationTimestamp = location.timestamp
-    let speed = Self.nonnegativeFinite(location.speed)
+    let speed = freshLocation.flatMap { Self.nonnegativeFinite($0.speed) }
 
     let distance: Double?
     let duration: TimeInterval?
     if let directDestination {
-      distance = CLLocationCoordinate2DIsValid(directDestination)
-        ? Self.nonnegativeFinite(location.distance(from: CLLocation(latitude: directDestination.latitude,
-                                                                    longitude: directDestination.longitude)))
-        : nil
-      let averageSpeed = movingAverage(speed: speed, timestamp: location.timestamp, now: now)
+      // A stationary device may not deliver a new fix. Its last valid position
+      // can still establish distance, independently of fresh speed and ETA.
+      if CLLocationCoordinate2DIsValid(directDestination), let distanceLocation {
+        distance = Self.nonnegativeFinite(distanceLocation.distance(from: CLLocation(latitude: directDestination.latitude,
+                                                                                    longitude: directDestination.longitude)))
+      } else {
+        distance = nil
+      }
+      let averageSpeed: Double?
+      if let freshLocation {
+        averageSpeed = movingAverage(speed: speed, timestamp: freshLocation.timestamp, now: now)
+      } else {
+        averageSpeed = nil
+      }
       if let distance, let averageSpeed {
         let estimate = distance / averageSpeed
         duration = estimate.isFinite && estimate <= Constants.maximumDirectETA ? estimate : nil
@@ -91,6 +113,7 @@ struct CarPlayTripMetrics {
         duration = nil
       }
     } else {
+      // Road estimates come from the active routing engine, not GPS speed.
       distance = Self.nonnegativeFinite(routeDistance)
       if let distance, let routeDuration = Self.nonnegativeFinite(routeDuration), routeDuration > 0 || distance == 0 {
         duration = routeDuration
@@ -127,8 +150,12 @@ struct CarPlayTripMetrics {
   }
 
   private static func isUsable(_ location: CLLocation, now: Date) -> Bool {
+    isUsableForDistance(location, now: now) && now.timeIntervalSince(location.timestamp) <= Constants.maximumLocationAge
+  }
+
+  private static func isUsableForDistance(_ location: CLLocation, now: Date) -> Bool {
     let age = now.timeIntervalSince(location.timestamp)
-    return age.isFinite && age >= -Constants.maximumFutureLocationOffset && age <= Constants.maximumLocationAge &&
+    return age.isFinite && age >= -Constants.maximumFutureLocationOffset &&
       location.horizontalAccuracy.isFinite && location.horizontalAccuracy >= 0 &&
       location.horizontalAccuracy <= Constants.maximumHorizontalAccuracy && CLLocationCoordinate2DIsValid(location.coordinate)
   }

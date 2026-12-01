@@ -116,6 +116,7 @@ final class MapTemplateBuilder {
   }
 
   class func configurePanUI(_ mapTemplate: CPMapTemplate) {
+    setPanning(true, on: mapTemplate)
     mapTemplate.hidesButtonsWithNavigationBar = false
     mapTemplate.mapButtons = buildPersistentMapButtons(on: mapTemplate, positionMode: CarPlayService.shared.mapPositionMode)
 
@@ -140,9 +141,20 @@ final class MapTemplateBuilder {
 
   // MARK: - Conditional navigation buttons
 
+  /// Follow native panning callbacks without a synchronous query to the car's UI process.
+  class func isPanning(_ mapTemplate: CPMapTemplate) -> Bool {
+    (mapTemplate.userInfo as? MapInfo)?.isPanning ?? false
+  }
+
+  class func setPanning(_ isVisible: Bool, on mapTemplate: CPMapTemplate) {
+    var info = mapTemplate.userInfo as? MapInfo ?? MapInfo(type: CPConstants.TemplateType.main)
+    info.isPanning = isVisible
+    mapTemplate.userInfo = info
+  }
+
   class func setupMapButtons(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode? = nil) {
     mapTemplate.hidesButtonsWithNavigationBar = false
-    guard !mapTemplate.isPanningInterfaceVisible else { return }
+    guard !isPanning(mapTemplate) else { return }
     mapTemplate.mapButtons = buildPersistentMapButtons(on: mapTemplate,
                                                       positionMode: positionMode ?? CarPlayService.shared.mapPositionMode)
   }
@@ -174,7 +186,7 @@ final class MapTemplateBuilder {
   }
 
   class func setupLeadingNavigationBarButtons(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode, isOnRoute: Bool) {
-    guard !mapTemplate.isPanningInterfaceVisible else { return }
+    guard !isPanning(mapTemplate) else { return }
     guard isOnRoute else {
       let buttons = CarPlayActionTemplates.browseButtons(
         isRecording: CarPlayService.shared.isTrackRecording,
@@ -205,7 +217,7 @@ final class MapTemplateBuilder {
   /// A recorder callback must not overwrite panning or an active trip's stop control.
   class func updateTrackRecordingButton(on mapTemplate: CPMapTemplate, isRecording: Bool) {
     guard (mapTemplate.userInfo as? MapInfo)?.type == CPConstants.TemplateType.main,
-          !mapTemplate.isPanningInterfaceVisible else { return }
+          !isPanning(mapTemplate) else { return }
     let save = guardedMapAction(from: mapTemplate) { CarPlayService.shared.saveCurrentLocation() }
     let saveButton = buildBarButton(type: .saveLocation) { _ in save() }
     let toggleRecording = guardedMapAction(from: mapTemplate) {

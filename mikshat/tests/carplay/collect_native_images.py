@@ -21,6 +21,9 @@ EXPECTED_SIZES = {
     **{f"direct-trip-{size}-{style}-{value}.png": dimensions
        for size, dimensions in (("main", (528, 112)), ("compact", (464, 112)))
        for style in ("light", "dark") for value in ("moving", "waiting")},
+    **{f"bottom-layout-{size}-{style}-information.png": dimensions
+       for size, dimensions in (("main", (1600, 960)), ("compact", (720, 432)))
+       for style in ("light", "dark")},
 }
 EXPECTED_IMAGES = frozenset(EXPECTED_SIZES)
 SCOPE = "Actual production UIKit component renders; not a connected CarPlay display or native template assertion"
@@ -181,7 +184,7 @@ def collect(udid, output):
     (target / "manifest.json").write_text(json.dumps(report, indent=2) + "\n")
     print(MANIFEST_PREFIX + json.dumps(report))
     if not report["passed"]:
-        raise ValueError("Expected exactly 20 valid, nonblank, named CarPlay UIKit component PNGs")
+        raise ValueError(f"Expected exactly {len(EXPECTED_IMAGES)} valid, nonblank, named CarPlay UIKit component PNGs")
     emit_previews(target)
     return report
 
@@ -190,7 +193,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("simulator_udid")
     parser.add_argument("output_directory", type=Path,
-                        help="Dedicated directory for the 20 component PNGs and their manifest")
+                        help="Dedicated directory for the required component PNGs and their manifest")
     options = parser.parse_args()
     try:
         collect(options.simulator_udid, options.output_directory)

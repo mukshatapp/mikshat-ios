@@ -2,37 +2,43 @@ import UIKit
 
 final class CarPlayMapViewController: MWMViewController {
   private(set) var mapView: EAGLView?
-  private var speedInfoTrailingConstraint: NSLayoutConstraint?
   @IBOutlet private var speedInfoView: CarPlaySpeedInfoView!
   private let tripInfoView = CarPlayTripInfoView()
   private var viewPortState: CPViewPortState = .default
+  private var previousWidgetLayoutMargins: UIEdgeInsets?
 
   var mapWidgetLayoutMargins: UIEdgeInsets {
     var margins = view.layoutMargins
-    if !tripInfoView.isHidden {
-      margins.bottom = max(margins.bottom, view.bounds.maxY - tripInfoView.frame.minY + 8)
+    if let top = bottomInformationTop {
+      margins.bottom = max(margins.bottom, view.bounds.maxY - top + 8)
     }
     return margins
   }
 
   override func viewDidLoad() {
     super.viewDidLoad()
+    // Replace the storyboard's former top/right placement using physical left/right anchors.
+    NSLayoutConstraint.deactivate(view.constraints.filter {
+      ($0.firstItem as? UIView) === speedInfoView || ($0.secondItem as? UIView) === speedInfoView
+    })
     tripInfoView.isHidden = true
     tripInfoView.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(tripInfoView)
     NSLayoutConstraint.activate([
-      tripInfoView.leftAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leftAnchor, constant: 14),
-      tripInfoView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -14),
+      speedInfoView.leftAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leftAnchor, constant: 14),
+      speedInfoView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -14),
+      speedInfoView.rightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.rightAnchor, constant: -14),
+      tripInfoView.leftAnchor.constraint(equalTo: speedInfoView.rightAnchor, constant: 12),
+      tripInfoView.bottomAnchor.constraint(equalTo: speedInfoView.bottomAnchor),
       tripInfoView.rightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.rightAnchor, constant: -14),
     ])
-    restoreSpeedInfoTrailingConstraint()
   }
 
   override func viewWillLayoutSubviews() {
     super.viewWillLayoutSubviews()
     let size = view.bounds.inset(by: view.safeAreaInsets).size
     speedInfoView.updateAvailableSize(size)
-    tripInfoView.updateAvailableSize(size)
+    tripInfoView.updateAvailableSize(size, maximumWidth: size.width - speedInfoView.intrinsicContentSize.width - 40)
   }
 
   override func viewDidLayoutSubviews() {
@@ -41,6 +47,11 @@ final class CarPlayMapViewController: MWMViewController {
       mapView?.createDrapeEngine()
     }
     updateVisibleViewPortState(viewPortState)
+    let margins = mapWidgetLayoutMargins
+    if previousWidgetLayoutMargins != margins {
+      previousWidgetLayoutMargins = margins
+      MWMMapWidgetsHelper.updateLayoutForAvailableArea()
+    }
   }
 
   func addMapView(_ mapView: EAGLView, mapButtonSafeAreaLayoutGuide: UILayoutGuide) {
@@ -56,40 +67,29 @@ final class CarPlayMapViewController: MWMViewController {
       mapView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       mapView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
     ])
-    speedInfoTrailingConstraint?.isActive = false
-    speedInfoTrailingConstraint = speedInfoView.trailingAnchor.constraint(equalTo: mapButtonSafeAreaLayoutGuide.trailingAnchor)
-    speedInfoTrailingConstraint?.isActive = true
   }
 
   func removeMapView() {
-    speedInfoTrailingConstraint?.isActive = false
-    speedInfoTrailingConstraint = nil
     hideTripInformation()
     if let mapView = mapView {
       mapView.removeFromSuperview()
       self.mapView = nil
     }
-    if isViewLoaded {
-      restoreSpeedInfoTrailingConstraint()
-    }
-  }
-
-  private func restoreSpeedInfoTrailingConstraint() {
-    speedInfoTrailingConstraint?.isActive = false
-    speedInfoTrailingConstraint = speedInfoView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor,
-                                                                         constant: -14)
-    speedInfoTrailingConstraint?.isActive = true
   }
 
   func hideSpeedControl() {
     if !speedInfoView.isHidden {
       speedInfoView.isHidden = true
+      view.setNeedsLayout()
+      view.layoutIfNeeded()
     }
   }
 
   func showSpeedControl() {
     if speedInfoView.isHidden {
       speedInfoView.isHidden = false
+      view.setNeedsLayout()
+      view.layoutIfNeeded()
     }
   }
 
@@ -134,14 +134,22 @@ final class CarPlayMapViewController: MWMViewController {
   private func updateVisibleViewPort(frame: CGRect) {
     guard CarPlayService.shared.isCarplayActivated, let mapView else { return }
     let visibleFrame: CGRect
-    if !tripInfoView.isHidden {
+    if let top = bottomInformationTop {
       visibleFrame = frame.intersection(CGRect(x: view.bounds.minX, y: view.bounds.minY,
-                                               width: view.bounds.width, height: max(0, tripInfoView.frame.minY - 8)))
+                                               width: view.bounds.width, height: max(0, top - 8)))
     } else {
       visibleFrame = frame
     }
     guard !visibleFrame.isNull, !visibleFrame.isEmpty else { return }
     FrameworkHelper.setVisibleViewport(visibleFrame, scaleFactor: mapView.contentScaleFactor)
+  }
+
+  private var bottomInformationTop: CGFloat? {
+    let overlays: [UIView?] = [speedInfoView, tripInfoView]
+    return overlays.compactMap { item -> CGFloat? in
+      guard let item, !item.isHidden else { return nil }
+      return item.frame.minY
+    }.min()
   }
 
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -167,9 +175,10 @@ final class CarPlayTripInfoView: UIView {
   private let distanceTitleLabel = UILabel()
   private let distanceValueLabel = UILabel()
   private var isCompact = false
+  private var availableWidth: CGFloat?
 
   override var intrinsicContentSize: CGSize {
-    CGSize(width: isCompact ? 232 : 264, height: 56)
+    CGSize(width: min(isCompact ? 232 : 264, availableWidth ?? .greatestFiniteMagnitude), height: 56)
   }
 
   override init(frame: CGRect) {
@@ -189,10 +198,15 @@ final class CarPlayTripInfoView: UIView {
     }
   }
 
-  func updateAvailableSize(_ size: CGSize) {
+  func updateAvailableSize(_ size: CGSize, maximumWidth: CGFloat? = nil) {
     let compact = size.width < 480 || size.height < 320
-    guard compact != isCompact else { return }
+    let width = maximumWidth.map { max(0, $0) }
+    guard compact != isCompact || width != availableWidth else { return }
     isCompact = compact
+    availableWidth = width
+    let valueFont = UIFont.monospacedDigitSystemFont(ofSize: (width ?? 264) < 180 ? 16 : 18, weight: .semibold)
+    arrivalValueLabel.font = valueFont
+    distanceValueLabel.font = valueFont
     invalidateIntrinsicContentSize()
   }
 
