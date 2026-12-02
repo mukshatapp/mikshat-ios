@@ -17,7 +17,10 @@ class VehicleRoutingRunnerTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.output = Path(temporary.name) / "verification"
+        root = Path(temporary.name)
+        linked_parent = root / "linked-parent"
+        linked_parent.symlink_to(root, target_is_directory=True)
+        self.output = linked_parent / "verification"
         self.sim_calls = []
 
     def simctl(self, *arguments, **kwargs):
@@ -72,7 +75,7 @@ class VehicleRoutingRunnerTests(unittest.TestCase):
         self.assertEqual(verified.call_count, 1)
         self.assertEqual(verified.call_args.args[0].test_outcome, "success")
         self.assertEqual(self.boot.call_count, 1)
-        self.assertEqual(self.boot.call_args.args[-1], self.output / "simulator-boot")
+        self.assertEqual(self.boot.call_args.args[-1], self.output.resolve() / "simulator-boot")
         arguments, options = calls[0]
         required = {f"-only-testing:OMapsTests/{name}/{method}"
                     for name, methods in vehicle_routing.renderer.CASES.items() for method in methods}
