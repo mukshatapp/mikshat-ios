@@ -307,6 +307,24 @@ final class PlacePagePreviewViewController: UIViewController {
   }
 
   @IBAction func onDirectionPressed(_: Any) {
+    if let coordinate = mikshatCoordinate {
+      guard CLLocationCoordinate2DIsValid(coordinate), let data = placePagePreviewData,
+            viewIfLoaded?.window != nil else { return }
+      var ancestor: UIViewController? = self
+      while let controller = ancestor {
+        guard controller.presentedViewController == nil,
+              !controller.isBeingDismissed, !controller.isMovingFromParent else { return }
+        ancestor = controller.parent
+      }
+      let compass = MikshatCompassViewController(target: coordinate,
+                                               name: data.title ?? L("core_placepage_unknown_place"),
+                                               previewOnly: true)
+      compass.modalPresentationStyle = .overFullScreen
+      present(compass, animated: true)
+      return
+    }
+
+    // Track previews do not supply a selected map coordinate.
     guard let heading = heading else {
       return
     }

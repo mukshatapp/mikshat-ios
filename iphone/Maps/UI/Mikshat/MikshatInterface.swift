@@ -446,6 +446,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
   private let target: CLLocationCoordinate2D?
   private let destinationName: String
   private let general: Bool
+  private let previewOnly: Bool
   private let onClose: (() -> Void)?
   private var isQibla: Bool { target == nil && !general }
   private let coordinates = MikshatStyle.label("—", size: 24, color: MikshatStyle.green)
@@ -483,8 +484,10 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
   private var renderedLocation: CLLocation?
   private var preferredCoordinateFont = UIFont.systemFont(ofSize: 20)
 
-  init(target: CLLocationCoordinate2D?, name: String, general: Bool = false, onClose: (() -> Void)? = nil) {
+  init(target: CLLocationCoordinate2D?, name: String, general: Bool = false, previewOnly: Bool = false,
+       onClose: (() -> Void)? = nil) {
     self.general = general
+    self.previewOnly = previewOnly
     self.target = target
     self.onClose = onClose
     destinationName = name
@@ -820,6 +823,10 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
   }
 
   private func closeCompass() {
+    if previewOnly {
+      dismiss(animated: true)
+      return
+    }
     let destination = target
     let title = destinationName
     let completion = onClose
@@ -871,9 +878,14 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     let now = ProcessInfo.processInfo.systemUptime
     guard now - lastCompassRefresh >= 0.1 else { return }
     lastCompassRefresh = now
-    let fallback = general ? MikshatHeading.knownLocation ?? MikshatHeading.navigationLocation : MikshatHeading.navigationLocation
-    updateReadings(position: MikshatHeading.currentLocation ?? fallback,
-                   reading: MikshatHeading.reading(forceSensor: isQibla))
+    if previewOnly {
+      updateReadings(position: MikshatHeading.locationForSaving,
+                     reading: MikshatHeading.reading(forceSensor: true))
+    } else {
+      let fallback = general ? MikshatHeading.knownLocation ?? MikshatHeading.navigationLocation : MikshatHeading.navigationLocation
+      updateReadings(position: MikshatHeading.currentLocation ?? fallback,
+                     reading: MikshatHeading.reading(forceSensor: isQibla))
+    }
   }
 
   private var positionForActions: CLLocation? {

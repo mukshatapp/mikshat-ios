@@ -198,6 +198,158 @@ final class MikshatResponsiveCompassTests: XCTestCase {
     XCTAssertNil(MikshatHeading.latestValidLocationForSaving(
       current: invalidCoordinate, lastKnown: invalidMetadata, locationProhibited: false))
   }
+
+  @MainActor
+  func testPlaceDirectionArrowOpensTheSelectedCompassWithoutHeadingAndUsesTheNextSelection() async throws {
+    let data = ResponsivePlacePreviewData()
+    let preview = UIStoryboard.instance(.placePage).instantiateViewController(ofType: PlacePagePreviewViewController.self)
+    preview.placePagePreviewData = data
+    preview.mikshatCoordinate = responsiveSelectedPoint
+    let host = ResponsiveUIKitHost(preview, size: CGSize(width: 390, height: 844), fitContentHeight: true)
+    defer { host.window.rootViewController?.dismiss(animated: false); host.close() }
+    preview.clearHeading()
+
+    for (coordinate, title) in [(responsiveSelectedPoint, "النقطة الأولى"), (responsiveDestination, "Second selected place")] {
+      preview.mikshatCoordinate = coordinate
+      data.selectedTitle = title
+      preview.placePagePreviewData = data
+      let compass = try await openDirectionCompass(from: preview, in: host)
+      XCTAssertEqual(compass.modalPresentationStyle, .overFullScreen)
+      XCTAssertEqual(try responsiveElement("mikshat.compass.title", in: compass.view, as: UILabel.self).text, title)
+      let expectedCoordinate = String(format: "%.6f, %.6f", locale: Locale(identifier: "en_US_POSIX"), coordinate.latitude, coordinate.longitude)
+      XCTAssertTrue(responsiveDescendants(compass.view).contains { ($0 as? UILabel)?.text == expectedCoordinate })
+      compass.updateReadings(position: responsiveLocation(), reading: (degrees: 72, gps: false))
+      let expectedDistance = responsiveLocation().distance(from: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude))
+      XCTAssertEqual(try responsiveElement("mikshat.compass.distance", in: compass.view, as: UILabel.self).text,
+                     DistanceFormatter.distanceString(fromMeters: expectedDistance))
+      try await closeDirectionCompass(compass, in: host)
+      XCTAssertTrue(preview.parent === host.container)
+      XCTAssertTrue(preview.view.window === host.window, "Closing the preview must reveal the same place card")
+    }
+  }
+
+  @MainActor
+  func testPlaceDirectionPreviewPreservesVehiclePointsAndActiveDirectGuidance() async throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    let previousType = MWMRouter.type()
+    let previousPoints = MWMRouter.points()
+    MWMRouter.stopRouting()
+    MWMRouter.enableAutoAddLastLocation(false)
+    defer {
+      MWMRouter.endMikshatDirect()
+      MWMRouter.stopRouting()
+      MWMRouter.setType(previousType)
+      previousPoints.forEach { MWMRouter.addPoint($0) }
+      MWMRouter.enableAutoAddLastLocation(true)
+    }
+    for direct in [false, true] {
+      MWMRouter.stopRouting()
+      MWMRouter.setType(direct ? .ruler : .vehicle)
+      MWMRouter.addPoint(MWMRoutePoint(cgPoint: CGPoint(x: 10, y: 10), title: "Existing origin", subtitle: nil, type: .start, intermediateIndex: 0))
+      MWMRouter.addPoint(MWMRoutePoint(cgPoint: CGPoint(x: 13, y: 13), title: "Existing destination", subtitle: nil, type: .finish, intermediateIndex: 0))
+      let finish = try XCTUnwrap(MWMRouter.finishPoint())
+      if direct {
+        let start = try XCTUnwrap(MWMRouter.startPoint())
+        MWMRouter.beginMikshatDirect(from: CLLocationCoordinate2D(latitude: start.latitude, longitude: start.longitude),
+                                    to: CLLocationCoordinate2D(latitude: finish.latitude, longitude: finish.longitude))
+        XCTAssertTrue(MWMRouter.isMikshatDirectActive())
+      }
+      let originalPoints = MWMRouter.points().map(\.title)
+      let originalActive = MWMRouter.isRoutingActive()
+      let preview = UIStoryboard.instance(.placePage).instantiateViewController(ofType: PlacePagePreviewViewController.self)
+      preview.placePagePreviewData = ResponsivePlacePreviewData()
+      preview.mikshatCoordinate = responsiveSelectedPoint
+      let host = ResponsiveUIKitHost(preview, size: CGSize(width: 390, height: 844), fitContentHeight: true)
+      defer { host.window.rootViewController?.dismiss(animated: false); host.close() }
+      let compass = try await openDirectionCompass(from: preview, in: host)
+      for closing in [false, true] {
+        if closing { try await closeDirectionCompass(compass, in: host) }
+        XCTAssertEqual(MWMRouter.type(), direct ? .ruler : .vehicle)
+        XCTAssertEqual(MWMRouter.points().map(\.title), originalPoints)
+        XCTAssertEqual(MWMRouter.finishPoint()?.latitude, finish.latitude)
+        XCTAssertEqual(MWMRouter.finishPoint()?.longitude, finish.longitude)
+        XCTAssertEqual(MWMRouter.isRoutingActive(), originalActive)
+        XCTAssertEqual(MWMRouter.isMikshatDirectActive(), direct)
+      }
+      MWMRouter.endMikshatDirect()
+    }
+  }
+
+  @MainActor
+  func testPlaceDirectionCompassShowsCachedDistanceAtRestWithoutInventingSpeedOrArrival() async throws {
+    let preview = UIStoryboard.instance(.placePage).instantiateViewController(ofType: PlacePagePreviewViewController.self)
+    preview.placePagePreviewData = ResponsivePlacePreviewData()
+    preview.mikshatCoordinate = responsiveDestination
+    let host = ResponsiveUIKitHost(preview, size: CGSize(width: 390, height: 844), fitContentHeight: true)
+    defer { host.window.rootViewController?.dismiss(animated: false); host.close() }
+    let compass = try await openDirectionCompass(from: preview, in: host)
+    let cached = CLLocation(coordinate: responsiveSelectedPoint, altitude: 80, horizontalAccuracy: 5, verticalAccuracy: 5,
+                            course: -1, speed: 10, timestamp: Date(timeIntervalSinceNow: -1_800))
+    let expectedDistance = DistanceFormatter.distanceString(fromMeters: cached.distance(from: CLLocation(latitude: responsiveDestination.latitude, longitude: responsiveDestination.longitude)))
+    let dial = try responsiveElement("mikshat.compass.dial", in: compass.view, as: MikshatCompassDial.self)
+    for heading in [72.0, 150.0] {
+      compass.updateReadings(position: cached, reading: (degrees: heading, gps: false))
+      XCTAssertEqual(try responsiveElement("mikshat.compass.distance", in: compass.view, as: UILabel.self).text, expectedDistance)
+      XCTAssertEqual(try responsiveElement("mikshat.compass.speed", in: compass.view, as: UILabel.self).text, "—")
+      XCTAssertEqual(try responsiveElement("mikshat.compass.duration", in: compass.view, as: UILabel.self).text, L("mikshat_waiting"))
+      XCTAssertEqual(try responsiveElement("mikshat.compass.arrival", in: compass.view, as: UILabel.self).text, "—")
+      XCTAssertTrue((try responsiveElement("mikshat.compass.status", in: compass.view, as: UILabel.self).text ?? "").contains(L("mikshat_cached_location")))
+      XCTAssertEqual(dial.heading, heading)
+      XCTAssertNotNil(dial.bearing)
+      XCTAssertEqual(dial.alpha, 1)
+    }
+    let stationary = CLLocation(coordinate: responsiveSelectedPoint, altitude: 80, horizontalAccuracy: 5, verticalAccuracy: 5,
+                                course: -1, speed: 0, timestamp: Date())
+    compass.updateReadings(position: stationary, reading: (degrees: 150, gps: false))
+    XCTAssertEqual(try responsiveElement("mikshat.compass.distance", in: compass.view, as: UILabel.self).text, expectedDistance)
+    XCTAssertEqual(try responsiveElement("mikshat.compass.speed", in: compass.view, as: UILabel.self).text, "0 " + L("mikshat_kmh"))
+    XCTAssertEqual(try responsiveElement("mikshat.compass.duration", in: compass.view, as: UILabel.self).text, L("mikshat_waiting"))
+    XCTAssertEqual(try responsiveElement("mikshat.compass.arrival", in: compass.view, as: UILabel.self).text, "—")
+    compass.updateReadings(position: nil, reading: (degrees: 150, gps: false))
+    XCTAssertEqual(try responsiveElement("mikshat.compass.distance", in: compass.view, as: UILabel.self).text, "—")
+    XCTAssertNil(dial.bearing)
+    try await closeDirectionCompass(compass, in: host)
+  }
+
+  @MainActor
+  func testPlaceDirectionArrowRejectsAnInvalidSelectedCoordinate() {
+    let preview = UIStoryboard.instance(.placePage).instantiateViewController(ofType: PlacePagePreviewViewController.self)
+    preview.placePagePreviewData = ResponsivePlacePreviewData()
+    preview.mikshatCoordinate = CLLocationCoordinate2D(latitude: 91, longitude: 47)
+    let host = ResponsiveUIKitHost(preview, size: CGSize(width: 390, height: 844), fitContentHeight: true)
+    defer { host.close() }
+    preview.onDirectionPressed(preview)
+    XCTAssertNil(presentedDirectionCompass(in: host))
+  }
+
+  @MainActor
+  private func presentedDirectionCompass(in host: ResponsiveUIKitHost) -> MikshatCompassViewController? {
+    [host.controller, host.container, host.window.rootViewController].compactMap { $0?.presentedViewController as? MikshatCompassViewController }.first
+  }
+
+  @MainActor
+  private func openDirectionCompass(from preview: PlacePagePreviewViewController,
+                                    in host: ResponsiveUIKitHost) async throws -> MikshatCompassViewController {
+    preview.onDirectionPressed(preview)
+    let opened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      guard let compass = self.presentedDirectionCompass(in: host) else { return false }
+      return !compass.isBeingPresented && compass.viewIfLoaded?.window != nil
+    }, object: nil)
+    await fulfillment(of: [opened], timeout: 5)
+    return try XCTUnwrap(presentedDirectionCompass(in: host))
+  }
+
+  @MainActor
+  private func closeDirectionCompass(_ compass: MikshatCompassViewController,
+                                     in host: ResponsiveUIKitHost) async throws {
+    try responsiveElement("mikshat.compass.close", in: compass.view, as: UIButton.self).sendActions(for: .touchUpInside)
+    let closed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      compass.presentingViewController == nil && self.presentedDirectionCompass(in: host) == nil
+    }, object: nil)
+    await fulfillment(of: [closed], timeout: 5)
+    XCTAssertNil(presentedDirectionCompass(in: host))
+  }
 }
 
 final class MikshatResponsivePlaceCoordinatesTests: XCTestCase {
@@ -905,7 +1057,8 @@ private final class ResponsivePlaceInfoData: PlacePageInfoData {
 }
 
 private final class ResponsivePlacePreviewData: PlacePagePreviewData {
-  override var title: String? { "النقطة المحددة" }
+  var selectedTitle = "النقطة المحددة"
+  override var title: String? { selectedTitle }
   override var subtitle: String? { nil }
   override var secondarySubtitle: String? { nil }
   override var coordinates: String? { "old coordinates must not duplicate the compact selected point" }
