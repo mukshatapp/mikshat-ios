@@ -10,7 +10,9 @@ or claims physical-device proof; unavailable infrastructure remains a failure.
 
 import argparse
 import codecs
+from contextlib import contextmanager
 from copy import deepcopy
+import hashlib
 import importlib.util
 from itertools import islice
 import json
@@ -22,7 +24,9 @@ import signal
 import subprocess
 import tempfile
 import time
+import uuid
 import zipfile
+from xml.parsers.expat import ExpatError
 
 from hang_sampler import BUNDLE, PhaseSampler, captured_text, stack_has_frames
 
@@ -458,107 +462,319 @@ def collect_diagnostics(result_bundle, directory, started):
     return report
 
 
+SOURCE_ROOTS = ("iphone", "libs", "xcode", "data", "3party", "private", "mikshat", "cmake")
+GENERATED_PLAN_PREFIXES = ("MikshatTitleInsets-", "MikshatRenderer", "MikshatCarPlay-")
+
+
+def file_digest(path):
+    result = hashlib.sha256()
+    if path.is_symlink():
+        result.update(os.readlink(path).encode())
+    else:
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                result.update(block)
+    return result.hexdigest()
+
+
+def input_files(root):
+    """Include generated and private build inputs, not only Git-tracked files."""
+    for name in SOURCE_ROOTS:
+        source = root / name
+        if not source.is_dir():
+            continue
+        for directory, children, files in os.walk(source):
+            children[:] = sorted(name for name in children if name not in {".git", "__pycache__", "node_modules"})
+            for name in children:
+                if (Path(directory) / name).is_symlink():
+                    yield Path(directory) / name
+            for name in sorted(files):
+                if name != ".git":
+                    yield Path(directory) / name
+    for path in sorted(root.glob("CMake*")):
+        if path.is_file():
+            yield path
+
+
+def source_fingerprint(root=ROOT):
+    digest = hashlib.sha256()
+    for path in input_files(root):
+        digest.update(str(path.relative_to(root)).encode() + b"\0")
+        digest.update(file_digest(path).encode() + b"\0")
+    return digest.hexdigest()
+
+
+def build_identity(toolchain, production):
+    return {"head": output(["git", "-C", str(ROOT), "rev-parse", "HEAD"]),
+            "toolchain": toolchain, "architecture": os.uname().machine,
+            "workspace": os.environ.get("XCODE_WORKSPACE", "xcode/omim.xcworkspace"),
+            "scheme": os.environ.get("XCODE_SCHEME", "OMaps"),
+            "production": production, "sourceFingerprint": source_fingerprint()}
+
+
+def compiled_outputs(derived, production):
+    products = derived / "Build/Products"
+    plans = []
+    for path in products.glob("*.xctestrun"):
+        if path.name.startswith(GENERATED_PLAN_PREFIXES):
+            continue
+        try:
+            original = plistlib.loads(path.read_bytes())
+            patch_plan(original, "automatic", production)
+            plans.append((path, original))
+        except (ValueError, ExpatError):
+            continue
+    if len(plans) != 1:
+        raise RuntimeError("Expected exactly one compiled native OMapsTests plan")
+    apps = []
+    for path in (products / "Debug-iphonesimulator").glob("*.app"):
+        info = plistlib.loads((path / "Info.plist").read_bytes())
+        if info.get("CFBundleIdentifier") == BUNDLE:
+            executable = path / info["CFBundleExecutable"]
+            if not executable.is_file():
+                raise RuntimeError("Compiled Debug app executable is missing")
+            apps.append(path)
+    if len(apps) != 1:
+        raise RuntimeError("Expected exactly one compiled Debug app host")
+    return plans[0][0], plans[0][1], apps[0]
+
+
+def product_manifest(derived, plan_path, app):
+    # Include resources, embedded frameworks and app-hosted/sibling test bundles.
+    # An executable-only check could accept a stale or replaced XCTest bundle.
+    files = {plan_path, *[path for path in app.rglob("*") if path.is_file()]}
+    for bundle in (derived / "Build/Products").rglob("*.xctest"):
+        files.update(path for path in bundle.rglob("*") if path.is_file())
+    return {str(path.relative_to(derived)): file_digest(path) for path in sorted(files)}
+
+
+def write_build_receipt(destination, derived, toolchain, production):
+    plan_path, _, app = compiled_outputs(derived, production)
+    receipt = {"schemaVersion": 1, "buildId": str(uuid.uuid4()),
+               "identity": build_identity(toolchain, production), "derivedData": str(derived),
+               "plan": str(plan_path.relative_to(derived)), "app": str(app.relative_to(derived)),
+               "products": product_manifest(derived, plan_path, app)}
+    (destination / "build-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    return receipt
+
+
+def validate_build_receipt(destination, derived, toolchain, production):
+    path = destination / "build-receipt.json"
+    if not path.is_file():
+        raise RuntimeError("Build receipt is missing; run --phase build first")
+    receipt = json.loads(path.read_text())
+    if (receipt.get("schemaVersion") != 1 or not receipt.get("buildId")
+            or receipt.get("identity") != build_identity(toolchain, production)
+            or receipt.get("derivedData") != str(derived)):
+        raise RuntimeError("Build receipt does not match this commit, source inputs, toolchain or configuration")
+    plan_path, plan, app = compiled_outputs(derived, production)
+    if (receipt.get("plan") != str(plan_path.relative_to(derived))
+            or receipt.get("app") != str(app.relative_to(derived))
+            or receipt.get("products") != product_manifest(derived, plan_path, app)):
+        raise RuntimeError("Compiled products changed after the verified build")
+    return receipt, plan, app
+
+
+def evidence_manifest(directory):
+    return {str(path.relative_to(directory)): file_digest(path)
+            for path in sorted(directory.rglob("*")) if path.is_file()
+            and not any(part.endswith(".xcresult") for part in path.relative_to(directory).parts)
+            and path.name not in {"summary.json", "result.json"}}
+
+
+def save_profile_result(directory, receipt, result):
+    proof = {"schemaVersion": 1, "buildId": receipt["buildId"], "result": result,
+             "evidence": evidence_manifest(directory)}
+    (directory / "result.json").write_text(json.dumps(proof, indent=2) + "\n")
+
+
+def load_profile_results(destination, receipt):
+    results = []
+    for profile in PRODUCTION_PROFILES:
+        directory = destination / profile["id"]
+        proof = json.loads((directory / "result.json").read_text())
+        saved = proof.get("result", {})
+        if (proof.get("schemaVersion") != 1 or proof.get("buildId") != receipt["buildId"]
+                or proof.get("evidence") != evidence_manifest(directory)
+                or any(saved.get(key) != profile[key] for key in ("language", "family"))
+                or saved.get("profile") != profile["id"]
+                or type(saved.get("commandExitStatus")) is not int
+                or type(saved.get("timedOut")) is not bool):
+            raise RuntimeError("Profile evidence is stale or incomplete: " + profile["id"])
+        # Re-evaluate the actual XCTest log, exact case inventory and locale/phase
+        # markers instead of trusting a saved passed:true field.
+        result = evaluate_mode("automatic", directory, saved["commandExitStatus"], saved["timedOut"],
+                               True, language=profile["language"], profile=profile["id"], family=profile["family"])
+        if result != saved:
+            raise RuntimeError("Profile result no longer matches its native evidence: " + profile["id"])
+        results.append(result)
+    return results
+
+
+@contextmanager
+def timed_stage(timings, name):
+    started = time.monotonic()
+    row = {"stage": name, "status": "running"}
+    print("Starting verification stage: " + name, flush=True)
+    try:
+        yield row
+    except BaseException:
+        row["status"] = "failed"
+        raise
+    else:
+        if row["status"] == "running":
+            row["status"] = "passed"
+    finally:
+        row["durationSeconds"] = round(time.monotonic() - started, 3)
+        timings.append(row)
+        print("Verification stage timing: " + json.dumps(row), flush=True)
+
+
+def simulator_configuration(destination):
+    runtimes = json.loads(output(["xcrun", "simctl", "list", "--json", "runtimes"]))["runtimes"]
+    matching = [runtime for runtime in runtimes if runtime.get("isAvailable")
+                and runtime.get("version") == "27.0" and "iOS" in runtime.get("identifier", "")]
+    (destination / "runtimes.json").write_text(json.dumps(runtimes, indent=2) + "\n")
+    if len(matching) != 1:
+        raise RuntimeError("Exactly one installed, available iOS 27.0 runtime is required")
+    available = json.loads(output(["xcrun", "simctl", "list", "--json", "devicetypes"]))["devicetypes"]
+    return matching[0]["identifier"], available
+
+
+def create_simulator(run, runtime, available, simulators):
+    run["deviceType"] = device_type(run["family"], available)
+    udid = output(["xcrun", "simctl", "create", "Mikshat verification " + run["id"], run["deviceType"], runtime])
+    simulators.append(udid)
+    command(["xcrun", "simctl", "boot", udid])
+    command(["xcrun", "simctl", "bootstatus", udid, "-b"], timeout=180)
+    return udid
+
+
+def build_native(destination, derived, udid):
+    common = ["-workspace", os.environ.get("XCODE_WORKSPACE", "xcode/omim.xcworkspace"),
+              "-scheme", os.environ.get("XCODE_SCHEME", "OMaps"), "-configuration", "Debug",
+              "-sdk", "iphonesimulator", "-derivedDataPath", str(derived),
+              "-testLanguage", "ar", "-testRegion", "SA", "ARCHS=" + os.uname().machine,
+              "ONLY_ACTIVE_ARCH=YES", "CODE_SIGNING_REQUIRED=NO", "CODE_SIGNING_ALLOWED=NO"]
+    with (destination / "xcodebuild-build.log").open("w") as stream:
+        command(["xcodebuild", "build-for-testing", *common, "-destination", "id=" + udid],
+                stdout=stream, stderr=subprocess.STDOUT, timeout=5400)
+
+
+def run_profile(run, udid, destination, derived, plan, app, production, timings):
+    directory = destination / run["id"]
+    # Never mix a retry with an earlier profile's logs or phase journal.
+    directory.mkdir()
+    print("Running native verification profile " + run["id"], flush=True)
+    with timed_stage(timings, run["id"] + ":install"):
+        install_app(udid, app, directory)
+        command(["xcrun", "simctl", "privacy", udid, "grant", "location", BUNDLE])
+        command(["xcrun", "simctl", "location", udid, "set", "26.2317333333,44.9453"])
+    products = derived / "Build/Products"
+    plan_path = products / ("MikshatTitleInsets-" + run["id"] + ".xctestrun")
+    plan_path.write_bytes(plistlib.dumps(patch_plan(plan, run["mode"], production,
+                                                  language=run["language"], region=run["region"])))
+    sampler = PhaseSampler(udid, directory / "native-samples")
+    result_bundle = directory / "native-tests.xcresult"
+    test = ["xcodebuild", "test-without-building", "-xctestrun", str(plan_path),
+            "-destination", "id=" + udid, "-destination-timeout", "60",
+            "-resultBundlePath", str(result_bundle), "-collect-test-diagnostics", "never",
+            "-parallel-testing-enabled", "NO", "-test-timeouts-enabled", "YES",
+            "-testLanguage", run["language"], "-testRegion", run["region"],
+            "-default-test-execution-time-allowance", "60", "-maximum-test-execution-time-allowance", "60",
+            *testing_filters(production, run["family"]), "CODE_SIGNING_REQUIRED=NO", "CODE_SIGNING_ALLOWED=NO"]
+    with timed_stage(timings, run["id"] + ":native-tests") as stage:
+        status, timed_out = run_bounded(test, directory / "xcodebuild-test.log", sampler, 600 if production else 180)
+        result = evaluate_mode(run["mode"], directory, status, timed_out, production,
+                               language=run["language"], profile=run["id"] if production else None, family=run["family"])
+        stage["status"] = "passed" if result["passed"] else "failed"
+    if not result["passed"]:
+        with timed_stage(timings, run["id"] + ":failure-diagnostics"):
+            collect_diagnostics(result_bundle, directory, sampler.started)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--production", action="store_true", help="Verify production features and layout on Arabic/English phones/tablets without runtime probes")
+    parser.add_argument("--derived-data", type=Path, default=ROOT / "build/RotationDiagnosticDerivedData")
+    parser.add_argument("--phase", choices=("all", "build", "profile", "finalize"), default="all")
+    parser.add_argument("--profile", choices=[profile["id"] for profile in PRODUCTION_PROFILES])
     args = parser.parse_args()
-    destination = args.output.resolve()
+    if args.phase != "all" and not args.production:
+        parser.error("Phased verification requires --production")
+    if (args.phase == "profile") != (args.profile is not None):
+        parser.error("--profile must be supplied exactly when --phase profile is selected")
+    destination, derived = args.output.resolve(), args.derived_data.resolve()
     destination.mkdir(parents=True, exist_ok=True)
-    # Compiled objects and xcresult bundles stay outside the compact artifact.
-    derived = ROOT / "build/RotationDiagnosticDerivedData"
-    results = []
-    simulators = []
+    results, simulators, timings = [], [], []
     runs = [dict(profile, mode="automatic") for profile in PRODUCTION_PROFILES] if args.production else [
         dict(id=mode, mode=mode, family="phone", language="ar", region="SA") for mode in MODES]
-    summary = {"productionFixVerified": False, "passes": results,
+    summary = {"productionFixVerified": False, "passes": results, "phase": args.phase,
                "productionLayoutSimulatorVerified": False,
                "scope": "Arabic/English phone scene rotation, phone/tablet component resizing, history and bundled-map lifecycle; no tablet scene-rotation, physical-device or Metal assertion"
                         if args.production else "Three UIKit-only layout probes on isolated iPhone simulators; no upload"}
+    if args.production:
+        summary["requiredProfiles"] = [run["id"] for run in runs]
+        summary["requiredCasesPerProfile"] = {
+            run["id"]: sum(len(methods) for methods in selected_cases(True, run["family"]).values()) for run in runs}
+    phase_passed = False
+    build_simulator = None
     try:
         toolchain = output(["xcodebuild", "-version"])
         (destination / "toolchain.txt").write_text(toolchain + "\n")
         if "Xcode 27.0" not in toolchain:
             raise RuntimeError("This diagnostic requires the selected Xcode 27.0 host")
-        runtimes = json.loads(output(["xcrun", "simctl", "list", "--json", "runtimes"]))["runtimes"]
-        matching = [runtime for runtime in runtimes if runtime.get("isAvailable")
-                    and runtime.get("version") == "27.0" and "iOS" in runtime.get("identifier", "")]
-        (destination / "runtimes.json").write_text(json.dumps(runtimes, indent=2) + "\n")
-        if len(matching) != 1:
-            raise RuntimeError("Exactly one installed, available iOS 27.0 runtime is required")
-        runtime = matching[0]["identifier"]
-        device_types = json.loads(output(["xcrun", "simctl", "list", "--json", "devicetypes"]))["devicetypes"]
-        for run in runs:
-            run["deviceType"] = device_type(run["family"], device_types)
-            udid = output(["xcrun", "simctl", "create", "Mikshat verification " + run["id"],
-                           run["deviceType"], runtime])
-            simulators.append(udid)
-        (destination / "simulator-profiles.json").write_text(json.dumps([
-            dict(run, udid=udid, runtime=runtime) for run, udid in zip(runs, simulators)], indent=2) + "\n")
-        if args.production:
-            summary["requiredProfiles"] = [run["id"] for run in runs]
-            summary["requiredCasesPerProfile"] = {
-                run["id"]: sum(len(methods) for methods in selected_cases(True, run["family"]).values()) for run in runs}
-        command(["xcrun", "simctl", "boot", simulators[0]])
-        command(["xcrun", "simctl", "bootstatus", simulators[0], "-b"], timeout=180)
-        common = ["-workspace", os.environ.get("XCODE_WORKSPACE", "xcode/omim.xcworkspace"),
-                  "-scheme", os.environ.get("XCODE_SCHEME", "OMaps"), "-configuration", "Debug",
-                  "-sdk", "iphonesimulator", "-derivedDataPath", str(derived),
-                  "-testLanguage", "ar", "-testRegion", "SA", "ARCHS=" + os.uname().machine,
-                  "ONLY_ACTIVE_ARCH=YES", "CODE_SIGNING_REQUIRED=NO", "CODE_SIGNING_ALLOWED=NO"]
-        with (destination / "xcodebuild-build.log").open("w") as stream:
-            command(["xcodebuild", "build-for-testing", *common, "-destination", "id=" + simulators[0]],
-                    stdout=stream, stderr=subprocess.STDOUT, timeout=5400)
-        products = derived / "Build/Products"
-        plans = []
-        for path in products.glob("*.xctestrun"):
-            if path.name.startswith("MikshatTitleInsets-"):
-                continue
-            try:
-                plan = plistlib.loads(path.read_bytes())
-                patch_plan(plan, "automatic", args.production)
-                plans.append((path, plan))
-            except ValueError:
-                continue
-        if len(plans) != 1:
-            raise RuntimeError("Expected exactly one compiled native OMapsTests plan")
-        apps = [app for app in (products / "Debug-iphonesimulator").glob("*.app")
-                if plistlib.loads((app / "Info.plist").read_bytes()).get("CFBundleIdentifier") == BUNDLE]
-        if len(apps) != 1:
-            raise RuntimeError("Expected exactly one compiled Debug app host")
-        for index, (run, udid) in enumerate(zip(runs, simulators)):
-            mode = run["mode"]
-            directory = destination / run["id"]
-            directory.mkdir()
-            print("Running native verification profile " + run["id"], flush=True)
-            if index != 0:
-                command(["xcrun", "simctl", "boot", udid])
-                command(["xcrun", "simctl", "bootstatus", udid, "-b"], timeout=180)
-            install_app(udid, apps[0], directory)
-            command(["xcrun", "simctl", "privacy", udid, "grant", "location", BUNDLE])
-            command(["xcrun", "simctl", "location", udid, "set", "26.2317333333,44.9453"])
-            plan_path = products / ("MikshatTitleInsets-" + run["id"] + ".xctestrun")
-            plan_path.write_bytes(plistlib.dumps(patch_plan(plans[0][1], mode, args.production,
-                                                          language=run["language"], region=run["region"])))
-            sampler = PhaseSampler(udid, directory / "native-samples")
-            result_bundle = ROOT / "build" / ("RotationDiagnostic-" + run["id"] + ".xcresult")
-            test = ["xcodebuild", "test-without-building", "-xctestrun", str(plan_path),
-                    "-destination", "id=" + udid, "-destination-timeout", "60",
-                    "-resultBundlePath", str(result_bundle),
-                    "-parallel-testing-enabled", "NO", "-test-timeouts-enabled", "YES",
-                    "-testLanguage", run["language"], "-testRegion", run["region"],
-                    "-default-test-execution-time-allowance", "60", "-maximum-test-execution-time-allowance", "60",
-                    *testing_filters(args.production, run["family"]),
-                    "CODE_SIGNING_REQUIRED=NO", "CODE_SIGNING_ALLOWED=NO"]
-            status, timed_out = run_bounded(test, directory / "xcodebuild-test.log", sampler,
-                                           600 if args.production else 180)
-            collect_diagnostics(result_bundle, directory, sampler.started)
-            results.append(evaluate_mode(mode, directory, status, timed_out, args.production,
-                                         language=run["language"], profile=run["id"] if args.production else None,
-                                         family=run["family"]))
-            command(["xcrun", "simctl", "shutdown", udid])
-        summary["classification"] = classify(results, args.production)
-    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        if args.phase in {"all", "build"}:
+            # A failed new build must not leave a usable receipt from an older attempt.
+            (destination / "build-receipt.json").unlink(missing_ok=True)
+            runtime, available = simulator_configuration(destination)
+            with timed_stage(timings, "build-simulator-startup"):
+                udid = create_simulator(dict(runs[0], id="build-host"), runtime, available, simulators)
+                build_simulator = udid
+            with timed_stage(timings, "build-for-testing"):
+                build_native(destination, derived, udid)
+            with timed_stage(timings, "record-build-receipt"):
+                write_build_receipt(destination, derived, toolchain, args.production)
+            if args.phase == "build":
+                command(["xcrun", "simctl", "shutdown", udid])
+        with timed_stage(timings, "validate-build-receipt"):
+            receipt, plan, app = validate_build_receipt(destination, derived, toolchain, args.production)
+        summary["buildId"] = receipt["buildId"]
+        summary["commit"] = receipt["identity"]["head"]
+        if args.phase in {"all", "profile"}:
+            if args.phase == "profile":
+                runtime, available = simulator_configuration(destination)
+            selected = [run for run in runs if args.profile is None or run["id"] == args.profile]
+            profiles = []
+            for index, run in enumerate(selected):
+                if args.phase == "all" and index == 0:
+                    udid = build_simulator
+                    run["deviceType"] = device_type(run["family"], available)
+                else:
+                    with timed_stage(timings, run["id"] + ":simulator-startup"):
+                        udid = create_simulator(run, runtime, available, simulators)
+                profiles.append(dict(run, udid=udid, runtime=runtime))
+                (destination / ("simulator-profiles-" + run["id"] + ".json")).write_text(json.dumps(profiles, indent=2) + "\n")
+                result = run_profile(run, udid, destination, derived, plan, app, args.production, timings)
+                results.append(result)
+                if args.production:
+                    save_profile_result(destination / run["id"], receipt, result)
+                command(["xcrun", "simctl", "shutdown", udid])
+        if args.production and args.phase in {"all", "finalize"}:
+            with timed_stage(timings, "aggregate-native-evidence"):
+                results[:] = load_profile_results(destination, receipt)
+        if args.phase == "build":
+            summary["classification"] = "buildPrepared"
+            phase_passed = True
+        elif args.phase == "profile":
+            phase_passed = len(results) == 1 and results[0]["passed"]
+            summary["classification"] = "profilePassed" if phase_passed else "profileFailed"
+        else:
+            summary["classification"] = classify(results, args.production)
+            phase_passed = all(item["passed"] for item in results) and len(results) == len(runs)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
         if getattr(error, "cmd", [])[:2] == ["xcodebuild", "build-for-testing"]:
             summary.update(classification="buildFailed", buildError=str(error))
             build_log = destination / "xcodebuild-build.log"
@@ -571,31 +787,35 @@ def main():
         else:
             summary.update(classification="infrastructureFailed", infrastructureError=str(error))
     finally:
-        for udid in simulators:
-            for operation in ("shutdown", "delete"):
-                try:
-                    subprocess.run(["xcrun", "simctl", operation, udid], text=True, capture_output=True, timeout=30)
-                except (OSError, subprocess.TimeoutExpired) as error:
-                    summary.setdefault("cleanupErrors", []).append(str(error))
+        with timed_stage(timings, "simulator-cleanup"):
+            for udid in simulators:
+                for operation in ("shutdown", "delete"):
+                    try:
+                        subprocess.run(["xcrun", "simctl", operation, udid], text=True, capture_output=True, timeout=30)
+                    except (OSError, subprocess.TimeoutExpired) as error:
+                        summary.setdefault("cleanupErrors", []).append(str(error))
         summary["passedProbeModes"] = [item["mode"] for item in results if item["mode"] != "automatic" and item["passed"]]
         summary["allNativeCasesPassed"] = len(results) == len(runs) and all(item["passed"] for item in results)
         summary["productionLayoutSimulatorVerified"] = (args.production and summary["allNativeCasesPassed"]
                                                        and summary.get("classification") == "productionLayoutSimulatorPassed")
+        summary["phasePassed"] = phase_passed
+        summary["stageTimings"] = timings
+        timing_name = args.profile if args.phase == "profile" else args.phase
+        (destination / ("timings-" + timing_name + ".json")).write_text(json.dumps(timings, indent=2) + "\n")
         (destination / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
         archive = destination / "rotation-diagnostics.zip"
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as package:
             for path in destination.rglob("*"):
-                if path.is_file() and path != archive:
+                if (path.is_file() and path != archive
+                        and not any(part.endswith(".xcresult") for part in path.relative_to(destination).parts)):
                     package.write(path, str(path.relative_to(destination)))
         print(json.dumps(summary), flush=True)
         for item in results:
             print("Native verification result: " + json.dumps({
-                "profile": item.get("profile", item["mode"]),
-                "passed": item["passed"], "localeConfirmed": item["localeConfirmed"],
-                "observedLocale": item.get("layoutProfilesObserved", []),
-                "nativeCasesPassed": item["nativeExecution"]["passed"],
-            }), flush=True)
-    if not summary["allNativeCasesPassed"] or (args.production and not summary["productionLayoutSimulatorVerified"]):
+                "profile": item.get("profile", item["mode"]), "passed": item["passed"],
+                "localeConfirmed": item["localeConfirmed"], "observedLocale": item.get("layoutProfilesObserved", []),
+                "nativeCasesPassed": item["nativeExecution"]["passed"]}), flush=True)
+    if not phase_passed:
         raise SystemExit("The rotation verification did not establish all required native cases; inspect the classification and native stacks")
 
 

@@ -264,6 +264,7 @@ def main():
                 "-sdk", "iphonesimulator", "-destination", "id=" + udid,
                 "-destination-timeout", "120", "-derivedDataPath", str(project_directory / "DerivedData"),
                 "-resultBundlePath", str(evidence / "WeatherUITests.xcresult"),
+                "-collect-test-diagnostics", "never",
                 "-testLanguage", options.language, "-testRegion", "SA" if options.language == "ar" else "US",
                 "-parallel-testing-enabled", "NO", "-maximum-concurrent-test-simulator-destinations", "1",
                 "-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", "60",

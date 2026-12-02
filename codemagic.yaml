@@ -68,7 +68,7 @@ workflows:
       - build/Mikshat-Build.xcresult
 
   mikshat-ios-testflight:
-    name: Mikshat iOS - signed IPA (manual distribution)
+    name: Mikshat iOS - TestFlight (verified commit)
     instance_type: mac_mini_m2
     max_build_duration: 120
     integrations:
@@ -88,7 +88,17 @@ workflows:
         XCODE_SCHEME: OMaps
         APP_VERSION: "4.6.23"
         PREVIOUS_APP_VERSION: "4.6.22"
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/build/ReleaseDerivedData
     scripts:
+      - name: Require complete Arabic and English verification for this commit
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name tested-commit -- \
+            python3 mikshat/ci/verify_tested_commit.py \
+            --repo mukshatapp/mikshat-ios --commit "${CM_COMMIT:?Codemagic commit is required}" \
+            --output build/tested-commit/receipt.json
       - name: Verify CarPlay provisioning profile
         script: |
           set -euo pipefail
@@ -111,13 +121,8 @@ workflows:
       - name: Download pinned dependencies
         script: |
           set -euo pipefail
-          git submodule update --init --recursive --depth 1 --jobs 8
-      - name: Verify Arabic and English features before TestFlight upload
-        script: |
-          set -euo pipefail
-          python3 -m unittest discover -s mikshat/tests/update-native -p 'test_*.py'
-          python3 mikshat/tests/update-native/rotation_diagnostic.py --production build/rotation-verification
-          python3 mikshat/tests/update-native/vehicle_routing.py --products build/RotationDiagnosticDerivedData/Build/Products --output-dir build/vehicle-routing-verification
+          python3 mikshat/ci/time_step.py --name pinned-dependencies -- \
+            git submodule update --init --recursive --depth 1 --jobs 8
       - name: Apply distribution provisioning profiles
         script: |
           set -euo pipefail
@@ -135,6 +140,12 @@ workflows:
           cd iphone/Maps
           agvtool new-version -all "$NEXT_BUILD_NUMBER"
           agvtool new-marketing-version "$APP_VERSION"
+      - name: Restore compatible Release compiler cache
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name release-cache-restore -- \
+            python3 mikshat/tests/carplay/cache_inputs.py restore \
+            --derived-data build/ReleaseDerivedData --configuration Release --sdk iphoneos --architecture arm64
       - name: Archive and export signed IPA
         script: |
           set -euo pipefail
@@ -145,11 +156,14 @@ workflows:
           else
             set --
           fi
-          xcode-project build-ipa \
+          python3 mikshat/ci/time_step.py --name signed-archive-and-export -- xcode-project build-ipa \
             --workspace "$XCODE_WORKSPACE" \
             --scheme "$XCODE_SCHEME" \
+            --archive-flags "-derivedDataPath=$CM_BUILD_DIR/build/ReleaseDerivedData" \
             --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO MARKETING_VERSION=$APP_VERSION CURRENT_PROJECT_VERSION=$MIKSHAT_BUILD_NUMBER" \
             --config Release "$@" 2>&1 | tee /tmp/mikshat-archive.log
+          python3 mikshat/tests/carplay/cache_inputs.py record \
+            --derived-data build/ReleaseDerivedData --configuration Release --sdk iphoneos --architecture arm64
       - name: Validate versions and CarPlay in signed IPA
         script: |
           set -euo pipefail
@@ -222,13 +236,8 @@ workflows:
       - /tmp/mikshat-archive.log
       - build/metal-preflight/preflight.log
       - build/metal-preflight/summary.json
-      - build/rotation-verification/rotation-diagnostics.zip
-      - build/rotation-verification/summary.json
-      - build/vehicle-routing-verification/*.json
-      - build/vehicle-routing-verification/*.jsonl
-      - build/vehicle-routing-verification/*.log
-      - build/vehicle-routing-verification/screenshots/captures.jsonl
-      - build/vehicle-routing-verification/native-stacks/**
+      - build/tested-commit/*.json
+      - build/ci-timings/*.jsonl
       - build/ios/xcarchive/*.xcarchive/dSYMs/*.dSYM
     publishing:
       app_store_connect:

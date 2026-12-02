@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -475,6 +476,210 @@ class EvidenceClassificationTests(unittest.TestCase):
             rows = self.rows(True)
             rows[0] = report
             self.assertEqual(rotation_diagnostic.classify(rows), "infrastructureFailed")
+
+
+
+class BuildReceiptTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.destination = self.root / "verification"
+        self.destination.mkdir()
+        self.derived = self.root / "DerivedData"
+        self.products = self.derived / "Build/Products"
+        self.app = self.products / "Debug-iphonesimulator/Mikshat.app"
+        self.app.mkdir(parents=True)
+        (self.app / "Info.plist").write_bytes(plistlib.dumps({
+            "CFBundleIdentifier": hang_sampler.BUNDLE, "CFBundleExecutable": "Mikshat"}))
+        self.executable = self.app / "Mikshat"
+        self.executable.write_bytes(b"compiled app")
+        self.tests = self.app / "PlugIns/OMapsTests.xctest/OMapsTests"
+        self.tests.parent.mkdir(parents=True)
+        self.tests.write_bytes(b"compiled tests")
+        self.plan = self.products / "OMaps_iphonesimulator27.0-arm64.xctestrun"
+        self.plan.write_bytes(plistlib.dumps({"TestTargets": [{"BlueprintName": "OMapsTests"}]}))
+        self.head = "a" * 40
+        self.source = "source bytes"
+        self.toolchain = "Xcode 27.0\nBuild version 18A123"
+        self.fingerprint = rotation_diagnostic.source_fingerprint
+        self.addCleanup(patch.stopall)
+        patch.object(rotation_diagnostic, "output", side_effect=lambda args: self.head).start()
+        patch.object(rotation_diagnostic, "source_fingerprint", side_effect=lambda: self.source).start()
+
+    def receipt(self):
+        return rotation_diagnostic.write_build_receipt(self.destination, self.derived, self.toolchain, True)
+
+    def validate(self, toolchain=None):
+        return rotation_diagnostic.validate_build_receipt(
+            self.destination, self.derived, toolchain or self.toolchain, True)
+
+    def test_same_build_can_be_reused_without_building_and_generated_profile_plans_are_ignored(self):
+        receipt = self.receipt()
+        for name in ("MikshatTitleInsets-phone-ar", "MikshatRendererRotationArabic", "MikshatCarPlay-en"):
+            (self.products / (name + ".xctestrun")).write_bytes(self.plan.read_bytes())
+        with patch.object(rotation_diagnostic, "build_native") as build:
+            self.assertEqual(self.validate()[0], receipt)
+        build.assert_not_called()
+
+    def test_missing_receipt_or_previous_commit_cannot_reuse_build(self):
+        with self.assertRaisesRegex(RuntimeError, "receipt is missing"):
+            self.validate()
+        self.receipt()
+        self.head = "b" * 40
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            self.validate()
+
+    def test_other_toolchain_or_architecture_cannot_reuse_build(self):
+        self.receipt()
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            self.validate("Xcode 27.0\nBuild version another")
+        receipt_file = self.destination / "build-receipt.json"
+        receipt = json.loads(receipt_file.read_text())
+        receipt["identity"]["architecture"] = "different-architecture"
+        receipt_file.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            self.validate()
+
+    def test_changed_source_or_configuration_cannot_reuse_build(self):
+        self.receipt()
+        self.source = "changed source bytes"
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            self.validate()
+        self.source = "source bytes"
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            rotation_diagnostic.validate_build_receipt(self.destination, self.derived, self.toolchain, False)
+
+    def test_missing_app_executable_cannot_reuse_receipt(self):
+        self.receipt()
+        self.executable.unlink()
+        with self.assertRaisesRegex(RuntimeError, "executable is missing"):
+            self.validate()
+
+    def test_replaced_app_or_test_executable_or_original_plan_cannot_reuse_receipt(self):
+        for path in (self.executable, self.tests, self.plan):
+            with self.subTest(path=path.name):
+                self.receipt()
+                path.write_bytes(path.read_bytes() + b"changed")
+                with self.assertRaises((RuntimeError, ValueError)):
+                    self.validate()
+                if path == self.plan:
+                    self.plan.write_bytes(plistlib.dumps({"TestTargets": [{"BlueprintName": "OMapsTests"}]}))
+
+    def test_source_fingerprint_detects_content_change_even_with_same_size_and_mtime(self):
+        source = self.root / "source/iphone"
+        source.mkdir(parents=True)
+        path = source / "Feature.swift"
+        path.write_text("before")
+        original = path.stat()
+        first_digest = self.fingerprint(source.parent)
+        path.write_text("after!")
+        rotation_diagnostic.os.utime(path, ns=(original.st_atime_ns, original.st_mtime_ns))
+        self.assertNotEqual(self.fingerprint(source.parent), first_digest)
+
+
+class PhasedProductionEvidenceTests(unittest.TestCase):
+    def fixture(self, destination, receipt):
+        helper = ProductionGateTests()
+        for profile in rotation_diagnostic.PRODUCTION_PROFILES:
+            directory = destination / profile["id"]
+            directory.mkdir()
+            result = helper.evaluate(directory,
+                helper.phases(profile["language"]) if profile["family"] == "phone" else [],
+                language=profile["language"], profile=profile["id"], family=profile["family"])
+            rotation_diagnostic.save_profile_result(directory, receipt, result)
+
+    def test_finalize_requires_all_146_executed_native_cases(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            receipt = {"buildId": "one-immutable-build"}
+            self.fixture(directory, receipt)
+            results = rotation_diagnostic.load_profile_results(directory, receipt)
+            self.assertEqual([row["nativeExecution"]["casesStarted"] for row in results], [37, 37, 36, 36])
+            self.assertEqual(rotation_diagnostic.classify(results, True), "productionLayoutSimulatorPassed")
+            (directory / "tablet-en/result.json").unlink()
+            with self.assertRaises(FileNotFoundError):
+                rotation_diagnostic.load_profile_results(directory, receipt)
+
+    def test_profile_phase_reuses_build_and_cannot_claim_full_validation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            receipt = {"buildId": "one-immutable-build", "identity": {"head": "a" * 40}}
+            helper = ProductionGateTests()
+            profile_dir = directory / "phone-en"
+            profile_dir.mkdir()
+            result = helper.evaluate(profile_dir, helper.phases("en"), language="en", profile="phone-en")
+            with patch.object(sys, "argv", ["rotation_diagnostic.py", "--production", "--phase", "profile",
+                                           "--profile", "phone-en", str(directory)]), patch.object(
+                    rotation_diagnostic, "output", return_value="Xcode 27.0"), patch.object(
+                    rotation_diagnostic, "validate_build_receipt", return_value=(receipt, {}, Path("app.app"))), patch.object(
+                    rotation_diagnostic, "simulator_configuration", return_value=("runtime", [])), patch.object(
+                    rotation_diagnostic, "create_simulator", return_value="isolated-sim"), patch.object(
+                    rotation_diagnostic, "run_profile", return_value=result), patch.object(
+                    rotation_diagnostic, "command"), patch.object(rotation_diagnostic, "build_native") as build:
+                rotation_diagnostic.main()
+            summary = json.loads((directory / "summary.json").read_text())
+            build.assert_not_called()
+            self.assertTrue(summary["phasePassed"])
+            self.assertFalse(summary["allNativeCasesPassed"])
+            self.assertFalse(summary["productionLayoutSimulatorVerified"])
+            self.assertEqual(summary["classification"], "profilePassed")
+
+    def test_other_build_or_modified_native_log_cannot_satisfy_finalize(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            receipt = {"buildId": "one-immutable-build"}
+            self.fixture(directory, receipt)
+            with self.assertRaisesRegex(RuntimeError, "stale or incomplete"):
+                rotation_diagnostic.load_profile_results(directory, {"buildId": "a-new-build"})
+            with (directory / "phone-ar/xcodebuild-test.log").open("a") as stream:
+                stream.write("Test evidence was changed\n")
+            with self.assertRaisesRegex(RuntimeError, "stale or incomplete"):
+                rotation_diagnostic.load_profile_results(directory, receipt)
+
+    def test_forged_pass_field_cannot_replace_failed_native_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            receipt = {"buildId": "one-immutable-build"}
+            self.fixture(directory, receipt)
+            path = directory / "phone-ar/result.json"
+            proof = json.loads(path.read_text())
+            proof["result"]["commandExitStatus"] = 1
+            proof["result"]["passed"] = True
+            path.write_text(json.dumps(proof))
+            with self.assertRaisesRegex(RuntimeError, "no longer matches"):
+                rotation_diagnostic.load_profile_results(directory, receipt)
+
+    def test_success_avoids_heavy_diagnostics_and_retains_bounded_test_flags(self):
+        run = dict(rotation_diagnostic.PRODUCTION_PROFILES[0], mode="automatic")
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            products = directory / "DerivedData/Build/Products"
+            products.mkdir(parents=True)
+            with patch.object(rotation_diagnostic, "install_app"), patch.object(rotation_diagnostic, "command"), patch.object(
+                    rotation_diagnostic, "PhaseSampler"), patch.object(rotation_diagnostic, "run_bounded", return_value=(0, False)) as bounded, patch.object(
+                    rotation_diagnostic, "evaluate_mode", return_value={"passed": True}), patch.object(
+                    rotation_diagnostic, "collect_diagnostics") as diagnostics:
+                rotation_diagnostic.run_profile(run, "isolated-sim", directory, directory / "DerivedData",
+                    {"TestTargets": [{"BlueprintName": "OMapsTests"}]}, directory / "App.app", True, [])
+            diagnostics.assert_not_called()
+            args = bounded.call_args.args
+            self.assertEqual(args[0][args[0].index("-collect-test-diagnostics") + 1], "never")
+            self.assertEqual(args[-1], 600)
+
+    def test_failure_collects_bounded_diagnostics_without_converting_result_to_success(self):
+        run = dict(rotation_diagnostic.PRODUCTION_PROFILES[0], mode="automatic")
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / "DerivedData/Build/Products").mkdir(parents=True)
+            with patch.object(rotation_diagnostic, "install_app"), patch.object(rotation_diagnostic, "command"), patch.object(
+                    rotation_diagnostic, "PhaseSampler"), patch.object(rotation_diagnostic, "run_bounded", return_value=(-15, True)), patch.object(
+                    rotation_diagnostic, "evaluate_mode", return_value={"passed": False}), patch.object(
+                    rotation_diagnostic, "collect_diagnostics") as diagnostics:
+                result = rotation_diagnostic.run_profile(run, "isolated-sim", directory, directory / "DerivedData",
+                    {"TestTargets": [{"BlueprintName": "OMapsTests"}]}, directory / "App.app", True, [])
+            diagnostics.assert_called_once()
+            self.assertFalse(result["passed"])
 
 
 class DiagnosticExportTests(unittest.TestCase):
