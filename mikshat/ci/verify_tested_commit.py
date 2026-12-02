@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Allow distribution only after all required Actions checks passed this exact commit.
+"""Verify trusted GitHub Actions evidence for the exact checked-out commit.
 
 Reads public GitHub evidence anonymously by default. GITHUB_READ_TOKEN is optional
 for repositories or API quotas that require authentication. A local receipt is an
 audit artifact, never an input that can bypass the authoritative checks.
+
+The default mode requires all native and Linux checks. The explicit Codemagic
+mode verifies only external Linux checks; its caller must run every Mac native
+check in the current Codemagic build before distribution.
 """
 
 import argparse
@@ -32,6 +36,12 @@ REQUIRED_CHECKS = {
     "render": GPU_WORKFLOW,
     "Pre-upload iOS phone/tablet and vehicle regressions": CARPLAY_WORKFLOW,
 }
+LINUX_REQUIRED_CHECKS = {
+    "Native 2 km map detail and style regressions": CARPLAY_WORKFLOW,
+    "render": GPU_WORKFLOW,
+}
+COMPLETE_MODE = "complete"
+CODEMAGIC_NATIVE_VALIDATION_MODE = "codemagic-native-validation"
 ALLOWED_EVENTS = {"push", "workflow_dispatch"}
 SHA_PATTERN = re.compile(r"[0-9a-fA-F]{40}\Z")
 PAGE_SIZE = 100
@@ -166,7 +176,15 @@ def require_success(value, description):
         raise VerificationError(f"{description}: {known_status}/{known_conclusion}; completed/success is required.")
 
 
-def validate_run(run, workflow, commit, repo):
+def required_checks(mode):
+    if mode == COMPLETE_MODE:
+        return REQUIRED_CHECKS
+    if mode == CODEMAGIC_NATIVE_VALIDATION_MODE:
+        return LINUX_REQUIRED_CHECKS
+    raise VerificationError("Unknown verification mode; no verification was accepted.")
+
+
+def validate_run(run, workflow, commit, repo, *, require_complete_success=True):
     if not valid_id(run.get("id")) or not valid_id(run.get("run_attempt")):
         raise VerificationError(f"{workflow}: invalid workflow run identity.")
     if run.get("head_sha") != commit:
@@ -180,7 +198,22 @@ def validate_run(run, workflow, commit, repo):
         raise VerificationError(f"{workflow}: untrusted workflow path or source event.")
     if not valid_id(run.get("check_suite_id")):
         raise VerificationError(f"{workflow}: missing workflow check suite identity.")
-    require_success(run, workflow)
+    if require_complete_success:
+        require_success(run, workflow)
+    else:
+        # Only the main workflow can still be awaiting/failing its Mac jobs.
+        # The selected Linux check and its actual job remain mandatory successes.
+        status, conclusion = run.get("status"), run.get("conclusion")
+        if status == "completed":
+            valid_state = isinstance(conclusion, str) and conclusion in {
+                "success", "failure", "cancelled", "timed_out",
+            }
+        else:
+            valid_state = isinstance(status, str) and status in {
+                "queued", "in_progress", "waiting", "pending", "requested",
+            } and conclusion is None
+        if not valid_state:
+            raise VerificationError(f"{workflow}: invalid workflow state for external Linux evidence.")
 
 
 def check_identity(check, name, repo, commit):
@@ -199,7 +232,8 @@ def check_identity(check, name, repo, commit):
     return int(match.group(1)), int(match.group(2))
 
 
-def verify(api, repo, commit):
+def verify(api, repo, commit, mode=COMPLETE_MODE):
+    checks_required = required_checks(mode)
     if repo.lower() != REPOSITORY:
         raise VerificationError(f"Only {REPOSITORY} is an approved verification source.")
     repo = repo.lower()
@@ -209,14 +243,15 @@ def verify(api, repo, commit):
     latest_checks = {}
     for check in checks:
         name = check.get("name")
-        if isinstance(name, str) and name in REQUIRED_CHECKS and check["id"] > latest_checks.get(name, {}).get("id", 0):
+        if isinstance(name, str) and name in checks_required and check["id"] > latest_checks.get(name, {}).get("id", 0):
             latest_checks[name] = check
 
     issues = []
     identities = {}
-    for name in REQUIRED_CHECKS:
+    for name in checks_required:
         if name not in latest_checks:
-            issues.append(f"{name}: missing; run the full validation workflow for this commit.")
+            required_work = "the full validation workflow" if mode == COMPLETE_MODE else "the required Linux checks"
+            issues.append(f"{name}: missing; run {required_work} for this commit.")
             continue
         try:
             identities[name] = check_identity(latest_checks[name], name, repo, commit)
@@ -224,7 +259,7 @@ def verify(api, repo, commit):
             issues.append(str(error))
 
     runs = {}
-    for workflow in dict.fromkeys(REQUIRED_CHECKS.values()):
+    for workflow in dict.fromkeys(checks_required.values()):
         filename = urllib.parse.quote(workflow.rsplit("/", 1)[-1], safe="")
         candidates = api.pages(
             f"{prefix}/actions/workflows/{filename}/runs?head_sha={commit}", "workflow_runs",
@@ -237,20 +272,22 @@ def verify(api, repo, commit):
         try:
             if run.get("id") != candidate["id"]:
                 raise VerificationError(f"{workflow}: workflow run identity changed unexpectedly.")
-            validate_run(run, workflow, commit, repo)
+            require_complete_success = mode == COMPLETE_MODE or workflow != CARPLAY_WORKFLOW
+            validate_run(run, workflow, commit, repo, require_complete_success=require_complete_success)
             runs[workflow] = run
         except VerificationError as error:
             issues.append(str(error))
 
     evidence = []
     for name, (run_id, job_id) in identities.items():
-        workflow = REQUIRED_CHECKS[name]
+        workflow = checks_required[name]
         run = runs.get(workflow)
         if run is None:
             continue
         check = latest_checks[name]
         if run_id != run["id"] or mapping(check.get("check_suite")).get("id") != run["check_suite_id"]:
-            issues.append(f"{name}: check is not from the latest successful run of {workflow}.")
+            run_description = "latest successful run" if mode == COMPLETE_MODE else "latest run"
+            issues.append(f"{name}: check is not from the {run_description} of {workflow}.")
             continue
         job = api.get(f"{prefix}/actions/jobs/{job_id}")
         try:
@@ -277,17 +314,25 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=REPOSITORY)
     parser.add_argument("--commit", help="Exact checked-out SHA (defaults to CM_COMMIT/current Git HEAD).")
+    parser.add_argument("--mode", choices=(COMPLETE_MODE, CODEMAGIC_NATIVE_VALIDATION_MODE), default=COMPLETE_MODE,
+                        help="Default: require all seven checks. Codemagic mode certifies only external Linux checks; "
+                             "all Mac native checks must run in the current Codemagic build.")
     parser.add_argument("--output", type=Path, default=Path("build/tested-commit/receipt.json"))
     args = parser.parse_args(argv)
     receipt = {
         "schema": 1, "passed": False, "repository": REPOSITORY, "commit": None,
         "verified_at": datetime.now(timezone.utc).isoformat(),
-        "required_checks": list(REQUIRED_CHECKS), "checks": [],
+        "mode": args.mode,
+        "verificationScope": "github-complete" if args.mode == COMPLETE_MODE else "github-linux-only",
+        "macNativeChecksCertified": False,
+        "requiresCodemagicNativeValidation": args.mode == CODEMAGIC_NATIVE_VALIDATION_MODE,
+        "required_checks": list(required_checks(args.mode)), "checks": [],
     }
     try:
         receipt["commit"] = checked_out_commit(Path(__file__).resolve().parents[2], args.commit)
-        receipt["checks"] = verify(GitHubAPI(os.environ.get("GITHUB_READ_TOKEN")), args.repo, receipt["commit"])
+        receipt["checks"] = verify(GitHubAPI(os.environ.get("GITHUB_READ_TOKEN")), args.repo, receipt["commit"], args.mode)
         receipt["passed"] = True
+        receipt["macNativeChecksCertified"] = args.mode == COMPLETE_MODE
     except VerificationError as error:
         receipt["error"] = str(error)
     try:
@@ -298,10 +343,18 @@ def main(argv=None):
         return 1
     if not receipt["passed"]:
         print(receipt["error"], file=sys.stderr)
-        print("Run/wait for the full required GitHub Actions validation at this exact commit, then retry Codemagic.",
-              file=sys.stderr)
+        if args.mode == COMPLETE_MODE:
+            print("Run/wait for the full required GitHub Actions validation at this exact commit, then retry Codemagic.",
+                  file=sys.stderr)
+        else:
+            print("Run/wait for the required Linux GitHub Actions checks at this exact commit. "
+                  "All Mac native checks remain mandatory in the current Codemagic build.", file=sys.stderr)
         return 1
-    print(f"All {len(REQUIRED_CHECKS)} required checks passed exact commit {receipt['commit']}.")
+    if args.mode == COMPLETE_MODE:
+        print(f"All {len(REQUIRED_CHECKS)} required checks passed exact commit {receipt['commit']}.")
+    else:
+        print(f"Both required external Linux checks passed exact commit {receipt['commit']}.")
+        print("This gate does not certify Mac native checks. They must all pass in the current Codemagic build.")
     print(f"Verification receipt: {args.output}")
     return 0
 

@@ -162,6 +162,7 @@ def main():
     region = "SA" if options.language == "ar" else "US"
     udid = None
     summary = {"passed": False, "language": options.language, "region": region,
+               "sourceHead": os.environ.get("CM_COMMIT") or os.environ.get("GITHUB_SHA"),
                "scope": "App-hosted CarPlay, weather and app regressions on an isolated iPhone simulator; no physical CarPlay, live StoreKit transaction or entitlement assertion"}
     try:
         cases = required_cases()

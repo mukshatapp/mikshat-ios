@@ -67,13 +67,13 @@ workflows:
       - build/xcodebuild.log
       - build/Mikshat-Build.xcresult
 
-  mikshat-ios-testflight:
+  mikshat-ios-testflight: &signed_testflight_base
     name: Mikshat iOS - TestFlight (verified commit)
     instance_type: mac_mini_m2
     max_build_duration: 120
     integrations:
       app_store_connect: Mikshat-Codemagic
-    environment:
+    environment: &signed_testflight_environment
       xcode: "27.0"
       ios_signing:
         provisioning_profiles:
@@ -82,7 +82,7 @@ workflows:
           - mikshat_widget_appstore
         certificates:
           - Mikshat-Codemagic
-      vars:
+      vars: &signed_testflight_variables
         APP_STORE_APPLE_ID: "6828427541"
         XCODE_WORKSPACE: xcode/omim.xcworkspace
         XCODE_SCHEME: OMaps
@@ -99,11 +99,13 @@ workflows:
             python3 mikshat/ci/verify_tested_commit.py \
             --repo mukshatapp/mikshat-ios --commit "${CM_COMMIT:?Codemagic commit is required}" \
             --output build/tested-commit/receipt.json
-      - name: Verify CarPlay provisioning profile
+      - &check_carplay_profile
+        name: Verify CarPlay provisioning profile
         script: |
           set -euo pipefail
           python3 mikshat/verify_carplay_signing.py profile "$MIKSHAT_CARPLAY_PROFILE" --output build/carplay-signing/profile.json
-      - name: Prepare Mikshat branding and check navigation math
+      - &prepare_mikshat_resources
+        name: Prepare Mikshat branding and check navigation math
         script: |
           set -euo pipefail
           python3 mikshat/prepare_branding.py
@@ -114,20 +116,24 @@ workflows:
           /tmp/mikshat-theme-runtime-tests
           bash mikshat/tests/weather-data/run.sh
           python3 -m unittest discover -s tools/python/mikshat -p 'test_*.py'
-      - name: Check Xcode and Metal
+      - &check_mikshat_metal
+        name: Check Xcode and Metal
         script: |
           set -euo pipefail
           python3 mikshat/tests/update-native/prepare_metal.py build/metal-preflight
-      - name: Download pinned dependencies
+      - &fetch_mikshat_dependencies
+        name: Download pinned dependencies
         script: |
           set -euo pipefail
           python3 mikshat/ci/time_step.py --name pinned-dependencies -- \
             git submodule update --init --recursive --depth 1 --jobs 8
-      - name: Apply distribution provisioning profiles
+      - &apply_mikshat_profiles
+        name: Apply distribution provisioning profiles
         script: |
           set -euo pipefail
           xcode-project use-profiles --project iphone/Maps/Maps.xcodeproj
-      - name: Set app and widget versions
+      - &set_mikshat_versions
+        name: Set app and widget versions
         script: |
           set -euo pipefail
           NEXT_BUILD_NUMBER=$(python3 mikshat/next_build_number.py \
@@ -140,13 +146,15 @@ workflows:
           cd iphone/Maps
           agvtool new-version -all "$NEXT_BUILD_NUMBER"
           agvtool new-marketing-version "$APP_VERSION"
-      - name: Restore compatible Release compiler cache
+      - &restore_mikshat_release_cache
+        name: Restore compatible Release compiler cache
         script: |
           set -euo pipefail
           python3 mikshat/ci/time_step.py --name release-cache-restore -- \
             python3 mikshat/tests/carplay/cache_inputs.py restore \
             --derived-data build/ReleaseDerivedData --configuration Release --sdk iphoneos --architecture arm64
-      - name: Archive and export signed IPA
+      - &archive_mikshat_ipa
+        name: Archive and export signed IPA
         script: |
           set -euo pipefail
           # Prefer raw compiler diagnostics over the abbreviated xcpretty output.
@@ -164,7 +172,8 @@ workflows:
             --config Release "$@" 2>&1 | tee /tmp/mikshat-archive.log
           python3 mikshat/tests/carplay/cache_inputs.py record \
             --derived-data build/ReleaseDerivedData --configuration Release --sdk iphoneos --architecture arm64
-      - name: Validate versions and CarPlay in signed IPA
+      - &validate_mikshat_ipa
+        name: Validate versions and CarPlay in signed IPA
         script: |
           set -euo pipefail
           python3 - <<'PY'
@@ -244,6 +253,156 @@ workflows:
         auth: integration
         submit_to_testflight: true
         submit_to_app_store: false
+
+  mikshat-ios-testflight-codemagic:
+    <<: *signed_testflight_base
+    name: Mikshat iOS - TestFlight (Codemagic verification)
+    environment:
+      <<: *signed_testflight_environment
+      vars:
+        <<: *signed_testflight_variables
+        LANG: en_US.UTF-8
+        LC_ALL: en_US.UTF-8
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/build/CodemagicValidationDerivedData
+        - $CM_BUILD_DIR/build/ReleaseDerivedData
+    scripts:
+      - name: Require Linux map and GPU verification for this commit
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name github-linux-proof -- \
+            python3 mikshat/ci/verify_tested_commit.py --mode codemagic-native-validation \
+            --repo mukshatapp/mikshat-ios --commit "${CM_COMMIT:?Codemagic commit is required}" \
+            --output build/tested-commit/linux-receipt.json
+          python3 - <<'PY'
+          from pathlib import Path
+          # Validation outputs are never cached or reused as approval.
+          Path("build/codemagic-validation").mkdir(parents=True, exist_ok=False)
+          PY
+      - *check_carplay_profile
+      - *fetch_mikshat_dependencies
+      - name: Verify Arabic and English catalogs, subscriptions and test harnesses
+        script: |
+          set -euo pipefail
+          python3 tools/python/generate_ios_localizations.py --check
+          bash mikshat/tests/subscriptions/run.sh
+          python3 -m unittest discover -s mikshat/tests/update-native -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/carplay -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/weather-data -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/build-number -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/ci-validation -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/ci-cache -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/ci-timing -p 'test_*.py'
+      - *prepare_mikshat_resources
+      - *check_mikshat_metal
+      - name: Verify the actual CarPlay SDK actions on Codemagic
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name carplay-sdk -- \
+            bash mikshat/tests/carplay/typecheck_panels.sh
+      - name: Verify the actual weather UIKit interface on Codemagic
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name weather-ui -- \
+            python3 mikshat/tests/weather-data/probe_ui.py --language en \
+            --output-dir build/codemagic-validation/weather-ui
+      - name: Restore compatible simulator compiler cache
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name simulator-cache-restore -- \
+            python3 mikshat/tests/carplay/cache_inputs.py restore \
+            --derived-data build/CodemagicValidationDerivedData
+      - name: Build and verify all Arabic application regressions
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name app-ar -- \
+            python3 mikshat/tests/carplay/run_native.py --language ar \
+            --derived-data build/CodemagicValidationDerivedData \
+            --output-dir build/codemagic-validation/ar
+      - name: Incrementally build and verify all English application regressions
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name app-en -- \
+            python3 mikshat/tests/carplay/run_native.py --language en \
+            --derived-data build/CodemagicValidationDerivedData \
+            --output-dir build/codemagic-validation/en
+      - name: Prepare the verified phone and tablet test products
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name phone-tablet-build -- \
+            python3 mikshat/tests/update-native/rotation_diagnostic.py --production \
+            --derived-data build/CodemagicValidationDerivedData --phase build \
+            build/codemagic-validation/rotation
+      - name: Verify Arabic phone - 37 executions
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name phone-ar -- \
+            python3 mikshat/tests/update-native/rotation_diagnostic.py --production \
+            --derived-data build/CodemagicValidationDerivedData --phase profile --profile phone-ar \
+            build/codemagic-validation/rotation
+      - name: Verify English phone - 37 executions
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name phone-en -- \
+            python3 mikshat/tests/update-native/rotation_diagnostic.py --production \
+            --derived-data build/CodemagicValidationDerivedData --phase profile --profile phone-en \
+            build/codemagic-validation/rotation
+      - name: Verify Arabic tablet - 36 executions
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name tablet-ar -- \
+            python3 mikshat/tests/update-native/rotation_diagnostic.py --production \
+            --derived-data build/CodemagicValidationDerivedData --phase profile --profile tablet-ar \
+            build/codemagic-validation/rotation
+      - name: Verify English tablet - 36 executions
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name tablet-en -- \
+            python3 mikshat/tests/update-native/rotation_diagnostic.py --production \
+            --derived-data build/CodemagicValidationDerivedData --phase profile --profile tablet-en \
+            build/codemagic-validation/rotation
+      - name: Require all 146 native phone and tablet executions
+        script: |
+          set -euo pipefail
+          python3 mikshat/tests/update-native/rotation_diagnostic.py --production \
+            --derived-data build/CodemagicValidationDerivedData --phase finalize \
+            build/codemagic-validation/rotation
+      - name: Verify all 3 vehicle routing cases with active Metal
+        script: |
+          set -euo pipefail
+          python3 mikshat/ci/time_step.py --name vehicle-metal -- \
+            python3 mikshat/tests/update-native/vehicle_routing.py \
+            --products build/CodemagicValidationDerivedData/Build/Products \
+            --output-dir build/codemagic-validation/vehicle
+      - name: Record compatible simulator build inputs
+        script: |
+          set -euo pipefail
+          python3 mikshat/tests/carplay/cache_inputs.py record \
+            --derived-data build/CodemagicValidationDerivedData
+      - *apply_mikshat_profiles
+      - *set_mikshat_versions
+      - *restore_mikshat_release_cache
+      - *archive_mikshat_ipa
+      - *validate_mikshat_ipa
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/carplay-signing/*.json
+      - /tmp/xcodebuild_logs/*.log
+      - /tmp/mikshat-archive.log
+      - build/metal-preflight/preflight.log
+      - build/metal-preflight/summary.json
+      - build/tested-commit/*.json
+      - build/ci-timings/*.jsonl
+      - build/ios/xcarchive/*.xcarchive/dSYMs/*.dSYM
+      - build/carplay-sdk-preflight/**
+      - build/codemagic-validation/**/*.json
+      - build/codemagic-validation/**/*.jsonl
+      - build/codemagic-validation/**/*.log
+      - build/codemagic-validation/**/*.txt
+      - build/codemagic-validation/**/*.png
+      - build/codemagic-validation/**/*.xcresult
+      - build/codemagic-validation/rotation/rotation-diagnostics.zip
 
   mikshat-ios-rotation-diagnostics:
     name: Mikshat iOS - selected point rotation diagnostics

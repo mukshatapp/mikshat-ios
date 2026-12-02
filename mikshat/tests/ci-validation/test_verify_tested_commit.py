@@ -240,6 +240,159 @@ class GateTests(unittest.TestCase):
             self.assertNotIn(secret, output.read_text() + error.getvalue())
 
 
+class CodemagicLinuxEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.api = EvidenceAPI()
+
+    def verify(self):
+        return gate.verify(self.api, gate.REPOSITORY, COMMIT, gate.CODEMAGIC_NATIVE_VALIDATION_MODE)
+
+    def check(self, name):
+        return next(check for check in self.api.checks if check["name"] == name)
+
+    def test_fallback_certifies_exactly_the_two_external_linux_jobs(self):
+        evidence = self.verify()
+        self.assertEqual({item["name"] for item in evidence}, set(gate.LINUX_REQUIRED_CHECKS))
+        self.assertEqual(len(evidence), 2)
+
+    def test_absent_mac_checks_and_waiting_main_workflow_do_not_block_linux_evidence(self):
+        self.api.checks = [check for check in self.api.checks if check["name"] in gate.LINUX_REQUIRED_CHECKS]
+        for status, conclusion in (
+            ("queued", None), ("in_progress", None), ("waiting", None),
+            ("completed", "failure"), ("completed", "cancelled"), ("completed", "timed_out"),
+        ):
+            with self.subTest(status=status, conclusion=conclusion):
+                self.api.runs[100].update(status=status, conclusion=conclusion)
+                self.assertEqual(len(self.verify()), 2)
+                with self.assertRaises(gate.VerificationError):
+                    gate.verify(self.api, gate.REPOSITORY, COMMIT)
+
+    def test_failed_mac_check_does_not_certify_it_as_a_pass(self):
+        self.api.checks[0]["conclusion"] = "failure"
+        self.api.runs[100]["conclusion"] = "failure"
+        evidence = self.verify()
+        self.assertNotIn(self.api.checks[0]["name"], {item["name"] for item in evidence})
+        with self.assertRaises(gate.VerificationError):
+            gate.verify(self.api, gate.REPOSITORY, COMMIT)
+
+    def test_each_linux_check_still_requires_completed_success(self):
+        for name in gate.LINUX_REQUIRED_CHECKS:
+            for status, conclusion in (
+                ("queued", None), ("in_progress", None), ("completed", "skipped"),
+                ("completed", "cancelled"), ("completed", "failure"), ("completed", "timed_out"),
+            ):
+                with self.subTest(name=name, status=status, conclusion=conclusion):
+                    self.api = EvidenceAPI()
+                    self.check(name).update(status=status, conclusion=conclusion)
+                    with self.assertRaisesRegex(gate.VerificationError, "completed/success is required"):
+                        self.verify()
+
+    def test_missing_linux_check_is_rejected(self):
+        for name in gate.LINUX_REQUIRED_CHECKS:
+            with self.subTest(name=name):
+                self.api = EvidenceAPI()
+                self.api.checks.remove(self.check(name))
+                with self.assertRaisesRegex(gate.VerificationError, "missing"):
+                    self.verify()
+
+    def test_newer_linux_failure_or_pending_check_blocks_older_success(self):
+        for name in gate.LINUX_REQUIRED_CHECKS:
+            for status, conclusion in (("queued", None), ("completed", "failure")):
+                with self.subTest(name=name, status=status):
+                    self.api = EvidenceAPI()
+                    self.api.checks.append(dict(self.check(name), id=999, status=status, conclusion=conclusion))
+                    with self.assertRaises(gate.VerificationError):
+                        self.verify()
+
+    def test_linux_checks_keep_trusted_app_commit_suite_and_job_identity_guards(self):
+        for target, change in (
+            ("check", {"head_sha": OTHER_COMMIT}), ("check", {"app": {"slug": "untrusted"}}),
+            ("check", {"check_suite": {"id": 999}}),
+            ("job", {"run_id": 999}), ("job", {"head_sha": OTHER_COMMIT}),
+            ("job", {"run_attempt": 2}), ("job", {"conclusion": "failure"}),
+            ("run", {"path": ".github/workflows/untrusted.yml"}), ("run", {"event": "pull_request"}),
+            ("run", {"head_sha": OTHER_COMMIT}), ("run", {"repository": {"full_name": "attacker/repo"}}),
+        ):
+            with self.subTest(target=target, change=change):
+                self.api = EvidenceAPI()
+                check = self.check("Native 2 km map detail and style regressions")
+                job = self.api.jobs[int(check["details_url"].rsplit("/", 1)[-1])]
+                {"check": check, "job": job, "run": self.api.runs[100]}[target].update(change)
+                with self.assertRaises(gate.VerificationError):
+                    self.verify()
+
+    def test_latest_workflow_run_must_own_the_linux_evidence(self):
+        newer = dict(self.api.runs[100], id=300, status="queued", conclusion=None)
+        self.api.runs[300] = newer
+        self.api.workflow_runs[gate.CARPLAY_WORKFLOW].append(newer)
+        with self.assertRaisesRegex(gate.VerificationError, "not from the latest run"):
+            self.verify()
+
+    def test_partial_rerun_may_reuse_successful_same_commit_linux_job(self):
+        self.api.runs[100].update(run_attempt=2, status="queued", conclusion=None)
+        evidence = self.verify()
+        item = next(item for item in evidence if item["workflow"] == gate.CARPLAY_WORKFLOW)
+        self.assertEqual(item["run_attempt"], 2)
+        self.assertEqual(item["job_attempt"], 1)
+
+    def test_gpu_workflow_still_requires_overall_success(self):
+        for status, conclusion in (("in_progress", None), ("completed", "failure")):
+            with self.subTest(status=status, conclusion=conclusion):
+                self.api.runs[200].update(status=status, conclusion=conclusion)
+                with self.assertRaisesRegex(gate.VerificationError, "completed/success is required"):
+                    self.verify()
+
+    def test_pending_main_workflow_must_have_a_valid_lifecycle(self):
+        for status, conclusion in (
+            (None, None), ([], None), ("unknown", None), ("queued", "failure"),
+            ("completed", None), ("completed", []), ("completed", "skipped"),
+        ):
+            with self.subTest(status=status, conclusion=conclusion):
+                self.api.runs[100].update(status=status, conclusion=conclusion)
+                with self.assertRaisesRegex(gate.VerificationError, "invalid workflow state"):
+                    self.verify()
+
+    def test_unknown_mode_cannot_supply_an_arbitrary_checks_subset(self):
+        with self.assertRaisesRegex(gate.VerificationError, "Unknown verification mode"):
+            gate.verify(self.api, gate.REPOSITORY, COMMIT, mode="skip-native")
+
+    def test_cli_receipt_and_output_do_not_certify_native_checks(self):
+        self.api.runs[100].update(status="in_progress", conclusion=None)
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "receipt.json"
+            printed = io.StringIO()
+            with patch.object(gate, "checked_out_commit", return_value=COMMIT), \
+                    patch.object(gate, "GitHubAPI", return_value=self.api), contextlib.redirect_stdout(printed):
+                self.assertEqual(gate.main(["--mode", gate.CODEMAGIC_NATIVE_VALIDATION_MODE,
+                                            "--output", str(output)]), 0)
+            receipt = json.loads(output.read_text())
+            self.assertTrue(receipt["passed"])
+            self.assertEqual(receipt["verificationScope"], "github-linux-only")
+            self.assertFalse(receipt["macNativeChecksCertified"])
+            self.assertTrue(receipt["requiresCodemagicNativeValidation"])
+            self.assertEqual(set(receipt["required_checks"]), set(gate.LINUX_REQUIRED_CHECKS))
+            self.assertNotIn("All 7", printed.getvalue())
+            self.assertIn("does not certify Mac native checks", printed.getvalue())
+
+    def test_default_cli_still_certifies_all_seven_only_on_success(self):
+        for success in (True, False):
+            with self.subTest(success=success), tempfile.TemporaryDirectory() as folder:
+                output = Path(folder) / "receipt.json"
+                self.api = EvidenceAPI()
+                if not success:
+                    self.api.checks[0]["conclusion"] = "failure"
+                with patch.object(gate, "checked_out_commit", return_value=COMMIT), \
+                        patch.object(gate, "GitHubAPI", return_value=self.api), \
+                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(gate.main(["--output", str(output)]), 0 if success else 1)
+                receipt = json.loads(output.read_text())
+                self.assertEqual(receipt["mode"], gate.COMPLETE_MODE)
+                self.assertEqual(receipt["verificationScope"], "github-complete")
+                self.assertEqual(receipt["macNativeChecksCertified"], success)
+                self.assertFalse(receipt["requiresCodemagicNativeValidation"])
+                self.assertEqual(len(receipt["required_checks"]), 7)
+
+
 class Response:
     def __init__(self, payload):
         self.payload = payload if isinstance(payload, bytes) else json.dumps(payload).encode()

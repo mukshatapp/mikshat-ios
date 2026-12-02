@@ -82,7 +82,7 @@ def main():
     udid = None
     summary = {
         "passed": False,
-        "sourceHead": os.environ.get("GITHUB_SHA"),
+        "sourceHead": os.environ.get("CM_COMMIT") or os.environ.get("GITHUB_SHA"),
         "scope": "Actual production native CarPlay bar/grid controls on an isolated iPhone simulator; localization bridge stubbed; no connected CarPlay, touch-handler execution, physical vehicle or map-rendering assertion",
     }
     try:

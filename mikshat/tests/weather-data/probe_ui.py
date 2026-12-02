@@ -225,7 +225,8 @@ def main():
     summary = {
         "passed": False, "language": options.language,
         "diagnosticBaseline": options.diagnose_baseline,
-        "sourceHead": os.environ.get("GITHUB_SHA"), "controllerRevision": options.controller_ref or "working-tree",
+        "sourceHead": os.environ.get("CM_COMMIT") or os.environ.get("GITHUB_SHA"),
+        "controllerRevision": options.controller_ref or "working-tree",
         "scope": "Actual production weather controller, data/repository, seven unchanged UIKit tests and exact viewport helper in a real UIApplication test host on an isolated iOS simulator; actual localization resources and production palette; injected forecast fixtures, no live weather or full-map-app assertion",
     }
     try:
