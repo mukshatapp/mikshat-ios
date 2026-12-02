@@ -11,6 +11,7 @@ import time
 from types import SimpleNamespace
 
 import renderer
+from simulator_boot import create_booted_simulator
 
 
 def command(arguments, timeout=60, **kwargs):
@@ -58,12 +59,11 @@ def main():
                         and runtime.get("version") == "27.0" and "iOS" in runtime.get("identifier", "")]
             if len(matching) != 1:
                 raise RuntimeError("Exactly iOS 27.0 is required for the vehicle routing gate")
-            udid = renderer.simctl("create", "Mikshat vehicle route verification",
-                                  "com.apple.CoreSimulator.SimDeviceType.iPhone-16", matching[0]["identifier"]).stdout.strip()
-            (output / "simulator.json").write_text(json.dumps({"udid": udid, "runtime": matching[0]}, indent=2) + "\n")
         with timings.measure("boot-simulator"):
-            renderer.simctl("boot", udid)
-            command(["xcrun", "simctl", "bootstatus", udid, "-b"], timeout=180)
+            udid = create_booted_simulator("Mikshat vehicle route verification",
+                                           "com.apple.CoreSimulator.SimDeviceType.iPhone-16", matching[0]["identifier"],
+                                           output / "simulator-boot")
+            (output / "simulator.json").write_text(json.dumps({"udid": udid, "runtime": matching[0]}, indent=2) + "\n")
         with timings.measure("install-app-and-map-fixtures"):
             renderer.prepare(SimpleNamespace(products=options.products, output_dir=output, udid=udid, map_file=None))
         for name, script, arguments in (

@@ -16,6 +16,30 @@ import hang_sampler
 import rotation_diagnostic
 
 
+class SimulatorCreationTests(unittest.TestCase):
+    def test_only_successfully_booted_device_is_owned_by_runner_cleanup(self):
+        run = {"id": "phone-ar", "family": "phone"}
+        available = [{"identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-16"}]
+        simulators = []
+        destination = Path("build/native-evidence")
+        with patch.object(rotation_diagnostic, "create_booted_simulator", return_value="recovered-udid") as boot:
+            actual = rotation_diagnostic.create_simulator(run, "ios-runtime", available, simulators, destination)
+        self.assertEqual(actual, "recovered-udid")
+        self.assertEqual(simulators, ["recovered-udid"])
+        boot.assert_called_once_with("Mikshat verification phone-ar", run["deviceType"], "ios-runtime",
+                                     destination / "simulator-boot/phone-ar")
+
+    def test_exhausted_boot_recovery_is_not_returned_as_an_usable_test_host(self):
+        run = {"id": "tablet-en", "family": "tablet"}
+        available = [{"identifier": "installed-ipad", "name": "iPad Pro 13-inch"}]
+        simulators = []
+        with patch.object(rotation_diagnostic, "create_booted_simulator",
+                          side_effect=RuntimeError("Simulator boot recovery exhausted")):
+            with self.assertRaisesRegex(RuntimeError, "exhausted"):
+                rotation_diagnostic.create_simulator(run, "ios-runtime", available, simulators, Path("build/evidence"))
+        self.assertEqual(simulators, [], "Failed startup devices remain owned by the helper")
+
+
 class SamplingScopeTests(unittest.TestCase):
     def phase(self, **changes):
         value = dict(version=1, bundle=hang_sampler.BUNDLE, mainThread=True, pid=123,

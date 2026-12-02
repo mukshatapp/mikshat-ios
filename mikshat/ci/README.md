@@ -41,6 +41,12 @@ Native runners keep test logs and result bundles. Automatic Xcode test diagnosti
 collection is disabled; the rotation runner collects additional heavy diagnostics
 only after a failure. Assertions and case inventories are unchanged.
 
+Simulator startup waits up to 300 seconds and permits one recovery attempt using
+a new isolated device. Only devices created by that startup attempt are cleaned
+up. No global simulator shutdown or service restart is performed. Each output
+root retains `simulator-boot/` command logs and startup results, including failed
+attempts; exhausting both attempts blocks native tests and distribution.
+
 ## Comparing elapsed time
 
 Use the same machine class and compare a later small app change after the first

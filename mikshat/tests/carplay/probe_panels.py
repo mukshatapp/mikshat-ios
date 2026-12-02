@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 
 import run_native
+from simulator_boot import create_booted_simulator
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -104,11 +105,10 @@ def main():
             schemes = listing.get("workspace", listing.get("project", listing)).get("schemes", [])
             if MODULE not in schemes:
                 raise RuntimeError("The temporary package did not expose its expected native test scheme")
-            udid = output(["xcrun", "simctl", "create", "Mikshat Action Preflight",
-                           "com.apple.CoreSimulator.SimDeviceType.iPhone-16", matching[0]["identifier"]])
+            udid = create_booted_simulator("Mikshat Action Preflight",
+                                           "com.apple.CoreSimulator.SimDeviceType.iPhone-16",
+                                           matching[0]["identifier"], evidence / "simulator-boot")
             (evidence / "simulator.json").write_text(json.dumps({"udid": udid, "runtime": matching[0]}, indent=2) + "\n")
-            subprocess.run(["xcrun", "simctl", "boot", udid], check=True, timeout=60)
-            subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], check=True, timeout=180)
             command = [
                 "xcodebuild", "test", "-scheme", MODULE, "-configuration", "Debug",
                 "-sdk", "iphonesimulator", "-destination", "id=" + udid,

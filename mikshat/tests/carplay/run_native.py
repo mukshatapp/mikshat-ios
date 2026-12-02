@@ -19,6 +19,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "mikshat/tests/update-native"))
 import rotation_diagnostic as native
+from simulator_boot import create_booted_simulator
 
 
 CARPLAY_CLASSES = {
@@ -174,11 +175,10 @@ def main():
                     and runtime.get("version") == "27.0" and "iOS" in runtime.get("identifier", "")]
         if len(matching) != 1:
             raise RuntimeError("Exactly one available iOS 27.0 runtime is required")
-        udid = native.output(["xcrun", "simctl", "create", "Mikshat CarPlay " + options.language,
-                              "com.apple.CoreSimulator.SimDeviceType.iPhone-16", matching[0]["identifier"]])
+        udid = create_booted_simulator("Mikshat CarPlay " + options.language,
+                                       "com.apple.CoreSimulator.SimDeviceType.iPhone-16", matching[0]["identifier"],
+                                       directory / "simulator-boot")
         (directory / "simulator.json").write_text(json.dumps({"udid": udid, "runtime": matching[0]}, indent=2) + "\n")
-        native.command(["xcrun", "simctl", "boot", udid], timeout=60)
-        native.command(["xcrun", "simctl", "bootstatus", udid, "-b"], timeout=180)
         common = ["-workspace", "xcode/omim.xcworkspace", "-scheme", "OMaps", "-configuration", "Debug",
                   "-sdk", "iphonesimulator", "-destination", "id=" + udid,
                   "-destination-timeout", "120", "-derivedDataPath", str(options.derived_data),

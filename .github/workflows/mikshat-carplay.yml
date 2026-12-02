@@ -17,7 +17,7 @@ jobs:
   sdk-preflight:
     name: Weather, entitlement and CarPlay SDK checks
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
@@ -38,6 +38,9 @@ jobs:
         run: |
           git submodule update --init --depth 1 tools/python/twine
           python3 tools/python/generate_ios_localizations.py --check
+      - name: Verify bounded simulator startup recovery
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 -m unittest discover -s mikshat/tests/update-native -p 'test_simulator_boot.py'
       - name: Typecheck and execute the actual public CarPlay actions
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash mikshat/tests/carplay/typecheck_panels.sh
@@ -72,7 +75,7 @@ jobs:
   weather-ui:
     name: Actual compact weather UIKit preflight
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
@@ -96,7 +99,7 @@ jobs:
     name: CarPlay, weather and app regressions (${{ matrix.language }})
     needs: [sdk-preflight, weather-ui]
     runs-on: xcode-27
-    timeout-minutes: 85
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -261,6 +264,7 @@ jobs:
             build/vehicle-routing-verification/*.log
             build/vehicle-routing-verification/screenshots/captures.jsonl
             build/vehicle-routing-verification/native-stacks/
+            build/vehicle-routing-verification/simulator-boot/
             build/pre-upload-metal/
             build/ci-timings/
           retention-days: 7

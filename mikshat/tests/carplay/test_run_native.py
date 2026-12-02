@@ -1,6 +1,11 @@
+from contextlib import redirect_stdout
+import io
+import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import run_native
 
@@ -18,6 +23,28 @@ SUMMARY = "Executed 1 test, with 0 failures (0 unexpected).\n** TEST EXECUTE SUC
 
 class CarPlayNativeResultTests(unittest.TestCase):
     cases = {"CarPlayServiceTests": ["testPanDirectionOffset"]}
+
+    def test_exhausted_boot_recovery_blocks_build_and_native_success(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            runtime = {"isAvailable": True, "version": "27.0",
+                       "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-0"}
+            def output(arguments):
+                return "Xcode 27.0" if arguments == ["xcodebuild", "-version"] else json.dumps({"runtimes": [runtime]})
+            with patch.object(sys, "argv", ["run_native.py", "--language", "ar", "--output-dir", str(directory)]), patch.object(
+                    run_native, "required_cases", return_value=self.cases), patch.object(
+                    run_native.native, "output", side_effect=output), patch.object(
+                    run_native, "create_booted_simulator", side_effect=RuntimeError("Simulator boot recovery exhausted")) as boot, patch.object(
+                    run_native.native, "command") as command, redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(SystemExit, "did not establish"):
+                    run_native.main()
+            command.assert_not_called()
+            boot.assert_called_once_with("Mikshat CarPlay ar", "com.apple.CoreSimulator.SimDeviceType.iPhone-16",
+                                         runtime["identifier"], directory / "simulator-boot")
+            report = json.loads((directory / "summary.json").read_text())
+            self.assertFalse(report["passed"])
+            self.assertEqual(report["classification"], "infrastructureFailed")
+            self.assertIn("exhausted", report["error"])
 
     def analyze(self, text):
         with tempfile.TemporaryDirectory() as directory:

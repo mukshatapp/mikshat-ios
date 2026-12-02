@@ -86,8 +86,8 @@ workflows:
         APP_STORE_APPLE_ID: "6828427541"
         XCODE_WORKSPACE: xcode/omim.xcworkspace
         XCODE_SCHEME: OMaps
-        APP_VERSION: "4.6.23"
-        PREVIOUS_APP_VERSION: "4.6.22"
+        APP_VERSION: "4.6.24"
+        PREVIOUS_APP_VERSION: "4.6.23"
     cache:
       cache_paths:
         - $CM_BUILD_DIR/build/ReleaseDerivedData

@@ -29,6 +29,7 @@ import zipfile
 from xml.parsers.expat import ExpatError
 
 from hang_sampler import BUNDLE, PhaseSampler, captured_text, stack_has_frames
+from simulator_boot import create_booted_simulator
 
 
 CASE = "testSelectedPointStaysAttachedAndResponsiveWhileTheSamePageRotatesRepeatedly"
@@ -641,12 +642,11 @@ def simulator_configuration(destination):
     return matching[0]["identifier"], available
 
 
-def create_simulator(run, runtime, available, simulators):
+def create_simulator(run, runtime, available, simulators, destination):
     run["deviceType"] = device_type(run["family"], available)
-    udid = output(["xcrun", "simctl", "create", "Mikshat verification " + run["id"], run["deviceType"], runtime])
+    udid = create_booted_simulator("Mikshat verification " + run["id"], run["deviceType"], runtime,
+                                   destination / "simulator-boot" / run["id"])
     simulators.append(udid)
-    command(["xcrun", "simctl", "boot", udid])
-    command(["xcrun", "simctl", "bootstatus", udid, "-b"], timeout=180)
     return udid
 
 
@@ -731,7 +731,7 @@ def main():
             (destination / "build-receipt.json").unlink(missing_ok=True)
             runtime, available = simulator_configuration(destination)
             with timed_stage(timings, "build-simulator-startup"):
-                udid = create_simulator(dict(runs[0], id="build-host"), runtime, available, simulators)
+                udid = create_simulator(dict(runs[0], id="build-host"), runtime, available, simulators, destination)
                 build_simulator = udid
             with timed_stage(timings, "build-for-testing"):
                 build_native(destination, derived, udid)
@@ -754,7 +754,7 @@ def main():
                     run["deviceType"] = device_type(run["family"], available)
                 else:
                     with timed_stage(timings, run["id"] + ":simulator-startup"):
-                        udid = create_simulator(run, runtime, available, simulators)
+                        udid = create_simulator(run, runtime, available, simulators, destination)
                 profiles.append(dict(run, udid=udid, runtime=runtime))
                 (destination / ("simulator-profiles-" + run["id"] + ".json")).write_text(json.dumps(profiles, indent=2) + "\n")
                 result = run_profile(run, udid, destination, derived, plan, app, args.production, timings)

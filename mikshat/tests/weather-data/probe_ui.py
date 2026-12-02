@@ -23,6 +23,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "mikshat/tests/carplay"))
 import run_native
+from simulator_boot import create_booted_simulator
 
 MODULE = "MikshatWeatherUIProbe"
 HOST_BUNDLE_ID = "com.mikshat.weather-ui-probe"
@@ -254,11 +255,10 @@ def main():
             schemes = listing.get("workspace", listing.get("project", listing)).get("schemes", [])
             if MODULE not in schemes:
                 raise RuntimeError("The actual hosted weather project did not expose its expected test scheme")
-            udid = output(["xcrun", "simctl", "create", "Mikshat Weather UI Preflight",
-                           "com.apple.CoreSimulator.SimDeviceType.iPhone-16", matching[0]["identifier"]])
+            udid = create_booted_simulator("Mikshat Weather UI Preflight",
+                                           "com.apple.CoreSimulator.SimDeviceType.iPhone-16",
+                                           matching[0]["identifier"], evidence / "simulator-boot")
             (evidence / "simulator.json").write_text(json.dumps({"udid": udid, "runtime": matching[0]}, indent=2) + "\n")
-            subprocess.run(["xcrun", "simctl", "boot", udid], check=True, timeout=60)
-            subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], check=True, timeout=180)
             command = [
                 "xcodebuild", "test", "-project", str(project), "-scheme", MODULE, "-configuration", "Debug",
                 "-sdk", "iphonesimulator", "-destination", "id=" + udid,
