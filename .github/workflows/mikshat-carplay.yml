@@ -17,7 +17,7 @@ jobs:
   sdk-preflight:
     name: Weather, entitlement and CarPlay SDK checks
     runs-on: xcode-27
-    timeout-minutes: 35
+    timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
@@ -38,9 +38,6 @@ jobs:
         run: |
           git submodule update --init --depth 1 tools/python/twine
           python3 tools/python/generate_ios_localizations.py --check
-      - name: Verify bounded simulator startup recovery
-        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
-        run: python3 -m unittest discover -s mikshat/tests/update-native -p 'test_simulator_boot.py'
       - name: Typecheck and execute the actual public CarPlay actions
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash mikshat/tests/carplay/typecheck_panels.sh
@@ -50,9 +47,6 @@ jobs:
           python3 -m unittest discover -s mikshat/tests/carplay -p 'test_*.py'
           python3 -m unittest discover -s mikshat/tests/weather-data -p 'test_*.py'
           python3 -m unittest discover -s mikshat/tests/build-number -p 'test_*.py'
-          python3 -m unittest discover -s mikshat/tests/ci-validation -p 'test_*.py'
-          python3 -m unittest discover -s mikshat/tests/ci-cache -p 'test_*.py'
-          python3 -m unittest discover -s mikshat/tests/ci-timing -p 'test_*.py'
           python3 - <<'PY'
           import importlib.util
           import json
@@ -75,7 +69,7 @@ jobs:
   weather-ui:
     name: Actual compact weather UIKit preflight
     runs-on: xcode-27
-    timeout-minutes: 35
+    timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
@@ -99,7 +93,7 @@ jobs:
     name: CarPlay, weather and app regressions (${{ matrix.language }})
     needs: [sdk-preflight, weather-ui]
     runs-on: xcode-27
-    timeout-minutes: 100
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       matrix:
@@ -131,9 +125,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/SearchDerivedData
-          key: mikshat-carplay-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.language }}
+          key: mikshat-carplay-derived-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.language }}
           restore-keys: |
-            mikshat-carplay-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-
+            mikshat-carplay-derived-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-
+            mikshat-search-derived-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-
       - name: Restore unchanged cached input timestamps
         run: python3 mikshat/tests/carplay/cache_inputs.py restore
       - name: Build and verify CarPlay app-hosted tests
@@ -171,126 +166,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: build/SearchDerivedData
-          key: mikshat-carplay-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.language }}
-
-  pre-upload-native:
-    name: Pre-upload iOS phone/tablet and vehicle regressions
-    needs: [sdk-preflight, weather-ui]
-    runs-on: xcode-27
-    timeout-minutes: 120
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
-      LANG: en_US.UTF-8
-      LC_ALL: en_US.UTF-8
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify native evidence and phase reuse checks
-        run: python3 -m unittest discover -s mikshat/tests/update-native -p 'test_*.py'
-      - name: Record selected toolchain
-        run: |
-          set -euo pipefail
-          printf 'MIKSHAT_XCODE_CACHE_ID=%s\n' "$(xcodebuild -version | tr -cs '[:alnum:]' '-')" >> "$GITHUB_ENV"
-      - name: Fetch pinned dependencies
-        run: git submodule update --init --recursive --depth 1 --jobs 8
-      - name: Prepare existing app resources
-        run: |
-          python3 mikshat/prepare_branding.py
-          python3 mikshat/prepare_satellite.py
-      - name: Verify Metal compiler
-        run: python3 mikshat/tests/update-native/prepare_metal.py build/pre-upload-metal
-      - name: Restore compatible simulator compiler cache
-        uses: actions/cache/restore@v4
-        with:
-          path: build/RotationDiagnosticDerivedData
-          key: mikshat-pre-upload-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            mikshat-pre-upload-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-
-      - name: Restore unchanged cached input timestamps
-        run: >-
-          python3 mikshat/tests/carplay/cache_inputs.py restore
-          --derived-data build/RotationDiagnosticDerivedData
-      - name: Build the phone and tablet application once
-        id: build
-        run: >-
-          python3 mikshat/ci/time_step.py --name simulator-build --
-          python3 mikshat/tests/update-native/rotation_diagnostic.py --production
-          --derived-data build/RotationDiagnosticDerivedData --phase build build/rotation-verification
-      - name: Verify Arabic phone - 37 executions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >-
-          python3 mikshat/ci/time_step.py --name phone-ar --
-          python3 mikshat/tests/update-native/rotation_diagnostic.py --production
-          --derived-data build/RotationDiagnosticDerivedData --phase profile --profile phone-ar build/rotation-verification
-      - name: Verify English phone - 37 executions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >-
-          python3 mikshat/ci/time_step.py --name phone-en --
-          python3 mikshat/tests/update-native/rotation_diagnostic.py --production
-          --derived-data build/RotationDiagnosticDerivedData --phase profile --profile phone-en build/rotation-verification
-      - name: Verify Arabic tablet - 36 executions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >-
-          python3 mikshat/ci/time_step.py --name tablet-ar --
-          python3 mikshat/tests/update-native/rotation_diagnostic.py --production
-          --derived-data build/RotationDiagnosticDerivedData --phase profile --profile tablet-ar build/rotation-verification
-      - name: Verify English tablet - 36 executions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >-
-          python3 mikshat/ci/time_step.py --name tablet-en --
-          python3 mikshat/tests/update-native/rotation_diagnostic.py --production
-          --derived-data build/RotationDiagnosticDerivedData --phase profile --profile tablet-en build/rotation-verification
-      - name: Require all 146 native phone and tablet executions
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >-
-          python3 mikshat/tests/update-native/rotation_diagnostic.py --production
-          --derived-data build/RotationDiagnosticDerivedData --phase finalize build/rotation-verification
-      - name: Verify all 3 vehicle routing cases with active Metal
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >-
-          python3 mikshat/ci/time_step.py --name vehicle-metal --
-          python3 mikshat/tests/update-native/vehicle_routing.py
-          --products build/RotationDiagnosticDerivedData/Build/Products --output-dir build/vehicle-routing-verification
-      - name: Preserve native evidence and phase timings
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mikshat-pre-upload-native-ios27
-          path: |
-            build/rotation-verification/rotation-diagnostics.zip
-            build/rotation-verification/**/*.json
-            build/rotation-verification/**/*.log
-            build/vehicle-routing-verification/*.json
-            build/vehicle-routing-verification/*.jsonl
-            build/vehicle-routing-verification/*.log
-            build/vehicle-routing-verification/screenshots/captures.jsonl
-            build/vehicle-routing-verification/native-stacks/
-            build/vehicle-routing-verification/simulator-boot/
-            build/pre-upload-metal/
-            build/ci-timings/
-          retention-days: 7
-          if-no-files-found: warn
-      - name: Preserve failed native result bundles
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mikshat-pre-upload-native-results-ios27
-          path: |
-            build/rotation-verification/**/*.xcresult/
-            build/vehicle-routing-verification/**/*.xcresult/
-          retention-days: 7
-          if-no-files-found: warn
-      - name: Record current simulator build inputs
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >-
-          python3 mikshat/tests/carplay/cache_inputs.py record
-          --derived-data build/RotationDiagnosticDerivedData
-      - name: Save compatible compiled simulator objects
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && hashFiles('build/RotationDiagnosticDerivedData/mikshat-input-mtimes.json') != '' }}
-        timeout-minutes: 4
-        uses: actions/cache/save@v4
-        with:
-          path: build/RotationDiagnosticDerivedData
-          key: mikshat-pre-upload-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: mikshat-carplay-derived-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.MIKSHAT_XCODE_CACHE_ID }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.language }}
 
   map-core:
     name: Native 2 km map detail and style regressions

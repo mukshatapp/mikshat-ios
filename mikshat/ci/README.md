@@ -1,90 +1,63 @@
-# Verified TestFlight builds
+# iOS validation and TestFlight builds
 
-Full verification runs on GitHub Actions for every push to
-`feature/carplay-controls`. For another branch, manually run **Mikshat CarPlay
-native validation** and **Mikshat outdoor native OpenGL rendering** at that commit.
+The GitHub and Codemagic configuration follows the previously working
+`44b1d8c882a16ea11a494aa51ea7445d2595aa13` workflow, with application and widget
+version 4.6.24 retained. Application code, the selected-place compass preview,
+CarPlay changes, simulator startup recovery, and canonical-path test fixes are
+preserved.
 
-The required checks are listed in `verify_tested_commit.py`. They include the
-existing Arabic and English CarPlay/application suites, SDK/weather/map/GPU
-checks, and **Pre-upload iOS phone/tablet and vehicle regressions**. The latter
-builds the simulator application once, runs 37 Arabic-phone, 37 English-phone,
-36 Arabic-tablet and 36 English-tablet executions, then the 3 active-Metal
-vehicle cases. Each phase is a separate Actions step. Every profile is still
-required, including when an earlier profile fails.
+## GitHub application checks
 
-After all checks succeed, start Codemagic workflow
-`mikshat-ios-testflight`, displayed as **Mikshat iOS - TestFlight (verified
-commit)**, selecting the same immutable commit. Its first step queries GitHub:
-it requires all seven successful checks from the expected Actions workflows and
-the exact checked-out SHA. Missing, running, failed, cancelled or skipped checks,
-an API error, or an older successful run superseded by a new run block upload.
-Wait for validation and restart the same commit; do not bypass the gate.
-`GITHUB_READ_TOKEN` is an optional secret for read access/API quota. It is never
-written into the receipt or timing artifacts.
+Every push to `feature/carplay-controls` runs **Mikshat CarPlay native
+validation** and **Mikshat outdoor native OpenGL rendering**. The former checks
+CarPlay SDK actions, weather UIKit, map-core regressions, and the Arabic and
+English application suites. The latter checks native map rendering.
 
-That workflow does not repeat simulator tests. It still prepares resources,
-checks signing profiles, sets synchronized app/widget versions and the next
-build number, archives a fresh Release IPA, and verifies its versions and
-CarPlay signature/entitlements before its existing TestFlight publisher runs.
-This change does not publish to the public App Store.
+The application runner discovers the current test methods from source, including
+all twelve responsive compass cases. The current inventory is 335 cases per
+language. A configuration rollback does not replace these tests with older
+application code or establish that their failures have been fixed.
 
-## When GitHub Mac runners are unavailable
+Before starting a distribution build, check that the latest GitHub checks for
+the intended commit have succeeded. Codemagic runs independently and does not
+query GitHub check results or require a GitHub read token. Its native validation
+is additional coverage; it does not execute the 335-case application suites.
 
-Use workflow `mikshat-ios-testflight-codemagic`, displayed as **Mikshat iOS -
-TestFlight (Codemagic verification)**. It uses the same Xcode version, Mac mini M2,
-signing identities, version/build allocation, archive, IPA validation and
-TestFlight publisher as the verified-commit workflow.
+## Codemagic distribution
 
-Its initial `--mode codemagic-native-validation` gate requires the exact commit's
-successful Linux map-core and GPU checks from GitHub. The main Actions workflow
-may still be waiting for its Mac jobs. This receipt certifies **Linux evidence
-only**, not complete application validation.
+Select branch `feature/carplay-controls` and the intended commit, then choose
+`mikshat-ios-testflight`, displayed as **Mikshat iOS - signed IPA (manual
+distribution)**. The simulator-only and selected-point diagnostics workflows
+remain available for their original purposes.
 
-The workflow then runs all Mac coverage in the current Codemagic build: catalogs,
-subscription/SDK and harness checks, the actual CarPlay action preflight, weather
-UIKit preflight, all Arabic and English application regressions, all 146
-phone/tablet executions, and all 3 active-Metal vehicle cases. Every command must
-succeed before signing/archive begins. No validation report is restored from
-cache or accepted as a substitute for running a command.
+The distribution workflow prepares the application resources, checks the CarPlay
+provisioning profile and Metal toolchain, and runs the original **Verify Arabic
+and English features before TestFlight upload** step. Its current runner builds
+the phone/tablet products and requires all 146 executions: 37 Arabic phone,
+37 English phone, 36 Arabic tablet and 36 English tablet. It then runs all three
+vehicle-routing cases with active Metal. An incomplete or failed check stops the
+workflow before signing and archive.
 
-The two language runs and subsequent phone/tablet build share compatible Debug
-DerivedData and still call `build-for-testing` each time, allowing incremental
-compilation. Rotation profiles use a fresh, source/product-bound build receipt
-created after the last build. Their four profiles and finalization stay together
-before the vehicle runner or any signing/version mutation.
+After validation, the workflow applies the same distribution profiles, allocates
+a fresh build number, synchronizes application/widget versions, archives a fresh
+Release IPA, and verifies its versions, signature and CarPlay entitlements. Only
+a validated IPA is collected for the existing TestFlight publisher. Public App
+Store submission remains disabled; version 4.6.23 already submitted to Apple is
+not changed by this configuration.
 
-This route removes the wait for GitHub Mac allocation; it does not remove test
-execution or guarantee a particular duration. A first cold Debug plus Release
-build can be substantially longer than a warm build. Native reports, images,
-result bundles and timings are exported from `build/codemagic-validation/` and
-the existing signing/timing artifact paths.
+The exact-commit API approval step and the alternative Codemagic-verification
+workflow are no longer used. Their helper scripts remain available in the
+repository but are not called by the restored distribution workflow.
 
-## Cache and diagnostics
+## Evidence and simulator startup
 
-Debug simulator objects and Release device objects use separate cache paths.
-The timestamp helper checks Xcode, SDK, architecture, configuration and workspace
-compatibility, then restores timestamps only for unchanged content. Missing or
-incompatible metadata causes a rebuild. Cached objects and local JSON receipts
-never certify test success. Xcode still builds the current sources; no built app
-is substituted for a build command.
+Native summaries, rotation diagnostics, vehicle coverage, build logs, signing
+reports and dSYMs remain workflow artifacts. Restored GitHub compiler objects
+are build inputs, never a substitute for successful execution evidence.
 
-Native runners keep test logs and result bundles. Automatic Xcode test diagnostic
-collection is disabled; the rotation runner collects additional heavy diagnostics
-only after a failure. Assertions and case inventories are unchanged.
-
-Simulator startup waits up to 300 seconds and permits one recovery attempt using
-a new isolated device. Only devices created by that startup attempt are cleaned
-up. No global simulator shutdown or service restart is performed. Each output
-root retains `simulator-boot/` command logs and startup results, including failed
-attempts; exhausting both attempts blocks native tests and distribution.
-
-## Comparing elapsed time
-
-Use the same machine class and compare a later small app change after the first
-cache-populating run. Record the commit, Codemagic build ID, cache restore result,
-first gate duration, archive duration, and total build duration. Codemagic exports
-`build/ci-timings/steps.jsonl` and `build/tested-commit/receipt.json`; the native
-Actions artifact `mikshat-pre-upload-native-ios27` includes per-profile timings.
-Keep full verification elapsed time separate from the signed build/dispatch
-time. Queueing, an empty/evicted cache, Xcode changes and Apple processing can
-change the result. No fixed time saving is claimed before this comparison.
+The current startup helper retains bounded boot recovery, isolated device
+cleanup, and per-attempt logs. The phone/tablet runner's default full-execution
+mode remains compatible with the original Codemagic command. Native iOS builds,
+UIKit execution, active Metal and connected physical CarPlay behavior require
+the corresponding macOS or device environment; local Python checks alone do
+not establish those results.
