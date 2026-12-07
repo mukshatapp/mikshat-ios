@@ -1625,7 +1625,22 @@
 "mikshat_copy_coordinates_format" = "Copy coordinates in %@ format";
 
 /* iOS Settings row for the optional iCloud synchronization feature. */
-"mikshat_icloud_sync_title" = "iCloud Synchronization (Beta)";
+"mikshat_icloud_sync_title" = "iCloud Synchronization";
+
+/* iOS Settings entry and title of the Mikshat app information screen. */
+"mikshat_about_title" = "About the app";
+
+/* Application name on the Mikshat app information screen. */
+"mikshat_about_app_name" = "Mikshat";
+
+/* Description of Mikshat's offline mapping features on the iOS app information screen. */
+"mikshat_about_description" = "Mikshat is an app for off-road maps and navigation. Save places, record and share tracks, and use maps offline after downloading them.";
+
+/* Development credit on the Mikshat iOS app information screen. */
+"mikshat_about_developer" = "Programming and development of Mikshat: Al-Hadaf Holding Company";
+
+/* Button opening the Al-Hadaf store from the Mikshat iOS app information screen. */
+"mikshat_about_store" = "Al-Hadaf Store";
 
 /* Mikshat offline map layers and exact search history */
 "mikshat_history_resolve_location" = "Choose a result to save its location";

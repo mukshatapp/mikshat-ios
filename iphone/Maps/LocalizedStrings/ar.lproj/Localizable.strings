@@ -1625,7 +1625,22 @@
 "mikshat_copy_coordinates_format" = "نسخ الإحداثيات بتنسيق %@";
 
 /* iOS Settings row for the optional iCloud synchronization feature. */
-"mikshat_icloud_sync_title" = "مزامنة iCloud (تجريبية)";
+"mikshat_icloud_sync_title" = "مزامنة iCloud";
+
+/* iOS Settings entry and title of the Mikshat app information screen. */
+"mikshat_about_title" = "نبذة عن التطبيق";
+
+/* Application name on the Mikshat app information screen. */
+"mikshat_about_app_name" = "مكشات";
+
+/* Description of Mikshat's offline mapping features on the iOS app information screen. */
+"mikshat_about_description" = "مكشات تطبيق للخرائط البرية والملاحة، يتيح حفظ المواقع وتسجيل المسارات ومشاركتها، واستخدام الخرائط دون إنترنت بعد تحميلها.";
+
+/* Development credit on the Mikshat iOS app information screen. */
+"mikshat_about_developer" = "برمجة وتطوير نسخة مكشات: شركة الهدف القابضة";
+
+/* Button opening the Al-Hadaf store from the Mikshat iOS app information screen. */
+"mikshat_about_store" = "متجر الهدف";
 
 /* Mikshat offline map layers and exact search history */
 "mikshat_history_resolve_location" = "اختر نتيجة لتثبيت الموقع في السجل";
