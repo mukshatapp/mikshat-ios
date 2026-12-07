@@ -170,6 +170,7 @@ final class RootSettingsInteractor {
       }
     case .downloadMaps,
          .mikshatSubscription,
+         .mikshatAbout,
          .mikshatTools,
          .profile,
          .units,
@@ -228,6 +229,10 @@ extension RootSettingsInteractor: SettingsViewControllerInteractor {
   }
 
   private func select(_ setting: RootSettings) {
+    if setting == .mikshatAbout {
+      presenter?.presentMikshatAbout()
+      return
+    }
     if setting == .mikshatSubscription {
       presenter?.presentSubscription()
       return

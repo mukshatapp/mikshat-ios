@@ -760,7 +760,12 @@ UNIT_TEST(MikshatOutdoor_ActualLocalitiesAndReportedTrack)
   TEST(directory && *directory && officialNorth && *officialNorth && officialSouth && *officialSouth,
        ("The real supplementary and both verified official fixtures are required"));
   std::array<std::string, 4> const names = {"خب أبو خصام", "طعس مشرف", "الأمغر", "خب حشمة"};
-  std::array<uint32_t, 4> const supplementaryIndices = {17844, 17877, 17886, 17896};
+  // Stored supplementary-map positions were recorded by the native feature audit.
+  // Keep them separate from the official fixtures, whose positions can differ.
+  std::array<ms::LatLon, 4> const supplementaryLocations = {{{28.5843134721, 41.2758188045},
+                                                            {28.6176802128, 41.2874381340},
+                                                            {28.6293439440, 41.3393791120},
+                                                            {28.7176768217, 41.3749398394}}};
   std::array<ms::LatLon, 4> const officialLocations = {{{28.6001633474, 41.3101644912},
                                                         {28.6177791034, 41.2874998248},
                                                         {28.6294428236, 41.3394434850},
@@ -768,6 +773,7 @@ UNIT_TEST(MikshatOutdoor_ActualLocalitiesAndReportedTrack)
   std::array<std::string, 2> const paths = {std::string(directory) + "/desert-ksa-north.mwm", officialNorth};
   size_t checked = 0;
   uint32_t reportedTrack = 0;
+  uint32_t hamletControl = 0;
   for (size_t map = 0; map < paths.size(); ++map)
   {
     FeaturesFetcher source;
@@ -778,10 +784,9 @@ UNIT_TEST(MikshatOutdoor_ActualLocalitiesAndReportedTrack)
     FeaturesLoaderGuard loader(source.GetDataSource(), registered.first);
     for (size_t named = 0; named < names.size(); ++named)
     {
-      auto const index = map == 0
-                           ? supplementaryIndices[named]
-                           : FindNamedFeature(source, registered.first, names[named], officialLocations[named],
-                                              classif().GetTypeByPath({"place", "locality"}), feature::GeomType::Point);
+      auto const & location = map == 0 ? supplementaryLocations[named] : officialLocations[named];
+      auto const index = FindNamedFeature(source, registered.first, names[named], location,
+                                          classif().GetTypeByPath({"place", "locality"}), feature::GeomType::Point);
       auto feature = loader.GetFeatureByIndex(index);
       bool sameName = false;
       feature->ForEachName([&](int8_t, std::string_view name)
@@ -815,7 +820,9 @@ UNIT_TEST(MikshatOutdoor_ActualLocalitiesAndReportedTrack)
     if (map == 0)
     {
       // An identically named hamlet elsewhere is a settlement, not this locality category.
-      auto hamlet = loader.GetFeatureByIndex(15632);
+      hamletControl = FindNamedFeature(source, registered.first, "الأمغر", {30.8362873794, 37.9523284581},
+                                       classif().GetTypeByPath({"place", "hamlet"}), feature::GeomType::Point);
+      auto hamlet = loader.GetFeatureByIndex(hamletControl);
       TEST(feature::TypesHolder(*hamlet).Has(classif().GetTypeByPath({"place", "hamlet"})), ());
       TEST_EQUAL(feature::GetMikshatOutdoorFeatureVisibility(*hamlet), 0, ());
     }
@@ -854,7 +861,8 @@ UNIT_TEST(MikshatOutdoor_ActualLocalitiesAndReportedTrack)
   TEST_EQUAL(feature::GetMikshatOutdoorFeatureVisibility(*fayda), feature::kMikshatOutdoorVisibility, ());
   TEST_EQUAL(checked, 8, ("All four actual examples in both map sources must be verified"));
   std::cout << "MIKSHAT_REAL_LOCALITY_POLICY {\"sources\":2,\"namedLandmarks\":" << checked
-            << ",\"reportedTrack\":" << reportedTrack << ",\"hamletControl\":15632,\"faydaControl\":" << faydaIndex
+            << ",\"reportedTrack\":" << reportedTrack << ",\"hamletControl\":" << hamletControl
+            << ",\"faydaControl\":" << faydaIndex
             << "}" << std::endl;
 }
 
@@ -875,10 +883,12 @@ UNIT_TEST(MikshatOutdoor_ActualProtectedAreasAcrossSources)
   std::array<std::string, 4> const paths = {std::string(directory) + "/desert-ksa-north.mwm",
                                             std::string(directory) + "/desert-ksa-south.mwm", officialNorth,
                                             officialSouth};
-  std::array<uint32_t, 2> const supplementaryAreas = {36786, 28626};
-  std::array<std::string, 2> const officialNames = {"محمية الأمير محمد بن سلمان الملكية", "محمية جزر فرسان"};
-  std::array<ms::LatLon, 2> const officialLocations = {
-      {{27.0353257466, 36.3903064757}, {16.7586886391, 41.8749974808}}};
+  std::array<std::string, 4> const names = {"محمية الأمير محمد بن سلمان", "محمية جزر فرسان الطبيعية",
+                                           "محمية الأمير محمد بن سلمان الملكية", "محمية جزر فرسان"};
+  std::array<ms::LatLon, 4> const locations = {{{27.0346723218, 36.3894548743},
+                                                {16.5444233377, 42.0545660112},
+                                                {27.0353257466, 36.3903064757},
+                                                {16.7586886391, 41.8749974808}}};
   for (size_t map = 0; map < paths.size(); ++map)
   {
     FeaturesFetcher source;
@@ -887,11 +897,9 @@ UNIT_TEST(MikshatOutdoor_ActualProtectedAreasAcrossSources)
     auto const registered = source.RegisterMap(file);
     TEST_EQUAL(registered.second, MwmSet::RegResult::Success, (paths[map]));
     FeaturesLoaderGuard loader(source.GetDataSource(), registered.first);
-    uint32_t const areaIndex =
-        map < 2 ? supplementaryAreas[map]
-                : FindNamedFeature(source, registered.first, officialNames[map - 2], officialLocations[map - 2],
-                                   classif().GetTypeByPath({"leisure", "nature_reserve"}), feature::GeomType::Area,
-                                   20000.0);
+    uint32_t const areaIndex = FindNamedFeature(source, registered.first, names[map], locations[map],
+                                               classif().GetTypeByPath({"leisure", "nature_reserve"}),
+                                               feature::GeomType::Area, 20000.0);
     auto area = loader.GetFeatureByIndex(areaIndex);
     TEST_EQUAL(area->GetGeomType(), feature::GeomType::Area, (map));
     TEST(area->HasName(), (map));

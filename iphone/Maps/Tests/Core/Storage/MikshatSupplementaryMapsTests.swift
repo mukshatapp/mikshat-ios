@@ -1,8 +1,15 @@
 @testable import Organic_Maps__Debug_
+import CryptoKit
 import XCTest
 import UIKit
 
 final class MikshatSupplementaryMapsTests: XCTestCase {
+  private struct ManifestEntry: Decodable {
+    let file: String
+    let size: UInt64
+    let sha256: String
+  }
+
   private var defaultsSuites: [String] = []
 
   private func isolatedDefaults() -> UserDefaults {
@@ -15,6 +22,29 @@ final class MikshatSupplementaryMapsTests: XCTestCase {
     for name in defaultsSuites { UserDefaults.standard.removePersistentDomain(forName: name) }
     defaultsSuites.removeAll()
     super.tearDown()
+  }
+
+  func testPackagedMapsMatchTheFourMapManifest() throws {
+    let manifestURL = try XCTUnwrap(Bundle.main.url(forResource: "manifest", withExtension: "json",
+                                                   subdirectory: "SupplementaryMaps"))
+    let manifest = try JSONDecoder().decode([ManifestEntry].self, from: Data(contentsOf: manifestURL))
+    let expectedFiles = Set(MikshatSupplementaryMaps.catalog.map { $0.id + ".mwm" })
+    XCTAssertEqual(manifest.count, expectedFiles.count)
+    XCTAssertEqual(Set(manifest.map(\.file)), expectedFiles)
+
+    for entry in manifest {
+      let url = manifestURL.deletingLastPathComponent().appendingPathComponent(entry.file)
+      let input = try FileHandle(forReadingFrom: url)
+      defer { try? input.close() }
+      var digest = SHA256()
+      var size: UInt64 = 0
+      while let chunk = try input.read(upToCount: 1024 * 1024), !chunk.isEmpty {
+        digest.update(data: chunk)
+        size += UInt64(chunk.count)
+      }
+      XCTAssertEqual(size, entry.size, entry.file)
+      XCTAssertEqual(digest.finalize().map { String(format: "%02x", $0) }.joined(), entry.sha256, entry.file)
+    }
   }
 
   @MainActor

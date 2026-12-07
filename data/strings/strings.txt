@@ -47320,8 +47320,38 @@ ar = نسخ الإحداثيات بتنسيق %@
 [mikshat_icloud_sync_title]
 comment = iOS Settings row for the optional iCloud synchronization feature.
 tags = apple-maps
-en = iCloud Synchronization (Beta)
-ar = مزامنة iCloud (تجريبية)
+en = iCloud Synchronization
+ar = مزامنة iCloud
+
+[mikshat_about_title]
+comment = iOS Settings entry and title of the Mikshat app information screen.
+tags = apple-maps
+en = About the app
+ar = نبذة عن التطبيق
+
+[mikshat_about_app_name]
+comment = Application name on the Mikshat app information screen.
+tags = apple-maps
+en = Mikshat
+ar = مكشات
+
+[mikshat_about_description]
+comment = Description of Mikshat's offline mapping features on the iOS app information screen.
+tags = apple-maps
+en = Mikshat is an app for off-road maps and navigation. Save places, record and share tracks, and use maps offline after downloading them.
+ar = مكشات تطبيق للخرائط البرية والملاحة، يتيح حفظ المواقع وتسجيل المسارات ومشاركتها، واستخدام الخرائط دون إنترنت بعد تحميلها.
+
+[mikshat_about_developer]
+comment = Development credit on the Mikshat iOS app information screen.
+tags = apple-maps
+en = Programming and development of Mikshat: Al-Hadaf Holding Company
+ar = برمجة وتطوير نسخة مكشات: شركة الهدف القابضة
+
+[mikshat_about_store]
+comment = Button opening the Al-Hadaf store from the Mikshat iOS app information screen.
+tags = apple-maps
+en = Al-Hadaf Store
+ar = متجر الهدف
 
 [CFBundleDisplayName]
 comment = Localized iOS app and Live Activity extension display name.

@@ -5,6 +5,7 @@ enum RootSettingsSection: String, CaseIterable, Hashable {
   case navigation
   case network
   case privacy
+  case about
 }
 
 enum RootSettings: String, Hashable {
@@ -31,12 +32,13 @@ enum RootSettings: String, Hashable {
   case voiceInstructions
   case routingOptions
   case searchHistory
+  case mikshatAbout
 }
 
 extension RootSettingsSection {
   var title: String? {
     switch self {
-    case .profile: nil
+    case .profile, .about: nil
     case .general: L("general_settings")
     case .map: L("map")
     case .navigation: L("prefs_group_route")
@@ -47,7 +49,7 @@ extension RootSettingsSection {
 
   var footer: String? {
     switch self {
-    case .profile, .map, .navigation, .network, .privacy: nil
+    case .profile, .map, .navigation, .network, .privacy, .about: nil
     case .general: nil
     }
   }
@@ -57,6 +59,7 @@ extension RootSettings {
   var title: String {
     switch self {
     case .mikshatSubscription: return MikshatSubscriptionText.text(ar: "اشتراك مكشات", en: "Mikshat subscription")
+    case .mikshatAbout: return L("mikshat_about_title")
     case .downloadMaps: return L("download_maps")
     case .mikshatTools: return L("mikshat_compass_settings")
     case .profile: return L("profile")
@@ -86,7 +89,7 @@ extension RootSettings {
 extension RootSettings {
   var screen: SettingsScreen? {
     switch self {
-    case .mikshatSubscription: return nil
+    case .mikshatSubscription, .mikshatAbout: return nil
     case .downloadMaps: return nil
     case .mikshatTools: return .mikshatTools
     case .profile: return .profile

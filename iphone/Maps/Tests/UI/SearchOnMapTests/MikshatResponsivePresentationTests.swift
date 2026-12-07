@@ -153,6 +153,184 @@ final class MikshatResponsivePresentationTests: XCTestCase {
   }
 
   @MainActor
+  func testRootSettingsKeepsHiddenOptionsOutAndPresentsTheAboutPage() async throws {
+    let originalSettings = [Settings.zoomButtonsEnabled(), Settings.perspectiveViewEnabled(),
+                            Settings.autoZoomEnabled(), Settings.iCLoudSynchronizationEnabled()]
+    let settings = try XCTUnwrap(SettingsBuilder.buildRoot() as? RootSettingsViewController)
+    let navigation = UINavigationController(rootViewController: settings)
+    let isRightToLeft = Bundle.main.preferredLocalizations.first?.hasPrefix("ar") == true
+    let host = PresentationUIKitHost(navigation, size: CGSize(width: 390, height: 844),
+                                    isRightToLeft: isRightToLeft)
+    defer {
+      navigation.dismiss(animated: false)
+      host.close()
+    }
+    try await sceneWait("The production Settings table must finish loading") {
+      settings.tableView.numberOfSections > 0
+    }
+    let dataSource = try XCTUnwrap(settings.tableView.dataSource as?
+      UITableViewDiffableDataSource<RootSettingsSection, RootSettings>)
+    let snapshot = dataSource.snapshot()
+    XCTAssertFalse(snapshot.itemIdentifiers.contains(.mapTiles))
+    XCTAssertFalse(snapshot.itemIdentifiers.contains(.routingOptions))
+    XCTAssertTrue(snapshot.itemIdentifiers.contains(.iCloud))
+    XCTAssertEqual(snapshot.sectionIdentifiers.last, .about)
+    XCTAssertEqual(snapshot.itemIdentifiers(inSection: .about), [.mikshatAbout])
+    for section in snapshot.sectionIdentifiers {
+      XCTAssertFalse(snapshot.itemIdentifiers(inSection: section).isEmpty,
+                     "Hiding settings must not leave an empty section")
+    }
+
+    let iCloudIndexPath = try XCTUnwrap(dataSource.indexPath(for: .iCloud))
+    settings.tableView.scrollToRow(at: iCloudIndexPath, at: .middle, animated: false)
+    settings.tableView.layoutIfNeeded()
+    let iCloudCell = try XCTUnwrap(settings.tableView.cellForRow(at: iCloudIndexPath))
+    let iCloudLabels = presentationDescendants(iCloudCell).compactMap { ($0 as? UILabel)?.text }
+    XCTAssertTrue(iCloudLabels.contains(L("mikshat_icloud_sync_title")))
+    XCTAssertFalse(iCloudLabels.contains { $0.localizedCaseInsensitiveContains("experimental") || $0.contains("تجريبية") })
+
+    let indexPath = try XCTUnwrap(dataSource.indexPath(for: .mikshatAbout))
+    settings.tableView.scrollToRow(at: indexPath, at: .bottom, animated: false)
+    settings.tableView.layoutIfNeeded()
+    let cell = try XCTUnwrap(settings.tableView.cellForRow(at: indexPath))
+    XCTAssertTrue(presentationDescendants(cell).compactMap { $0 as? UILabel }
+      .contains { $0.text == L("mikshat_about_title") })
+    try attachSettingsScreenshot(host.container.view, name: "about-entry")
+    settings.tableView(settings.tableView, didSelectRowAt: indexPath)
+    let presentedAbout = {
+      (settings.presentedViewController ?? navigation.presentedViewController ??
+        host.window.rootViewController?.presentedViewController) as? MikshatAboutViewController
+    }
+    try await sceneWait("The About row must finish presenting the real About page") {
+      guard let about = presentedAbout() else { return false }
+      return about.viewIfLoaded?.window != nil && !about.isBeingPresented
+    }
+    let about = try XCTUnwrap(presentedAbout())
+    let close = try XCTUnwrap(try presentationElement("mikshat.about.close", in: about.view) as? UIButton)
+    close.sendActions(for: .touchUpInside)
+    try await sceneWait("Closing About must return to the same Settings page") {
+      presentedAbout() == nil && settings.viewIfLoaded?.window != nil
+    }
+    XCTAssertTrue(navigation.topViewController === settings)
+    XCTAssertEqual(dataSource.snapshot().itemIdentifiers, snapshot.itemIdentifiers)
+    XCTAssertEqual([Settings.zoomButtonsEnabled(), Settings.perspectiveViewEnabled(),
+                    Settings.autoZoomEnabled(), Settings.iCLoudSynchronizationEnabled()], originalSettings)
+  }
+
+  @MainActor
+  func testAboutContentStaysReadableAcrossSizesAppearanceAndAccessibilityType() throws {
+    let isRightToLeft = Bundle.main.preferredLocalizations.first?.hasPrefix("ar") == true
+    for style in [UIUserInterfaceStyle.light, .dark] {
+      for category in [UIContentSizeCategory.large, .accessibilityExtraExtraExtraLarge] {
+        let about = MikshatAboutViewController()
+        let host = PresentationUIKitHost(about, size: CGSize(width: 320, height: 568),
+                                        isRightToLeft: isRightToLeft)
+        defer { host.close() }
+        host.window.overrideUserInterfaceStyle = style
+        for (name, size) in [("compact-phone", CGSize(width: 320, height: 568)),
+                               ("phone-landscape", CGSize(width: 568, height: 320)),
+                               ("tablet-landscape", CGSize(width: 1024, height: 768))] {
+          host.resize(size)
+          host.container.setOverrideTraitCollection(UITraitCollection(traitsFrom: [
+            about.traitCollection, UITraitCollection(userInterfaceStyle: style),
+            UITraitCollection(preferredContentSizeCategory: category),
+          ]), forChild: about)
+          for _ in 0..<3 {
+            about.view.setNeedsLayout()
+            about.view.layoutIfNeeded()
+          }
+          XCTAssertEqual(about.traitCollection.userInterfaceStyle, style)
+          XCTAssertEqual(about.traitCollection.preferredContentSizeCategory, category)
+          let scroll = try XCTUnwrap(try presentationElement("mikshat.about.scroll", in: about.view) as? UIScrollView)
+          let title = try XCTUnwrap(try presentationElement("mikshat.about.title", in: about.view) as? UILabel)
+          let close = try XCTUnwrap(try presentationElement("mikshat.about.close", in: about.view) as? UIButton)
+          let store = try XCTUnwrap(try presentationElement("mikshat.about.store", in: about.view) as? UIButton)
+          let logo = try XCTUnwrap(try presentationElement("mikshat.about.logo", in: about.view) as? UIImageView)
+          XCTAssertNotNil(logo.image)
+          XCTAssertFalse((logo.accessibilityLabel ?? "").isEmpty)
+          XCTAssertFalse(scroll.hasAmbiguousLayout)
+          XCTAssertGreaterThan(scroll.contentSize.height, 0)
+          let safe = about.view.safeAreaLayoutGuide.layoutFrame
+          for action in [close, store] {
+            XCTAssertGreaterThanOrEqual(action.bounds.width, 44)
+            XCTAssertGreaterThanOrEqual(action.bounds.height, 44)
+            XCTAssertTrue(action.isEnabled)
+            XCTAssertFalse((action.accessibilityLabel ?? "").isEmpty)
+          }
+          let titleRect = title.convert(title.bounds, to: about.view)
+          let closeRect = close.convert(close.bounds, to: about.view)
+          XCTAssertTrue(safe.insetBy(dx: -1, dy: -1).contains(closeRect))
+          assertHorizontallyContained(titleRect, in: safe)
+          XCTAssertFalse(titleRect.intersects(closeRect))
+          for suffix in ["name", "description", "developer"] {
+            let label = try XCTUnwrap(try presentationElement("mikshat.about." + suffix, in: about.view) as? UILabel)
+            XCTAssertFalse((label.text ?? "").isEmpty)
+            XCTAssertGreaterThan(label.bounds.height, 0)
+            assertHorizontallyContained(label.convert(label.bounds, to: scroll), in: scroll.bounds)
+            if label.numberOfLines == 0 {
+              let fitting = label.sizeThatFits(CGSize(width: label.bounds.width, height: .greatestFiniteMagnitude))
+              XCTAssertLessThanOrEqual(fitting.height, label.bounds.height + 1,
+                                       "About text must wrap without being clipped")
+            }
+          }
+          let labels = presentationDescendants(about.view).compactMap { ($0 as? UILabel)?.text }
+          for key in ["CFBundleShortVersionString", "CFBundleVersion"] {
+            if let version = Bundle.main.object(forInfoDictionaryKey: key) as? String, !version.isEmpty {
+              XCTAssertFalse(labels.contains(version), "The About page must not display app/build version values")
+            }
+          }
+          let appearance = style == .dark ? "dark" : "light"
+          let type = category == .large ? "regular" : "accessibility"
+          scroll.setContentOffset(.zero, animated: false)
+          try attachSettingsScreenshot(host.container.view, name: "about-\(name)-\(appearance)-\(type)-top")
+          scroll.scrollRectToVisible(store.convert(store.bounds, to: scroll), animated: false)
+          about.view.layoutIfNeeded()
+          XCTAssertTrue(scroll.bounds.insetBy(dx: -1, dy: -1).contains(store.convert(store.bounds, to: scroll)),
+                        "The store action must remain reachable by scrolling")
+          try attachSettingsScreenshot(host.container.view, name: "about-\(name)-\(appearance)-\(type)-store")
+        }
+      }
+    }
+  }
+
+  @MainActor
+  func testAboutStoreActionUsesTheApprovedURL() throws {
+    var openedURLs: [URL] = []
+    let about = MikshatAboutViewController(openURL: { openedURLs.append($0) })
+    let host = PresentationUIKitHost(about, size: CGSize(width: 390, height: 844))
+    defer { host.close() }
+    let scroll = try XCTUnwrap(try presentationElement("mikshat.about.scroll", in: about.view) as? UIScrollView)
+    let store = try XCTUnwrap(try presentationElement("mikshat.about.store", in: about.view) as? UIButton)
+    scroll.scrollRectToVisible(store.convert(store.bounds, to: scroll), animated: false)
+    store.sendActions(for: .touchUpInside)
+    XCTAssertEqual(openedURLs, [try XCTUnwrap(URL(string: "https://hdf.com.sa/ar"))])
+    XCTAssertNil(about.presentedViewController, "Opening the store must use the external URL action")
+  }
+
+  @MainActor
+  private func attachSettingsScreenshot(_ view: UIView, name: String) throws {
+    let validName = name.range(of: "^[a-z0-9-]{1,96}$", options: .regularExpression) != nil
+    guard validName else {
+      XCTFail("Settings screenshot names must be bounded identifiers")
+      throw NSError(domain: "MikshatSettingsScreenshots", code: 1)
+    }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 2
+    let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { view.layer.render(in: $0.cgContext) }
+    let data = try XCTUnwrap(image.pngData())
+    let documents = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
+    let directory = documents.appendingPathComponent("MikshatSettingsTestImages", isDirectory: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let filename = "settings-" + name + ".png"
+    try data.write(to: directory.appendingPathComponent(filename), options: .atomic)
+    let attachment = XCTAttachment(image: image)
+    attachment.name = filename
+    attachment.lifetime = .keepAlways
+    add(attachment)
+    print("MIKSHAT_SETTINGS_IMAGE " + filename)
+  }
+
+  @MainActor
   private func attachPresentationScreenshot(_ view: UIView, name: String) throws {
     let format = UIGraphicsImageRendererFormat()
     format.scale = 2

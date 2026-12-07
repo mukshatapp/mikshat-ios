@@ -4,7 +4,7 @@ import XCTest
 import UIKit
 
 final class PlacePageSourceMetadataTests: XCTestCase {
-  // Raw description and coordinates verified in desert-ksa-south.mwm, feature 25725.
+  // Historical South-map metadata retained as a filtering/layout stub, not a current map index.
   private let copyright = "الحقوق محفوظة لتطبيق خرائط الصحراء"
 
   func test_SourceCopyrightDescriptionIsOmitted() {

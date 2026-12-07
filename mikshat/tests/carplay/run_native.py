@@ -6,12 +6,14 @@ CarPlay display connection, signed entitlement verification or vehicle testing.
 """
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
 from pathlib import Path
 import plistlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -151,6 +153,29 @@ def analyze(log, cases):
     return result
 
 
+def collect_settings_images(udid, directory):
+    container = Path(native.output(["xcrun", "simctl", "get_app_container", udid,
+                                    "com.mikshat.maps.debug", "data"]).strip())
+    source = container / "Documents/MikshatSettingsTestImages"
+    images = sorted(path for path in source.glob("settings-*.png")
+                    if re.fullmatch(r"settings-[a-z0-9-]+\.png", path.name) and path.is_file())
+    if not images:
+        raise RuntimeError("The native settings and app information screenshots are missing")
+    directory.mkdir(parents=True, exist_ok=True)
+    for previous in directory.glob("*.png"):
+        previous.unlink()
+    records = []
+    for path in images:
+        payload = path.read_bytes()
+        if not payload.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise RuntimeError("Invalid native settings screenshot: " + path.name)
+        shutil.copy2(path, directory / path.name)
+        records.append({"name": path.name, "bytes": len(payload),
+                        "sha256": hashlib.sha256(payload).hexdigest()})
+    (directory / "manifest.json").write_text(json.dumps({"images": records}, indent=2) + "\n")
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--language", choices=("ar", "en"), required=True)
@@ -259,6 +284,7 @@ def main():
             for line in image_lines:
                 if line.startswith("MIKSHAT_CARPLAY_PREVIEW ") and len(line) <= 200_000:
                     print(line, flush=True)
+            summary["nativeSettingsImages"] = collect_settings_images(udid, directory / "settings-images")
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         summary["passed"] = False
         summary["error"] = str(error)

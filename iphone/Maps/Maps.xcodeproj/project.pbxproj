@@ -711,6 +711,7 @@
 		A13813000000000000000002 /* TransportRulerAppearanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13813000000000000000001 /* TransportRulerAppearanceTests.swift */; };
 		A6B8C0010000000000000001 /* MikshatNavigationMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B8C0010000000000000002 /* MikshatNavigationMath.swift */; };
 		A6B8C0010000000000000003 /* MikshatToolsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B8C0010000000000000004 /* MikshatToolsViewController.swift */; };
+		A6B8A0070000000000000001 /* MikshatAboutViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B8A0070000000000000002 /* MikshatAboutViewController.swift */; };
 		A6B8C0020000000000000001 /* MikshatInterface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B8C0020000000000000002 /* MikshatInterface.swift */; };
 		A6B8C0020000000000000003 /* MikshatCoordinateInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B8C0020000000000000004 /* MikshatCoordinateInputView.swift */; };
 		A6B8C0020000000000000005 /* MikshatNavigationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B8C0020000000000000006 /* MikshatNavigationCoordinator.swift */; };
@@ -1726,6 +1727,7 @@
 		A13813000000000000000001 /* TransportRulerAppearanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportRulerAppearanceTests.swift; sourceTree = "<group>"; };
 		A6B8C0010000000000000002 /* MikshatNavigationMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatNavigationMath.swift; path = UI/Mikshat/MikshatNavigationMath.swift; sourceTree = SOURCE_ROOT; };
 		A6B8C0010000000000000004 /* MikshatToolsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatToolsViewController.swift; path = UI/Mikshat/MikshatToolsViewController.swift; sourceTree = SOURCE_ROOT; };
+		A6B8A0070000000000000002 /* MikshatAboutViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatAboutViewController.swift; path = UI/Mikshat/MikshatAboutViewController.swift; sourceTree = SOURCE_ROOT; };
 		A6B8C0020000000000000002 /* MikshatInterface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatInterface.swift; path = UI/Mikshat/MikshatInterface.swift; sourceTree = SOURCE_ROOT; };
 		A6B8C0020000000000000004 /* MikshatCoordinateInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatCoordinateInputView.swift; path = UI/Mikshat/MikshatCoordinateInputView.swift; sourceTree = SOURCE_ROOT; };
 		A6B8C0020000000000000006 /* MikshatNavigationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatNavigationCoordinator.swift; path = UI/Mikshat/MikshatNavigationCoordinator.swift; sourceTree = SOURCE_ROOT; };
@@ -2207,6 +2209,7 @@
 				A70DB483DAB1AEC676B45A95 /* MikshatSubscriptionEntitlement.swift */,
 				A6B8C0030000000000000004 /* GOOGLE.sqlitedb */,
 				A6B8C0030000000000000006 /* MikshatSatellite.json */,
+				A6B8A0070000000000000002 /* MikshatAboutViewController.swift */,
 				A6B8C0020000000000000002 /* MikshatInterface.swift */,
 				A6B8C0010000000000000004 /* MikshatToolsViewController.swift */,
 				A6B8C0010000000000000002 /* MikshatNavigationMath.swift */,
@@ -5014,6 +5017,7 @@
 				70DF57533788C54F39F6C529 /* MikshatSubscriptions.swift in Sources */,
 				23521C487034AFC128C157B1 /* MikshatSubscriptionStore.swift in Sources */,
 				E0DAE73E2AFF56F300E166F0 /* MikshatSubscriptionEntitlement.swift in Sources */,
+				A6B8A0070000000000000001 /* MikshatAboutViewController.swift in Sources */,
 				A6B8C0020000000000000001 /* MikshatInterface.swift in Sources */,
 				A6B8C0010000000000000003 /* MikshatToolsViewController.swift in Sources */,
 				A6B8C0010000000000000001 /* MikshatNavigationMath.swift in Sources */,

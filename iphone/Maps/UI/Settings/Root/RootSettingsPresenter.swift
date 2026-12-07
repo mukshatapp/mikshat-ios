@@ -26,6 +26,13 @@ final class RootSettingsPresenter {
     }
   }
 
+  func presentMikshatAbout() {
+    Task { @MainActor [weak self] in
+      guard let controller = self?.viewController, controller.presentedViewController == nil else { return }
+      controller.present(MikshatAboutViewController(), animated: true)
+    }
+  }
+
   func presentRoutingProfiles() {
     let alert = UIAlertController(title: L("driving_options_title"), message: nil, preferredStyle: .alert)
     for type in MWMRouterType.allCases where !RoutingOptions(routerType: type).supportedOptions.isEmpty {
@@ -109,6 +116,8 @@ final class RootSettingsPresenter {
                                items: networkItems(state)),
       SettingsSectionViewModel(section: .privacy,
                                items: privacyItems(state)),
+      SettingsSectionViewModel(section: .about,
+                               items: [SettingsItemViewModel(setting: .mikshatAbout, kind: .link)]),
     ]
   }
 
@@ -149,8 +158,6 @@ final class RootSettingsPresenter {
                             kind: .switcher(isOn: state.largeFontSize, isEnabled: true)),
       SettingsItemViewModel(setting: .transliteration,
                             kind: .switcher(isOn: state.transliteration, isEnabled: true)),
-      SettingsItemViewModel(setting: .mapTiles,
-                            kind: .link),
     ]
   }
 
@@ -162,8 +169,6 @@ final class RootSettingsPresenter {
                             kind: .switcher(isOn: state.autoZoomEnabled, isEnabled: true)),
       SettingsItemViewModel(setting: .voiceInstructions,
                             detail: state.ttsEnabled ? L("on") : L("off"),
-                            kind: .link),
-      SettingsItemViewModel(setting: .routingOptions,
                             kind: .link),
     ]
   }

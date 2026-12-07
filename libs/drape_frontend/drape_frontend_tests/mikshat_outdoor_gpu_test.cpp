@@ -37,6 +37,7 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -72,6 +73,30 @@ public:
     auto feature = m_loader->GetFeatureByIndex(index);
     TEST(feature, (index));
     return feature;
+  }
+
+  uint32_t FindNamed(std::string_view name, ms::LatLon const & location, uint32_t type,
+                     feature::GeomType geometry) const
+  {
+    // Releases renumber features; retain the audited example's identity and location.
+    double constexpr radiusMeters = 1000.0;
+    auto const center = mercator::FromLatLon(location);
+    auto const rect = mercator::RectByCenterXYAndSizeInMeters(center, radiusMeters);
+    std::vector<uint32_t> matches;
+    m_source.ForEachInRectForMWM([&](FeatureType & candidate)
+    {
+      if (candidate.GetGeomType() != geometry || !feature::TypesHolder(candidate).Has(type) ||
+          mercator::DistanceOnEarth(feature::GetCenter(candidate), center) > radiusMeters)
+        return;
+      bool named = false;
+      candidate.ForEachName([&](int8_t, std::string_view value) { named = named || value == name; });
+      if (named)
+        matches.push_back(candidate.GetID().m_index);
+    }, rect, scales::GetUpperScale(), m_loader->GetId());
+    std::sort(matches.begin(), matches.end());
+    matches.erase(std::unique(matches.begin(), matches.end()), matches.end());
+    TEST_EQUAL(matches.size(), 1, ("Require one actual audited fixture near its stored position", name, location));
+    return matches.front();
   }
 
   uint32_t FindElectricLine() const
@@ -278,9 +303,15 @@ void CheckSolidPath(QImage const & image, FeatureType & feature, ScreenBase cons
 UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualLocalityCaptions15km)
 {
   ActualMap const north(RequiredEnvironment("MIKSHAT_SUPPLEMENTARY_MAPS_DIR") + "/desert-ksa-north.mwm");
-  std::array<uint32_t, 4> constexpr indices = {17844, 17877, 17886, 17896};
-  for (auto const index : indices)
+  std::array<std::string_view, 4> const names = {"خب أبو خصام", "طعس مشرف", "الأمغر", "خب حشمة"};
+  std::array<ms::LatLon, 4> const locations = {{{28.584313472118733, 41.27581880447133},
+                                              {28.617680212840796, 41.287438134010415},
+                                              {28.629343944018682, 41.3393791119708},
+                                              {28.71767682167527, 41.37493983935519}}};
+  for (size_t named = 0; named < names.size(); ++named)
   {
+    auto const index = north.FindNamed(names[named], locations[named], classif().GetTypeByPath({"place", "locality"}),
+                                       feature::GeomType::Point);
     auto feature = north.Get(index);
     TEST(feature::TypesHolder(*feature).Has(classif().GetTypeByPath({"place", "locality"})), (index));
     auto const screen = ScreenFor(feature->GetCenter(), 15000.0);
@@ -300,9 +331,13 @@ UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualLocalityCaptions15km)
 UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualDirtAndWadi20km)
 {
   ActualMap const south(RequiredEnvironment("MIKSHAT_SUPPLEMENTARY_MAPS_DIR") + "/desert-ksa-south.mwm");
-  for (auto const index : {89455u, 65436u})
+  for (bool const dirt : {true, false})
   {
-    bool const dirt = index == 89455;
+    auto const index = dirt
+                           ? south.FindNamed("ردمية عسعس - مشرفة عسعس", {25.04631318420357, 43.22231230420924},
+                                             classif().GetTypeByPath({"highway", "track"}), feature::GeomType::Line)
+                           : south.FindNamed("شعيب الأمغر", {24.283456319894686, 46.481163824200095},
+                                             classif().GetTypeByPath({"waterway", "river"}), feature::GeomType::Line);
     auto feature = south.Get(index);
     TEST_EQUAL(feature->GetGeomType(), feature::GeomType::Line, (index));
     TEST(dirt ? ftypes::IsUnpavedRoad(feature::TypesHolder(*feature))
@@ -338,8 +373,9 @@ UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualDirtAndWadi20km)
 UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualProtectedBoundary50To2km)
 {
   ActualMap const north(RequiredEnvironment("MIKSHAT_SUPPLEMENTARY_MAPS_DIR") + "/desert-ksa-north.mwm");
-  uint32_t constexpr kIndex = 36786;
-  auto feature = north.Get(kIndex);
+  auto const index = north.FindNamed("محمية الأمير محمد بن سلمان", {27.034672321842436, 36.389454874317764},
+                                     classif().GetTypeByPath({"leisure", "nature_reserve"}), feature::GeomType::Area);
+  auto feature = north.Get(index);
   TEST_EQUAL(feature->GetGeomType(), feature::GeomType::Area, ());
   std::vector<m2::PointD> triangles;
   feature->ForEachTriangle([&](auto const & a, auto const & b, auto const & c)
@@ -384,8 +420,8 @@ UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualProtectedBoundary50To
       apply.ProcessAreaOutlines(style.m_areaOutlineRules);
     });
     auto const & image = fixture.GetLastImage();
-    SaveFrame(image, "protected-area-36786-" + std::to_string(static_cast<int>(ruler)) + "m", "desert-ksa-north",
-              kIndex, screen);
+    SaveFrame(image, "protected-area-" + std::to_string(index) + "-" + std::to_string(static_cast<int>(ruler)) + "m",
+              "desert-ksa-north", index, screen);
     TEST_GREATER(CountPixels(image, IsPurpleBorder), 50,
                  ("The genuine purple boundary must survive every frame", ruler));
     auto const lightPurple = CountPixels(image, IsLightPurple);

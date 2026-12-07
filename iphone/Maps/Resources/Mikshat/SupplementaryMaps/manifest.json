@@ -1,15 +1,15 @@
 [
   {
     "file": "desert-ksa-north.mwm",
-    "size": 23388958,
-    "crc32": "788522bd",
-    "sha256": "d814a7c8d254549c8b907e299d1942e2fed540c20ffb07a6bf77bba98ab191ff"
+    "size": 32394579,
+    "crc32": "1f6dc2ff",
+    "sha256": "c3af67803ad8c3f435b2f7f598d84417001f6338d63d8b1f33f359ade00daf93"
   },
   {
     "file": "desert-ksa-south.mwm",
-    "size": 15725867,
-    "crc32": "c0ef7fb8",
-    "sha256": "7bff3499849da597cd865f8e6a422c46df4bbf85ffeb5571b5eaeddb3294dff4"
+    "size": 21116794,
+    "crc32": "9ecd927e",
+    "sha256": "69c9df86af5eeda14fea808ae6400b91a719e796ad8c4e81c5c86b352f8babc7"
   },
   {
     "file": "desert-kuwait.mwm",
