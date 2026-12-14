@@ -43,6 +43,8 @@ UNIT_CLASS_TEST(TestWithClassificator, RenderOnlyMapDoesNotEnterVillageSearch)
   {
     TestMwmBuilder builder(overlay, DataHeader::MapType::Country);
     builder.Add(TestVillage(point, "Drawn overlay village", "en", 1));
+    builder.Add(TestVillage(mercator::FromLatLon(24.60, 46.50), "Overlay south", "en", 1));
+    builder.Add(TestVillage(mercator::FromLatLon(24.80, 46.80), "Overlay north", "en", 1));
     builder.Finish();
     FilesContainerW container(overlay.GetPath(MapFileType::Map), FileWriter::OP_WRITE_EXISTING);
     container.DeleteSection(SEARCH_INDEX_FILE_TAG);
@@ -51,6 +53,8 @@ UNIT_CLASS_TEST(TestWithClassificator, RenderOnlyMapDoesNotEnterVillageSearch)
   {
     TestMwmBuilder builder(indexed, DataHeader::MapType::Country);
     builder.Add(TestVillage(point, "Indexed village", "en", 1));
+    builder.Add(TestVillage(mercator::FromLatLon(24.60, 46.50), "Indexed south", "en", 1));
+    builder.Add(TestVillage(mercator::FromLatLon(24.80, 46.80), "Indexed north", "en", 1));
     builder.Finish();
   }
 
