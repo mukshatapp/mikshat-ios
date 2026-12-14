@@ -35,8 +35,8 @@ UNIT_CLASS_TEST(TestWithClassificator, RenderOnlyMapDoesNotEnterVillageSearch)
   {
     platform::CountryIndexes::DeleteFromDisk(overlay);
     platform::CountryIndexes::DeleteFromDisk(indexed);
-    overlay.DeleteFromDisk(platform::MapFileType::Map);
-    indexed.DeleteFromDisk(platform::MapFileType::Map);
+    overlay.DeleteFromDisk(MapFileType::Map);
+    indexed.DeleteFromDisk(MapFileType::Map);
   });
 
   auto const point = mercator::FromLatLon(24.7136, 46.6753);
@@ -44,7 +44,7 @@ UNIT_CLASS_TEST(TestWithClassificator, RenderOnlyMapDoesNotEnterVillageSearch)
     TestMwmBuilder builder(overlay, DataHeader::MapType::Country);
     builder.Add(TestVillage(point, "Drawn overlay village", "en", 1));
     builder.Finish();
-    FilesContainerW container(overlay.GetPath(platform::MapFileType::Map), FileWriter::OP_WRITE_EXISTING);
+    FilesContainerW container(overlay.GetPath(MapFileType::Map), FileWriter::OP_WRITE_EXISTING);
     container.DeleteSection(SEARCH_INDEX_FILE_TAG);
     container.Finish();
   }
