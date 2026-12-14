@@ -80,6 +80,8 @@ struct AreaViewParams : CommonViewParams
   // Translucent fills use the opaque fill program too, to share one bucket and blend in their paint order.
   // The Less depth test keeps a fill from blending twice with its copy in a tile that is being replaced.
   bool m_blendInPaintOrder = false;
+  // Coplanar coverage fills must blend only once, without moving before background patterns.
+  bool m_blendOnceAtDepth = false;
 };
 
 struct LineViewParams : CommonViewParams

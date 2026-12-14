@@ -12,6 +12,7 @@ set(SRC
   latlon_match_test.cpp
   localities_source_tests.cpp
   locality_finder_test.cpp
+  render_only_locality_test.cpp
   locality_scorer_test.cpp
   locality_selector_test.cpp
   mem_search_index_tests.cpp

@@ -92,7 +92,7 @@ void AreaShape::DrawArea(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batch
                          : gpu::Program::TransparentArea;
   auto state = CreateRenderState(program, m_params.m_depthLayer);
   state.SetDepthTestEnabled(m_params.m_depthTestEnabled);
-  if (m_params.m_blendInPaintOrder)
+  if (m_params.m_blendInPaintOrder || m_params.m_blendOnceAtDepth)
     state.SetDepthFunction(dp::TestFunction::Less);
   state.SetColorTexture(texture);
 

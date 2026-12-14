@@ -275,6 +275,11 @@ void LocalityFinder::LoadVicinity(m2::PointD const & p, bool loadCities, bool lo
       if (!handle.IsAlive())
         return;
 
+      // Render-only maps have geometry but no categories trie for VillageFilter.
+      auto const & value = *handle.GetValue();
+      if (!value.HasSearchIndex() || !value.HasGeometryIndex())
+        return;
+
       static int const scale = GetVillagesScale();
       MwmContext ctx(std::move(handle));
       ctx.ForEachIndex(

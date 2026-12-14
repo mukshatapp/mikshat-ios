@@ -177,6 +177,9 @@ void Platform::GetFontNames(FilesList & res) const
 
   /// @todo Actually, this list should present once in all our code.
   char constexpr const * arrDef[] = {
+#if defined(MUKSHAT_BUNDLED_DESERT_MAPS)
+      "fonts/00_Tajawal-Bold.ttf",
+#endif
       "fonts/00_NotoNaskhArabic-Regular.ttf",
       "fonts/00_NotoSansBengali-Regular.ttf",
       "fonts/00_NotoSansHebrew-Regular.ttf",

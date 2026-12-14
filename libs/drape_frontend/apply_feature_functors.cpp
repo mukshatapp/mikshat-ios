@@ -691,7 +691,15 @@ void ApplyAreaFeature::ProcessRule(drule::AreaRule const & areaRule, double area
   params.m_areaPattern = hatchKey.empty() ? patternKey : hatchKey;
 #if defined(MUKSHAT_LEGACY_SDK_ABI)
   if (hatchKey == kProtectedAreaFillOverlay)
+  {
     params.m_areaPattern = {};
+    // One ground plane gives all reserves the same coverage depth, regardless of layer=*.
+    // Strict Less rejects every second fragment in an overlap, including replacement tiles.
+    params.m_depth = drule::kMinLayeredDepthFg - 0.5;
+    params.m_minPosZ = 0.0f;
+    params.m_posZ = 0.0f;
+    params.m_blendOnceAtDepth = true;
+  }
 #endif
   params.m_baseGtoPScale = m_params.m_currentScaleGtoP;
 
