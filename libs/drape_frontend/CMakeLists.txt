@@ -147,6 +147,7 @@ set(SRC
   route_shape.hpp
   search_mark_overlay_filter.cpp
   search_mark_overlay_filter.hpp
+  reserve_geometry_zoom.hpp
   rule_drawer.cpp
   rule_drawer.hpp
   scenario_manager.cpp

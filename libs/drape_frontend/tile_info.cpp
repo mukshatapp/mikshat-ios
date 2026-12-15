@@ -2,6 +2,7 @@
 #include "drape_frontend/engine_context.hpp"
 #include "drape_frontend/map_data_provider.hpp"
 #include "drape_frontend/metaline_manager.hpp"
+#include "drape_frontend/reserve_geometry_zoom.hpp"
 #include "drape_frontend/rule_drawer.hpp"
 #include "drape_frontend/tile_utils.hpp"
 
@@ -35,7 +36,7 @@ void TileInfo::ReadFeatureIndex(MapDataProvider const & model)
       lastMwm = id.m_mwmId;
     }
     m_featureInfo.push_back(id);
-  }, GetTileKey().GetWrappedDataRect(), GetZoomLevel());
+  }, GetTileKey().GetWrappedDataRect(), ReserveFeatureIndexZoom(GetZoomLevel()));
 }
 
 void TileInfo::ReadFeatures(MapDataProvider const & model)

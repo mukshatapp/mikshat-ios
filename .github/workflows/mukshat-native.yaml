@@ -1,7 +1,7 @@
 name: Mukshat native compatibility build
 on:
   push:
-    branches: [codex/mukshat-car-api24-26121402]
+    branches: [codex/mukshat-reserves-z7-26121406]
   workflow_dispatch:
 concurrency:
   group: mukshat-native-${{ github.ref }}
@@ -74,15 +74,23 @@ jobs:
       - name: Build actual search regression
         run: |
           cmake -S . -B build-search -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_PCH=OFF -DSKIP_QT_GUI=ON -DSKIP_TOOLS=ON -DSKIP_SANDBOX=ON
-          cmake --build build-search --target search_tests --parallel 3
+          cmake --build build-search --target search_tests drape_frontend_tests --parallel 3
       - name: Render-only layers must not crash locality lookup
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
           set -o pipefail
           ./build-search/search_tests --filter='RenderOnlyMapDoesNotEnterVillageSearch' 2>&1 | tee render-only-search-test.txt
+      - name: Reserve geometry scale policy
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -o pipefail
+          ./build-search/drape_frontend_tests --filter='ReserveGeometryZoom_.*' 2>&1 | tee reserve-geometry-test.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: render-only-search-regression
-          path: render-only-search-test.txt
+          path: |
+            render-only-search-test.txt
+            reserve-geometry-test.txt

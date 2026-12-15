@@ -7,6 +7,7 @@
 #include "drape_frontend/map_data_provider.hpp"
 #include "drape_frontend/metaline_manager.hpp"
 #include "drape_frontend/path_text_shape.hpp"
+#include "drape_frontend/reserve_geometry_zoom.hpp"
 #include "drape_frontend/terrain_shade_shape.hpp"
 #include "drape_frontend/traffic_renderer.hpp"
 
@@ -337,7 +338,7 @@ void RuleDrawer::ProcessLineStyle(FeatureType & f, Stylist const & s)
 {
   bool const isIsoline = m_isIsoline(f);
   ApplyLineFeatureGeometry applyGeom(m_applyParams, f, m_relsSettings, isIsoline);
-  applyGeom.BuildGeometry(m_zoomLevel);
+  applyGeom.BuildGeometry(ReserveGeometryZoom(feature::TypesHolder(f), m_zoomLevel));
 
   if (applyGeom.HasGeometry())
     applyGeom.ProcessLineRules(s.m_lineRules);
@@ -463,7 +464,7 @@ void RuleDrawer::operator()(FeatureType & f)
 
   // FeatureType::GetLimitRect call invokes full geometry reading and decoding.
   // That's why this code follows after all lightweight return options.
-  if (!m_applyParams.m_tileRect.IsIntersect(f.GetLimitRect(m_zoomLevel)))
+  if (!m_applyParams.m_tileRect.IsIntersect(f.GetLimitRect(ReserveGeometryZoom(feature::TypesHolder(f), m_zoomLevel))))
     return;
 
   if (geomType == feature::GeomType::Area)
