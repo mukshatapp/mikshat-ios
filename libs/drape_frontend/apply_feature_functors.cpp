@@ -649,7 +649,8 @@ void ApplyAreaFeature::CalculateBuildingOutline(bool calculateNormals, BuildingO
 }
 
 void ApplyAreaFeature::ProcessAreaRules(drule::AreaRule const * areaRule, drule::AreaRule const * hatchingRule,
-                                        std::string_view hatchKey, std::string_view patternKey)
+                                        std::string_view hatchKey, std::string_view patternKey,
+                                        drule::LineDef const * reserveBorder)
 {
   ASSERT(areaRule || hatchingRule, ());
   ASSERT(HasGeometry(), ());
@@ -657,7 +658,9 @@ void ApplyAreaFeature::ProcessAreaRules(drule::AreaRule const * areaRule, drule:
   if (m_isReserve)
   {
     auto const * borderRule = hatchingRule && hatchingRule->border ? hatchingRule : areaRule;
-    if (borderRule && borderRule->border && borderRule->border->width > 0.0f)
+    if (reserveBorder)
+      ProcessReserveBorder(*reserveBorder);
+    else if (borderRule && borderRule->border && borderRule->border->width > 0.0f)
       ProcessReserveBorder(*borderRule->border);
   }
 

@@ -111,6 +111,8 @@ public:
   drule::ShieldRule const * m_shieldRule = nullptr;
   drule::AreaRule const * m_areaRule = nullptr;
   drule::AreaRule const * m_hatchingRule = nullptr;
+  // Reserve border survives selection of an overlapping military fill.
+  drule::LineDef const * m_reserveBorder = nullptr;
 
   using LineRulesT = buffer_vector<drule::LineRule const *, 4>;
   LineRulesT m_lineRules;

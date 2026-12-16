@@ -1,6 +1,9 @@
 #include "testing/testing.hpp"
 
 #include "drape_frontend/reserve_geometry_zoom.hpp"
+#include "drape_frontend/stylist.hpp"
+#include "indexer/feature.hpp"
+#include "indexer/map_object.hpp"
 
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
@@ -62,3 +65,37 @@ UNIT_TEST(ReserveGeometryZoom_CountryFallbackKeepsOtherFeaturesAtTheirScale)
 }
 
 }  // namespace reserve_geometry_zoom_tests
+
+namespace
+{
+class ReserveMilitaryArea : public osm::MapObject
+{
+public:
+  ReserveMilitaryArea(bool military, bool reserve)
+  {
+    m_geomType = feature::GeomType::Area;
+    m_triangles = {{0.0, 0.0}, {0.01, 0.0}, {0.0, 0.01}};
+    if (reserve)
+      m_types.Add(classif().GetTypeByPath({"boundary", "protected_area"}));
+    if (military)
+      m_types.Add(classif().GetTypeByPath({"landuse", "military"}));
+  }
+};
+}
+
+UNIT_TEST(ReserveBoundary_MilitaryTagDoesNotReplaceReserveBorder)
+{
+  classificator::Load();
+  auto const style = kDefaultMapStyle;
+  for (uint8_t zoom = 7; zoom <= 20; ++zoom)
+  {
+    auto pure = FeatureType::CreateFromMapObject(ReserveMilitaryArea(false, true));
+    auto mixed = FeatureType::CreateFromMapObject(ReserveMilitaryArea(true, true));
+    auto military = FeatureType::CreateFromMapObject(ReserveMilitaryArea(true, false));
+    df::Stylist const a(*pure, zoom, StringUtf8Multilang::kEnglishCode, style);
+    df::Stylist const b(*mixed, zoom, StringUtf8Multilang::kEnglishCode, style);
+    df::Stylist const c(*military, zoom, StringUtf8Multilang::kEnglishCode, style);
+    TEST_EQUAL(a.m_reserveBorder, b.m_reserveBorder, (zoom));
+    TEST(c.m_reserveBorder == nullptr, (zoom));
+  }
+}

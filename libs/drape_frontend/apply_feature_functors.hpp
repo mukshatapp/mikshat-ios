@@ -100,7 +100,8 @@ public:
 
   bool HasGeometry() const { return !m_triangles.empty(); }
   void ProcessAreaRules(drule::AreaRule const * areaRule, drule::AreaRule const * hatchingRule,
-                        std::string_view hatchKey, std::string_view patternKey);
+                        std::string_view hatchKey, std::string_view patternKey,
+                        drule::LineDef const * reserveBorder = nullptr);
 
   struct Edge
   {

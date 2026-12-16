@@ -1,4 +1,5 @@
 #include "drape_frontend/stylist.hpp"
+#include "drape_frontend/reserve_geometry_zoom.hpp"
 #include "drape_frontend/protected_area_presentation.hpp"
 
 #include "indexer/classificator.hpp"
@@ -254,11 +255,16 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
   auto const geomType = types.GetGeomType();
 
   drule::KeysT keys;
+  drule::KeysT reserveKeys;
   for (uint32_t t : types)
   {
     drule::KeysT typeKeys;
     cl.GetObject(t)->GetSuitable(zoomLevel, geomType, typeKeys);
     bool const hasHatching = hatchingChecker(t);
+    feature::TypesHolder singleType(geomType);
+    singleType.Add(t);
+    if (IsReserve(singleType))
+      reserveKeys.insert(reserveKeys.end(), typeKeys.begin(), typeKeys.end());
 
     for (auto & k : typeKeys)
     {
@@ -278,6 +284,19 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
   }
 
   feature::FilterRulesByRuntimeSelector(f, zoomLevel, rules, keys);
+  feature::FilterRulesByRuntimeSelector(f, zoomLevel, rules, reserveKeys);
+  // Do not change area selection/depth: retain only the explicit reserve outline.
+  for (auto const & key : reserveKeys)
+  {
+    if (key.m_type != drule::area)
+      continue;
+    auto const * rule = rules.Find(key)->GetArea();
+    if (rule && rule->border && rule->border->width > 0.0f)
+    {
+      m_reserveBorder = &*rule->border;
+      break;
+    }
+  }
 
   if (keys.empty())
     return;
