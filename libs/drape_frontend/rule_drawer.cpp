@@ -313,7 +313,7 @@ void RuleDrawer::ProcessAreaAndPointStyle(FeatureType & f, Stylist const & s)
 
   if (areaOpacity > 0.0f && !skipTriangles && (s.m_areaRule || s.m_hatchingRule))
   {
-    f.ForEachTriangle(apply, m_zoomLevel);
+    f.ForEachTriangle(apply, ReserveGeometryZoom(types, m_zoomLevel));
     if (apply.HasGeometry())
     {
       std::string_view hatchKey;

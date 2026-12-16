@@ -50,7 +50,7 @@ void LayerRenderer::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::Pr
 
   for (auto & r : m_renderers)
   {
-    if (routingActive && (r.first == gui::WIDGET_COMPASS || r.first == gui::WIDGET_RULER))
+    if (routingActive && r.first == gui::WIDGET_COMPASS)
       continue;
 
     r.second->Render(context, mng, screen);

@@ -13,7 +13,7 @@ UNIT_TEST(ReserveGeometryZoom_IndexScale)
     TEST_EQUAL(df::ReserveFeatureIndexZoom(zoom), zoom == 7 ? 8 : zoom, (zoom));
 }
 
-UNIT_TEST(ReserveGeometryZoom_ReserveLinesOnly)
+UNIT_TEST(ReserveGeometryZoom_ReserveAreasAndLines)
 {
   classificator::Load();
   for (auto const type :
@@ -26,7 +26,7 @@ UNIT_TEST(ReserveGeometryZoom_ReserveLinesOnly)
       feature::TypesHolder types(geom);
       types.Add(type);
       for (int zoom = 0; zoom <= 20; ++zoom)
-        TEST_EQUAL(df::ReserveGeometryZoom(types, zoom), zoom == 7 && geom == feature::GeomType::Line ? 8 : zoom,
+        TEST_EQUAL(df::ReserveGeometryZoom(types, zoom), zoom == 7 && geom != feature::GeomType::Point ? 8 : zoom,
                    (type, geom, zoom));
     }
   }

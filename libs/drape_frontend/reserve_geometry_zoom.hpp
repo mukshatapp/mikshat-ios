@@ -12,13 +12,15 @@ inline int ReserveFeatureIndexZoom(int zoom)
   return zoom == 7 ? 8 : zoom;
 }
 
-inline int ReserveGeometryZoom(feature::TypesHolder const & types, int zoom)
+inline bool IsReserve(feature::TypesHolder const & types)
 {
-  if (zoom != 7 || types.GetGeomType() != feature::GeomType::Line)
-    return zoom;
-
   static ftypes::BaseCheckerEx const reserves(
       {{"boundary", "national_park"}, {"boundary", "protected_area"}, {"leisure", "nature_reserve"}});
-  return reserves(types) ? 8 : zoom;
+  return reserves(types);
+}
+
+inline int ReserveGeometryZoom(feature::TypesHolder const & types, int zoom)
+{
+  return zoom == 7 && types.GetGeomType() != feature::GeomType::Point && IsReserve(types) ? 8 : zoom;
 }
 }  // namespace df

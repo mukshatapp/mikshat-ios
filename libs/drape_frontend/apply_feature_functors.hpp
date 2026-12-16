@@ -2,6 +2,8 @@
 
 #include "drape_frontend/clip_splines_builder.hpp"
 #include "drape_frontend/relations_draw_info.hpp"
+#include "drape_frontend/reserve_boundary.hpp"
+#include "drape_frontend/reserve_geometry_zoom.hpp"
 #include "drape_frontend/shape_view_params.hpp"
 #include "drape_frontend/stylist.hpp"
 
@@ -87,6 +89,7 @@ public:
     , m_minPosZ(minPosZ)
     , m_isBuilding(isBuilding)
     , m_isMwmBorder(isMwmBorder)
+    , m_isReserve(!isBuilding && IsReserve(feature::TypesHolder(f)))
     , m_areaOpacity(areaOpacity)
   {
     m_posZ = posZ;
@@ -134,6 +137,8 @@ private:
   m2::PointD CalculateNormal(m2::PointD const & p1, m2::PointD const & p2, m2::PointD const & p3) const;
   /// @}
 
+  void ProcessReserveBorder(drule::LineDef const & border);
+  ReserveBoundary m_reserveBoundary;
   std::vector<PointT> m_triangles;
 
   /// @todo Factor out to a separate outline-building component.
@@ -145,6 +150,7 @@ private:
   float const m_minPosZ;
   bool const m_isBuilding;
   bool const m_isMwmBorder;
+  bool const m_isReserve;
   // Multiplier applied to area-fill alpha. 1.0 means opaque (normal map); in Satellite mode it is the
   // user-configured "area objects" opacity (0 -> fully hidden, geometry skipped before reaching here).
   float const m_areaOpacity;

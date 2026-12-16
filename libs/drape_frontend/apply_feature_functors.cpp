@@ -514,6 +514,9 @@ void ApplyAreaFeature::operator()(PointT const & p1, PointT const & p2, PointT c
   if (fabs(crossProduct) < kEmptyTriangleS)
     return;
 
+  if (m_isReserve)
+    m_reserveBoundary.AddTriangle(p1, p2, p3);
+
   if (m_isBuilding)
   {
     /// @todo I suppose that we don't intersect triangles with tile rect because of _simple_
@@ -651,6 +654,13 @@ void ApplyAreaFeature::ProcessAreaRules(drule::AreaRule const * areaRule, drule:
   ASSERT(areaRule || hatchingRule, ());
   ASSERT(HasGeometry(), ());
 
+  if (m_isReserve)
+  {
+    auto const * borderRule = hatchingRule && hatchingRule->border ? hatchingRule : areaRule;
+    if (borderRule && borderRule->border && borderRule->border->width > 0.0f)
+      ProcessReserveBorder(*borderRule->border);
+  }
+
   double areaDepth = drule::kBaseDepthBgBySize - 1;
 
   if (hatchingRule)
@@ -666,6 +676,27 @@ void ApplyAreaFeature::ProcessAreaRules(drule::AreaRule const * areaRule, drule:
     if (areaRule->priority < drule::kBasePriorityBgTop)
       areaDepth = drule::CalcAreaBySizeDepth(m_f);
     ProcessRule(*areaRule, areaDepth, {}, patternKey);
+  }
+}
+
+void ApplyAreaFeature::ProcessReserveBorder(drule::LineDef const & border)
+{
+  drule::LineRule rule;
+  static_cast<drule::LineDef &>(rule) = border;
+  rule.priority = 5000;
+  LineViewParams params;
+  ExtractLineParams(rule, m_params.m_vparams.GetVisualScale(), params);
+  params.m_tileCenter = m_params.m_tileRect.Center();
+  params.m_depth = PriorityToDepth(rule.priority, drule::line, 0);
+  params.m_rank = m_f.GetRank();
+  params.m_baseGtoPScale = m_params.m_currentScaleGtoP;
+  params.m_zoomLevel = m_params.m_tileKey.m_zoomLevel;
+  for (auto const & path : m_reserveBoundary.Build())
+  {
+    std::vector<m2::SharedSpline> clipped;
+    m2::ClipPathByRect(m_params.m_tileRect, path, clipped);
+    for (auto const & spline : clipped)
+      m_params.m_insertShape(make_unique_dp<LineShape>(spline, params));
   }
 }
 
@@ -717,6 +748,9 @@ void ApplyAreaFeature::ProcessRule(drule::AreaRule const & areaRule, double area
 
     params.m_is3D = !outline.m_indices.empty() && calculateNormals;
   }
+
+  if (m_isReserve && params.m_color.GetAlpha() == 0)
+    return;
 
   // see ProcessAreaRules: isHatching first, - !isHatching last.
   m_params.m_insertShape(
