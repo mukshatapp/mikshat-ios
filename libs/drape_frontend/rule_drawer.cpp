@@ -47,6 +47,12 @@ namespace df
 
 namespace
 {
+int GetReserveGeometryZoom(FeatureType & f, int zoom)
+{
+  return df::ReserveGeometryZoom(feature::TypesHolder(f), zoom,
+                                 f.GetID().m_mwmId.GetInfo()->GetType() == MwmInfo::COUNTRY);
+}
+
 // The first zoom level in kAverageSegmentsCount.
 int constexpr kFirstZoomInAverageSegments = 10;
 // clang-format off
@@ -313,7 +319,7 @@ void RuleDrawer::ProcessAreaAndPointStyle(FeatureType & f, Stylist const & s)
 
   if (areaOpacity > 0.0f && !skipTriangles && (s.m_areaRule || s.m_hatchingRule))
   {
-    f.ForEachTriangle(apply, ReserveGeometryZoom(types, m_zoomLevel));
+    f.ForEachTriangle(apply, GetReserveGeometryZoom(f, m_zoomLevel));
     if (apply.HasGeometry())
     {
       std::string_view hatchKey;
@@ -338,7 +344,7 @@ void RuleDrawer::ProcessLineStyle(FeatureType & f, Stylist const & s)
 {
   bool const isIsoline = m_isIsoline(f);
   ApplyLineFeatureGeometry applyGeom(m_applyParams, f, m_relsSettings, isIsoline);
-  applyGeom.BuildGeometry(ReserveGeometryZoom(feature::TypesHolder(f), m_zoomLevel));
+  applyGeom.BuildGeometry(GetReserveGeometryZoom(f, m_zoomLevel));
 
   if (applyGeom.HasGeometry())
     applyGeom.ProcessLineRules(s.m_lineRules);
@@ -420,6 +426,10 @@ void RuleDrawer::operator()(FeatureType & f)
     return;
 
   feature::TypesHolder const types(f);
+  if (NeedsCountryReserves(m_zoomLevel) && f.GetID().m_mwmId.GetInfo()->GetType() == MwmInfo::COUNTRY &&
+      !IsReserve(types))
+    return;
+
   // m_drawTerrain suppresses the baked isoline features for the WHOLE tile while the
   // dynamic ones cover only the terrain blocks: a tile straddling the coverage border
   // shows a one-tile-wide gap. Accepted: per-feature gating against the mesh rects
@@ -464,7 +474,7 @@ void RuleDrawer::operator()(FeatureType & f)
 
   // FeatureType::GetLimitRect call invokes full geometry reading and decoding.
   // That's why this code follows after all lightweight return options.
-  if (!m_applyParams.m_tileRect.IsIntersect(f.GetLimitRect(ReserveGeometryZoom(feature::TypesHolder(f), m_zoomLevel))))
+  if (!m_applyParams.m_tileRect.IsIntersect(f.GetLimitRect(GetReserveGeometryZoom(f, m_zoomLevel))))
     return;
 
   if (geomType == feature::GeomType::Area)

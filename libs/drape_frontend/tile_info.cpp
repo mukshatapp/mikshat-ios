@@ -26,17 +26,21 @@ void TileInfo::ReadFeatureIndex(MapDataProvider const & model)
   size_t const kAverageFeaturesCount = 256;
   m_featureInfo.reserve(kAverageFeaturesCount);
 
-  MwmSet::MwmId lastMwm;
-  model.ReadFeaturesID([this, &lastMwm](FeatureID const & id)
+  auto readId = [this](FeatureID const & id)
   {
-    if (m_mwms.empty() || lastMwm != id.m_mwmId)
-    {
-      auto result = m_mwms.insert(id.m_mwmId);
-      VERIFY(result.second, ());
-      lastMwm = id.m_mwmId;
-    }
+    m_mwms.insert(id.m_mwmId);
     m_featureInfo.push_back(id);
-  }, GetTileKey().GetWrappedDataRect(), ReserveFeatureIndexZoom(GetZoomLevel()));
+  };
+  auto const rect = GetTileKey().GetWrappedDataRect();
+  model.ReadFeaturesID(readId, rect, ReserveFeatureIndexZoom(GetZoomLevel()));
+  if (NeedsCountryReserves(GetZoomLevel()))
+  {
+    // Some reserves exist only in detailed maps. RuleDrawer rejects every other
+    // country feature at these zooms; World rendering keeps its original scale.
+    model.ReadFeaturesID(readId, rect, 10);
+    std::sort(m_featureInfo.begin(), m_featureInfo.end());
+    m_featureInfo.erase(std::unique(m_featureInfo.begin(), m_featureInfo.end()), m_featureInfo.end());
+  }
 }
 
 void TileInfo::ReadFeatures(MapDataProvider const & model)

@@ -46,4 +46,19 @@ UNIT_TEST(ReserveGeometryZoom_OtherFeaturesUnchanged)
   }
   TEST_EQUAL(df::ReserveGeometryZoom(feature::TypesHolder(feature::GeomType::Line), 7), 7, ());
 }
+UNIT_TEST(ReserveGeometryZoom_CountryFallbackKeepsOtherFeaturesAtTheirScale)
+{
+  classificator::Load();
+  feature::TypesHolder reserve(feature::GeomType::Area);
+  reserve.Add(classif().GetTypeByPath({"boundary", "protected_area"}));
+  feature::TypesHolder road(feature::GeomType::Line);
+  road.Add(classif().GetTypeByPath({"highway", "track"}));
+  for (int zoom = 0; zoom <= 20; ++zoom)
+  {
+    TEST_EQUAL(df::NeedsCountryReserves(zoom), zoom >= 7 && zoom <= 9, (zoom));
+    TEST_EQUAL(df::ReserveGeometryZoom(reserve, zoom, true), zoom >= 7 && zoom <= 9 ? 10 : zoom, (zoom));
+    TEST_EQUAL(df::ReserveGeometryZoom(road, zoom, true), zoom, (zoom));
+  }
+}
+
 }  // namespace reserve_geometry_zoom_tests

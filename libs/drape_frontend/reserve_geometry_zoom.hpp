@@ -19,8 +19,17 @@ inline bool IsReserve(feature::TypesHolder const & types)
   return reserves(types);
 }
 
-inline int ReserveGeometryZoom(feature::TypesHolder const & types, int zoom)
+inline bool NeedsCountryReserves(int zoom)
 {
-  return zoom == 7 && types.GetGeomType() != feature::GeomType::Point && IsReserve(types) ? 8 : zoom;
+  return zoom >= 7 && zoom < 10;
+}
+
+inline int ReserveGeometryZoom(feature::TypesHolder const & types, int zoom, bool isCountry = false)
+{
+  if (types.GetGeomType() == feature::GeomType::Point || !IsReserve(types))
+    return zoom;
+  if (isCountry && NeedsCountryReserves(zoom))
+    return 10;
+  return zoom == 7 ? 8 : zoom;
 }
 }  // namespace df
