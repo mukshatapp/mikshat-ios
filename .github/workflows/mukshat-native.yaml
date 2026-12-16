@@ -49,6 +49,7 @@ jobs:
           mkdir -p "artifact/$ABI"
           find build-mukshat -name liborganicmaps.so -exec cp '{}' "artifact/$ABI/" \;
           test -s "artifact/$ABI/liborganicmaps.so"
+          "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -n -C --defined-only "artifact/$ABI/liborganicmaps.so" > "artifact/$ABI/NATIVE-SYMBOLS.txt"
           "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "artifact/$ABI/liborganicmaps.so"
           "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h "artifact/$ABI/liborganicmaps.so" > "artifact/$ABI/ELF-HEADER.txt"
           sha256sum "artifact/$ABI/liborganicmaps.so" > "artifact/$ABI/SHA256.txt"

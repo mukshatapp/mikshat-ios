@@ -23,6 +23,7 @@
 #include "storage/storage_defines.hpp"
 #include "storage/storage_helpers.hpp"
 
+#include "drape_frontend/gui/drape_gui.hpp"
 #include "drape_frontend/user_event_stream.hpp"
 #include "drape_frontend/visual_params.hpp"
 
@@ -254,6 +255,10 @@ bool Framework::CreateDrapeEngine(JNIEnv * env, jobject jSurface, int densityDpi
   p.m_hints.m_isLaunchByDeepLink = launchByDeepLink;
   ASSERT(!m_guiPositions.empty(), ("GUI elements must be set-up before engine is created"));
   p.m_widgetsInitInfo = m_guiPositions;
+  // SDK hosts may draw attribution themselves and never create the transient native notice.
+  // Without its handle, Pending cannot transition to Hidden and the ruler stays suppressed.
+  if (!m_guiPositions.contains(gui::WIDGET_COPYRIGHT))
+    gui::DrapeGui::Instance().SetCopyrightState(gui::DrapeGui::CopyrightState::Hidden);
 
   m_work.SetMyPositionModeListener(
       std::bind(&Framework::MyPositionModeChanged, this, std::placeholders::_1, std::placeholders::_2));
