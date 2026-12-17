@@ -125,12 +125,13 @@ public:
     if (m_VAO == 0)
     {
       GLFunctions::ResetLegacyVertexAttributes();
+      ref_ptr<dp::GLGpuProgram> glProgram = program;
       for (auto const & buffer : m_mesh->m_buffers)
       {
         GLFunctions::glBindBuffer(buffer->m_bufferId, gl_const::GLArrayBuffer);
         for (auto const & attribute : buffer->m_attributes)
         {
-          auto const location = program->GetAttributeLocation(attribute.m_attributeName);
+          auto const location = glProgram->GetAttributeLocation(attribute.m_attributeName);
           if (location < 0)
             continue;
           GLFunctions::glEnableVertexAttribute(location);
