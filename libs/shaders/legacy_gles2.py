@@ -28,4 +28,10 @@ def convert_shader(name: str, text: str) -> str:
         text = text.replace('round((v))', 'floor((v) + 0.5)')
     if not vertex:
         text = '#extension GL_OES_standard_derivatives : enable\n' + text
+    # Fragment high precision is optional on ES2. Keep cross-stage varyings
+    # compatible while retaining full precision for vertex geometry and matrices.
+    text = re.sub(r'\bvarying\s+(vec[234]|mat[234]|float)\b', r'varying MEDIUM_P \1', text)
+    text = re.sub(r'\buniform\s+(vec4)\s+(u_routeParams|u_framebufferMetrics)\b', r'uniform MEDIUM_P \1 \2', text)
+    if vertex:
+        text = text.replace('precision MAXPREC float;', 'precision highp float;')
     return text

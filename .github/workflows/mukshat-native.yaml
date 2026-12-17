@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: mukshat-native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -113,6 +113,8 @@ jobs:
           python3 libs/shaders/gl_shaders_preprocessor.py libs/shaders/GL shader_index.txt programs.hpp shaders_lib.glsl /tmp/gles2 gl_shaders --gles2
           python3 tools/mukshat/check_legacy_gles2.py /tmp/gles2/gl_shaders.cpp gles2-no-vtf.json
           python3 tools/mukshat/check_legacy_gles2.py /tmp/gles2/gl_shaders.cpp gles2-vtf.json --vtf
+          python3 tools/mukshat/check_legacy_gles2.py /tmp/gles2/gl_shaders.cpp gles2-no-fragment-highp.json --no-fragment-highp
+          python3 tools/mukshat/check_legacy_gles2.py /tmp/gles2/gl_shaders.cpp gles2-no-fragment-highp-vtf.json --no-fragment-highp --vtf
       - uses: actions/upload-artifact@v4
         if: always()
         with:

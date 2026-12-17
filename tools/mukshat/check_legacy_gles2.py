@@ -6,6 +6,7 @@ import ctypes.util
 cpp_path=Path(sys.argv[1])
 report_path=Path(sys.argv[2])
 vtf='--vtf' in sys.argv
+no_fragment_highp='--no-fragment-highp' in sys.argv
 os.environ.setdefault('EGL_PLATFORM','surfaceless')
 os.environ.setdefault('MESA_GLES_VERSION_OVERRIDE','2.0')
 e=C.CDLL(ctypes.util.find_library('EGL'),mode=C.RTLD_GLOBAL)
@@ -28,7 +29,7 @@ def convert(text,vertex):
  return '#version 100\n'+text
 cpp=cpp_path.read_text();results=[]; compiled={}
 for name,raw in re.findall(r'char const (\w+)\[\] = "(.*?)";',cpp,re.S):
- text=ast.literal_eval('"'+raw.replace('\\\n','')+'"');vertex=name.endswith('VSH');converted='#version 100\n'+('#define ENABLE_VTF\n' if vtf else '')+text
+ text=ast.literal_eval('"'+raw.replace('\\\n','')+'"');vertex=name.endswith('VSH');text=text.replace('#ifdef GL_FRAGMENT_PRECISION_HIGH','#if 0') if no_fragment_highp else text;converted='#version 100\n'+('#define ENABLE_VTF\n' if vtf else '')+text
  shader=create(0x8b31 if vertex else 0x8b30);data=converted.encode();ptr=C.c_char_p(data);length=I(len(data));source(shader,1,C.byref(ptr),C.byref(length));compile_(shader);ok=I();getiv(shader,0x8b81,C.byref(ok));buf=C.create_string_buffer(8192);info(shader,len(buf),None,buf)
  results.append({'shader':name,'ok':bool(ok.value),'log':buf.value.decode(errors='replace')});compiled[name]=shader
 
@@ -44,7 +45,7 @@ print('Programs:',len(links),'linked:',sum(x['ok'] for x in links))
 for x in links:
  if not x['ok']:print(x['vertex'],x['fragment'],x['log'][:500])
 version=getstr(0x1f02).decode()
-report_path.write_text(json.dumps({'version':version,'renderer':getstr(0x1f01).decode(),'vtf':vtf,'shaders':results,'programs':links},indent=2))
+report_path.write_text(json.dumps({'version':version,'renderer':getstr(0x1f01).decode(),'vtf':vtf,'forced_no_fragment_highp':no_fragment_highp,'shaders':results,'programs':links},indent=2))
 assert version.startswith('OpenGL ES 2.0'),version
 assert len(results)>80 and len(links)>50
 assert all(x['ok'] for x in results+links),'ES2 shader compilation or linking failed'
