@@ -1167,6 +1167,15 @@ void GLFunctions::glFramebufferTexture2D(glConst attachment, glConst texture)
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
   ASSERT(glFramebufferTexture2DFn != nullptr, ());
+#ifdef MUKSHAT_GLES2_LEGACY
+  // OES packed depth/stencil attaches the same texture to the two individual targets.
+  if (attachment == gl_const::GLDepthStencilAttachment)
+  {
+    GLCHECK(glFramebufferTexture2DFn(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, texture, 0));
+    GLCHECK(glFramebufferTexture2DFn(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D, texture, 0));
+    return;
+  }
+#endif
   GLCHECK(glFramebufferTexture2DFn(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, texture, 0));
 }
 

@@ -85,7 +85,9 @@ AndroidOGLContextFactory::AndroidOGLContextFactory(JNIEnv * env, jobject jsurfac
     return;
   }
 
+#ifndef MUKSHAT_GLES2_LEGACY
   CHECK(gl3stubInit(), ("Could not initialize OpenGL ES3"));
+#endif
 
   SetSurface(env, jsurface);
 
