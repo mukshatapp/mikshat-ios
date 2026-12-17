@@ -172,6 +172,7 @@ void OpenGLHWTexture::Create(ref_ptr<dp::GraphicsContext> context, Params const 
 
   CHECK(context && m_textureID == 0 && m_pixelBufferID == 0, ());
 
+#ifndef MUKSHAT_GLES2_LEGACY
   if (params.m_usePixelBuffer && params.m_layerCount == 1)
   {
     m_pixelBufferElementSize = GetBytesPerPixel(m_params.m_format);
@@ -182,6 +183,7 @@ void OpenGLHWTexture::Create(ref_ptr<dp::GraphicsContext> context, Params const 
     }
   }
 
+#endif
   m_textureID = GLFunctions::glGenTexture();
   Bind(context);
 

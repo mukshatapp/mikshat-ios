@@ -37,7 +37,11 @@ void SupportManager::Init(ref_ptr<GraphicsContext> context)
   {
     m_maxLineWidth = static_cast<float>(std::max(1, GLFunctions::glGetMaxLineWidth()));
     m_maxTextureSize = static_cast<uint32_t>(GLFunctions::glGetInteger(gl_const::GLMaxTextureSize));
+#ifdef MUKSHAT_GLES2_LEGACY
+    m_maxTextureArrayLayers = 0;  // Select the existing individual 2-D texture pool.
+#else
     m_maxTextureArrayLayers = static_cast<uint32_t>(GLFunctions::glGetInteger(gl_const::GLMaxArrayTextureLayers));
+#endif
   }
   else if (apiVersion == dp::ApiVersion::Metal)
   {
@@ -56,9 +60,10 @@ void SupportManager::Init(ref_ptr<GraphicsContext> context)
     m_maxTextureArrayLayers = props.limits.maxImageArrayLayers;
 
     // Samsung Exynos Mali-G6xx/G7xx Vulkan drivers crash in vkCreateImage when
-    // creating texture 2d arrays with arrayLayers=64 for tile background rendering.
-    // Affected SoCs: s5e9955 (Mali-G720), s5e8845 (Mali-G615), Android 13-16.
-    // Disable texture arrays to force SimpleTexturePool fallback.
+    // creating texture 2d arrays with arrayLayers=64 for tile background
+    // rendering. Affected SoCs: s5e9955 (Mali-G720), s5e8845 (Mali-G615),
+    // Android 13-16. Disable texture arrays to force SimpleTexturePool
+    // fallback.
     if (m_rendererName.starts_with("Mali-G6") || m_rendererName.starts_with("Mali-G7"))
       m_maxTextureArrayLayers = 1;
   }
@@ -71,9 +76,12 @@ void SupportManager::Init(ref_ptr<GraphicsContext> context)
   //  if (!settings::Get(kSupportedAntialiasing, val))
   //  {
   // #ifdef OMIM_OS_ANDROID
-  //    std::vector<std::string> const models = {"Mali-G71", "Mali-T880", "Adreno (TM) 540",
-  //                                             "Adreno (TM) 530", "Adreno (TM) 430"};
-  //    m_isAntialiasingEnabledByDefault = base::IsExist(models, m_rendererName);
+  //    std::vector<std::string> const models = {"Mali-G71", "Mali-T880",
+  //    "Adreno (TM) 540",
+  //                                             "Adreno (TM) 530", "Adreno (TM)
+  //                                             430"};
+  //    m_isAntialiasingEnabledByDefault = base::IsExist(models,
+  //    m_rendererName);
   // #else
   //    m_isAntialiasingEnabledByDefault = true;
   // #endif
@@ -90,6 +98,10 @@ void SupportManager::ForbidVulkan()
 
 bool SupportManager::IsVulkanForbidden()
 {
+#ifdef MUKSHAT_GLES2_LEGACY
+  return true;  // The dedicated legacy build uses GLSL ES 1.00 and its matching
+                // uniform layout.
+#endif
   bool forbidden;
   if (!settings::Get(kVulkanForbidden, forbidden))
     forbidden = false;
@@ -101,11 +113,13 @@ bool SupportManager::IsVulkanForbidden(std::string const & deviceName, Version a
 {
   LOG(LINFO, ("Device =", deviceName, "API =", apiVersion, "Driver =", driverVersion, "SDK =", sdkVersion));
 
-  // Vulkan crashes on Android Emulator (API 30 and API 36), likely due to some bug in the emulator's driver.
+  // Vulkan crashes on Android Emulator (API 30 and API 36), likely due to some
+  // bug in the emulator's driver.
   // TODO(AB): Remove this workaround when it is fixed.
   if (deviceName == "SwiftShader Device (LLVM 10.0.0)" && (sdkVersion == 30 || sdkVersion == 36))
   {
-    LOG(LWARNING, ("Use OpenGL instead of Vulkan on Android Emulator due to crashes caused by graphics driver."));
+    LOG(LWARNING, ("Use OpenGL instead of Vulkan on Android Emulator due to "
+                   "crashes caused by graphics driver."));
     return true;
   }
 
@@ -125,11 +139,11 @@ bool SupportManager::IsVulkanForbidden(std::string const & deviceName, Version a
 
   if (isCustomROM)
   {
-    // Crash on LineageOS, stock Android works ok (with same api = 1.0.82; driver = 28.0.0).
-    // https://github.com/organicmaps/organicmaps/issues/2739
+    // Crash on LineageOS, stock Android works ok (with same api = 1.0.82;
+    // driver = 28.0.0). https://github.com/organicmaps/organicmaps/issues/2739
     // https://github.com/organicmaps/organicmaps/issues/9255
-    // SM-G930F (S7, heroltexx, hero2ltexx). Crash on vkCreateSwapchainKHR and we don't even get to
-    // SupportManager::Init. SM-G920F (S6)
+    // SM-G930F (S7, heroltexx, hero2ltexx). Crash on vkCreateSwapchainKHR and
+    // we don't even get to SupportManager::Init. SM-G920F (S6)
     if (deviceName.starts_with("Mali-T"))
       return true;
   }
@@ -146,8 +160,8 @@ bool SupportManager::IsVulkanForbidden(std::string const & deviceName, Version a
       /// Samsung Galaxy S8 (SM-G950F)
       Configuration{"Mali-G71", {1, 0, 97}, {16, 0, 0}},
 
-      /// @todo Dashed lines stopped drawing after updating LineShape::Construct<DashedLineBuilder>.
-      /// Huawei P20
+      /// @todo Dashed lines stopped drawing after updating
+      /// LineShape::Construct<DashedLineBuilder>. Huawei P20
       Configuration{"Mali-G72", {1, 1, 97}, {18, 0, 0}},
       /// Samsung SM-A505FN (a50), hangs when showing the subway layer.
       Configuration{"Mali-G72", {1, 1, 131}, {26, 0, 0}},
@@ -159,16 +173,18 @@ bool SupportManager::IsVulkanForbidden(std::string const & deviceName, Version a
   return false;
 }
 
-// Finally, the result of this function is used in GraphicsContext::HasPartialTextureUpdates.
+// Finally, the result of this function is used in
+// GraphicsContext::HasPartialTextureUpdates.
 bool SupportManager::IsVulkanTexturePartialUpdateBuggy(int sdkVersion, std::string const & deviceName,
                                                        Version apiVersion, Version driverVersion)
 {
-  /// @todo Assume that all Android 10+ (API 29) doesn't support Vulkan partial texture updates.
-  /// Can't say for sure is it right or not ..
+  /// @todo Assume that all Android 10+ (API 29) doesn't support Vulkan partial
+  /// texture updates. Can't say for sure is it right or not ..
   if (sdkVersion >= 29)
     return true;
 
-  // For these configurations partial updates of texture clears whole texture except part updated
+  // For these configurations partial updates of texture clears whole texture
+  // except part updated
   static Configuration constexpr kBadConfigurations[] = {
       {"Mali-G76", {1, 1, 97}, {18, 0, 0}},
   };

@@ -61,6 +61,7 @@ public:
   static void glLineWidth(uint32_t value);
 
   /// VAO support
+  static void ResetLegacyVertexAttributes();
   static uint32_t glGenVertexArray();
   static void glBindVertexArray(uint32_t vao);
   static void glDeleteVertexArray(uint32_t vao);
@@ -96,18 +97,19 @@ public:
   static int8_t glGetAttribLocation(uint32_t programID, std::string const & name);
   static void glBindAttribLocation(uint32_t programID, uint8_t index, std::string const & name);
 
-  /// enable vertex attribute binding. To get attributeLocation need to call glGetAttributeLocation
+  /// enable vertex attribute binding. To get attributeLocation need to call
+  /// glGetAttributeLocation
   static void glEnableVertexAttribute(int32_t attributeLocation);
   /// Configure vertex attribute binding.
   /// attrLocation - attribute location in shader program
   /// count - specify number of components with "type" for generic attribute
-  /// needNormalize - if "true" then OGL will map integer value on [-1 : 1] for signed of on [0 : 1]
-  /// for unsigned
+  /// needNormalize - if "true" then OGL will map integer value on [-1 : 1] for
+  /// signed of on [0 : 1] for unsigned
   ///                 if "false" it will direct convert to float type
   ///                 if "type" == GLFloat this parameter have no sense
-  /// stride - how much bytes need to seek from current attribute value to get the second value
-  /// offset - how much bytes need to seek from begin of currenct buffer to get first attribute
-  /// value
+  /// stride - how much bytes need to seek from current attribute value to get
+  /// the second value offset - how much bytes need to seek from begin of
+  /// currenct buffer to get first attribute value
   static void glVertexAttributePointer(int32_t attrLocation, uint32_t count, glConst type, bool needNormalize,
                                        uint32_t stride, uint32_t offset);
 

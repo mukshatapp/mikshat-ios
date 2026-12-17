@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 
+import ast
+import io
+import json
+from legacy_gles2 import convert_shader
+
 import filecmp
 import os
 import re
 import sys
+
+LEGACY_GLES2 = "--gles2" in sys.argv
 
 LOWP_SEARCH = "lowp"
 MEDIUMP_SEARCH = "mediump"
@@ -267,10 +274,22 @@ def write_shader_body(output_file, shader_file, shader_dir, shaders_library, bin
     output_file.write("\";\n\n")
 
 
-def write_shader(output_file, shader_file, shader_dir, shaders_library, binding_info):
+def write_original_shader(output_file, shader_file, shader_dir, shaders_library, binding_info):
     output_file.write("char const %s[] = \" \\\n" % format_shader_source_name(shader_file))
     write_shader_gles_header(output_file)
     write_shader_body(output_file, shader_file, shader_dir, shaders_library, binding_info)
+
+
+def write_shader(output_file, shader_file, shader_dir, shaders_library, binding_info):
+    if not LEGACY_GLES2:
+        return write_original_shader(output_file, shader_file, shader_dir, shaders_library, binding_info)
+    temporary = io.StringIO()
+    write_original_shader(temporary, shader_file, shader_dir, shaders_library, binding_info)
+    raw = temporary.getvalue()
+    body = re.search(r'char const (\w+)\[\] = "(.*?)";', raw, re.S)
+    name, literal = body.groups()
+    source = ast.literal_eval('"' + literal.replace('\\\n', '') + '"')
+    output_file.write('char const %s[] = %s;\n\n' % (name, json.dumps(convert_shader(name, source))))
 
 
 def write_gpu_programs_map(file, programs_def, binding_info):
@@ -342,6 +361,11 @@ def write_implementation_file(programs_def, shader_index, shader_dir, impl_file,
         file.write("}\n")
         file.write("}  // namespace gpu\n")
     
+    if LEGACY_GLES2:
+        with open(impl_file_tmp) as generated:
+            body = generated.read().replace("#version 300 es", "#version 100")
+        with open(impl_file_tmp, "w") as generated:
+            generated.write(body)
     if not os.path.isfile(impl_file) or not filecmp.cmp(impl_file, impl_file_tmp, False):
         os.replace(impl_file_tmp, impl_file)
         print(impl_file + " was replaced")

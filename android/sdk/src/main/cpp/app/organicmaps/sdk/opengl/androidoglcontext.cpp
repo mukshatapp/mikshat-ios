@@ -10,7 +10,11 @@ namespace android
 
 static EGLint * getContextAttributesList()
 {
+#ifdef MUKSHAT_GLES2_LEGACY
+  static EGLint contextAttrList[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
+#else
   static EGLint contextAttrList[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+#endif
   return contextAttrList;
 }
 

@@ -15,6 +15,11 @@
 #include <limits>
 #include <map>
 #include <mutex>
+#include <sstream>
+#include <vector>
+#ifdef MUKSHAT_GLES2_LEGACY
+#include <EGL/egl.h>
+#endif
 
 #if defined(OMIM_OS_WINDOWS)
 #define DP_APIENTRY __stdcall
@@ -227,12 +232,17 @@ bool s_inited = false;
 
 glConst TextureInternalFormatByLayout(glConst layout, glConst pixelType)
 {
+#ifdef MUKSHAT_GLES2_LEGACY
+  return layout;
+#endif
   // In OpenGL ES3:
   // - we can't create unsized GL_RED texture, so we use GL_R8;
   // - we can't create unsized GL_RG texture, so we use GL_RG8;
-  // - we can't create unsized GL_DEPTH_COMPONENT texture, so we use GL_DEPTH_COMPONENT16
+  // - we can't create unsized GL_DEPTH_COMPONENT texture, so we use
+  // GL_DEPTH_COMPONENT16
   //   or GL_DEPTH_COMPONENT24 or GL_DEPTH_COMPONENT32F;
-  // - we can't create unsized GL_DEPTH_STENCIL texture, so we use GL_DEPTH24_STENCIL8.
+  // - we can't create unsized GL_DEPTH_STENCIL texture, so we use
+  // GL_DEPTH24_STENCIL8.
   glConst internalFormat = layout;
   if (layout == gl_const::GLRed)
   {
@@ -288,6 +298,17 @@ void GLFunctions::Init(dp::ApiVersion apiVersion)
 
 #if !defined(OMIM_OS_WINDOWS)
   // OpenGL ES3 api is the same for all systems, except WINDOWS.
+#ifdef MUKSHAT_GLES2_LEGACY
+  // VAOs are optional on ES 2.0; rebind attributes per draw when unavailable.
+  if (glHasExtension("GL_OES_vertex_array_object"))
+  {
+    glGenVertexArraysFn = reinterpret_cast<TglGenVertexArraysFn>(eglGetProcAddress("glGenVertexArraysOES"));
+    glBindVertexArrayFn = reinterpret_cast<TglBindVertexArrayFn>(eglGetProcAddress("glBindVertexArrayOES"));
+    glDeleteVertexArrayFn = reinterpret_cast<TglDeleteVertexArrayFn>(eglGetProcAddress("glDeleteVertexArraysOES"));
+    if (!glGenVertexArraysFn || !glBindVertexArrayFn || !glDeleteVertexArrayFn)
+      glGenVertexArraysFn = nullptr, glBindVertexArrayFn = nullptr, glDeleteVertexArrayFn = nullptr;
+  }
+#else
   glGenVertexArraysFn = ::glGenVertexArrays;
   glBindVertexArrayFn = ::glBindVertexArray;
   glDeleteVertexArrayFn = ::glDeleteVertexArrays;
@@ -298,6 +319,7 @@ void GLFunctions::Init(dp::ApiVersion apiVersion)
   glTexImage3DFn = ::glTexImage3D;
   glTexSubImage3DFn = ::glTexSubImage3D;
   glDrawArraysInstancedFn = ::glDrawArraysInstanced;
+#endif
 
   glClearColorFn = LOAD_GL_FUNC(TglClearColorFn, glClearColor);
   glClearFn = LOAD_GL_FUNC(TglClearFn, glClear);
@@ -393,6 +415,14 @@ void GLFunctions::Init(dp::ApiVersion apiVersion)
 bool GLFunctions::glHasExtension(std::string const & name)
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
+#ifdef MUKSHAT_GLES2_LEGACY
+  auto const * extensions = reinterpret_cast<char const *>(::glGetString(GL_EXTENSIONS));
+  std::istringstream stream(extensions ? extensions : "");
+  for (std::string extension; stream >> extension;)
+    if (extension == name)
+      return true;
+  return false;
+#else
   ASSERT(glGetStringiFn != nullptr, ());
   GLint n = 0;
   glGetIntegerv(GL_NUM_EXTENSIONS, &n);
@@ -403,6 +433,7 @@ bool GLFunctions::glHasExtension(std::string const & name)
       return true;
   }
   return false;
+#endif
 }
 
 void GLFunctions::glClearColor(float r, float g, float b, float a)
@@ -570,6 +601,9 @@ void GLFunctions::glBlendFunc(glConst srcFactor, glConst dstFactor)
 
 bool GLFunctions::CanEnableDebugMessages()
 {
+#ifdef MUKSHAT_GLES2_LEGACY
+  return false;
+#endif
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
   if (glDebugMessageCallbackFn == nullptr)
     return false;
@@ -595,9 +629,23 @@ void GLFunctions::glDebugMessageControl(glConst source, glConst type, glConst se
   GLCHECK(glDebugMessageControlFn(source, type, severity, count, ids, enabled));
 }
 
+void GLFunctions::ResetLegacyVertexAttributes()
+{
+#ifdef MUKSHAT_GLES2_LEGACY
+  GLint count = 0;
+  ::glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &count);
+  for (GLint i = 0; i < count; ++i)
+    ::glDisableVertexAttribArray(static_cast<GLuint>(i));
+#endif
+}
+
 uint32_t GLFunctions::glGenVertexArray()
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
+#ifdef MUKSHAT_GLES2_LEGACY
+  if (glGenVertexArraysFn == nullptr)
+    return 0;
+#endif
   ASSERT(glGenVertexArraysFn != nullptr, ());
   GLuint result = std::numeric_limits<GLuint>::max();
   GLCHECK(glGenVertexArraysFn(1, &result));
@@ -607,6 +655,10 @@ uint32_t GLFunctions::glGenVertexArray()
 void GLFunctions::glBindVertexArray(uint32_t vao)
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
+#ifdef MUKSHAT_GLES2_LEGACY
+  if (glBindVertexArrayFn == nullptr)
+    return;
+#endif
   ASSERT(glBindVertexArrayFn != nullptr, ());
   GLCHECK(glBindVertexArrayFn(vao));
 }
@@ -614,6 +666,10 @@ void GLFunctions::glBindVertexArray(uint32_t vao)
 void GLFunctions::glDeleteVertexArray(uint32_t vao)
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
+#ifdef MUKSHAT_GLES2_LEGACY
+  if (glDeleteVertexArrayFn == nullptr)
+    return;
+#endif
   ASSERT(glDeleteVertexArrayFn != nullptr, ());
   GLCHECK(glDeleteVertexArrayFn(1, &vao));
 }
@@ -1000,9 +1056,40 @@ void GLFunctions::glBindTexture(uint32_t textureID, glConst target)
   GLCHECK(::glBindTexture(target, textureID));
 }
 
+namespace
+{
+#ifdef MUKSHAT_GLES2_LEGACY
+std::vector<uint8_t> ExpandLegacyTexture(int width, int height, glConst & layout, void const * data)
+{
+  if (layout == gl_const::GLRed)
+    layout = GL_LUMINANCE;
+  if (layout != gl_const::GLRedGreen)
+    return {};
+  layout = GL_RGBA;
+  if (!data)
+    return {};
+  auto const * input = static_cast<uint8_t const *>(data);
+  std::vector<uint8_t> output(static_cast<size_t>(width) * height * 4);
+  for (size_t i = 0; i < output.size() / 4; ++i)
+  {
+    output[4 * i] = input[2 * i];
+    output[4 * i + 1] = input[2 * i + 1];
+    output[4 * i + 2] = 0;
+    output[4 * i + 3] = 255;
+  }
+  return output;
+}
+#endif
+}  // namespace
+
 void GLFunctions::glTexImage2D(int width, int height, glConst layout, glConst pixelType, void const * data)
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
+#ifdef MUKSHAT_GLES2_LEGACY
+  auto const expanded = ExpandLegacyTexture(width, height, layout, data);
+  if (!expanded.empty())
+    data = expanded.data();
+#endif
   int const internalFormat = TextureInternalFormatByLayout(layout, pixelType);
   GLCHECK(::glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, layout, pixelType, data));
 }
@@ -1020,6 +1107,11 @@ void GLFunctions::glTexSubImage2D(int x, int y, int width, int height, glConst l
                                   void const * data)
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
+#ifdef MUKSHAT_GLES2_LEGACY
+  auto const expanded = ExpandLegacyTexture(width, height, layout, data);
+  if (!expanded.empty())
+    data = expanded.data();
+#endif
   GLCHECK(::glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, layout, pixelType, data));
 }
 

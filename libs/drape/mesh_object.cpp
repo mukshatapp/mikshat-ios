@@ -119,7 +119,31 @@ public:
     GLFunctions::glBindBuffer(0, gl_const::GLElementArrayBuffer);
   }
 
-  void Bind(ref_ptr<dp::GpuProgram> program) override { GLFunctions::glBindVertexArray(m_VAO); }
+  void Bind(ref_ptr<dp::GpuProgram> program) override
+  {
+#ifdef MUKSHAT_GLES2_LEGACY
+    if (m_VAO == 0)
+    {
+      GLFunctions::ResetLegacyVertexAttributes();
+      for (auto const & buffer : m_mesh->m_buffers)
+      {
+        GLFunctions::glBindBuffer(buffer->m_bufferId, gl_const::GLArrayBuffer);
+        for (auto const & attribute : buffer->m_attributes)
+        {
+          auto const location = program->GetAttributeLocation(attribute.m_attributeName);
+          if (location < 0)
+            continue;
+          GLFunctions::glEnableVertexAttribute(location);
+          GLFunctions::glVertexAttributePointer(location, attribute.m_componentsCount, attribute.m_type, false,
+                                                buffer->GetStrideInBytes(), attribute.m_offset);
+        }
+      }
+      GLFunctions::glBindBuffer(m_indexBuffer, gl_const::GLElementArrayBuffer);
+      return;
+    }
+#endif
+    GLFunctions::glBindVertexArray(m_VAO);
+  }
 
   void Unbind() override
   {

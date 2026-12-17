@@ -103,6 +103,12 @@ void GLGpuProgram::LoadUniformLocations()
           ("Used uniform has unsupported type. Program =", m_programName, "; Type =", info.m_type, "; Name =", name));
 
     info.m_location = GLFunctions::glGetUniformLocation(m_programID, name);
+#ifdef MUKSHAT_GLES2_LEGACY
+    // Owned and updated by the legacy instancing draw, outside the regular
+    // parameter guard.
+    if (name == "u_legacyInstanceId")
+      continue;
+#endif
     m_uniforms[name] = std::move(info);
   }
   m_numericUniformsCount = CalculateNumericUniformsCount();

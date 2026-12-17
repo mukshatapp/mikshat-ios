@@ -17,21 +17,60 @@ std::unique_ptr<InstancingImpl> CreateVulkanInstancingImpl(ref_ptr<dp::GraphicsC
 class OpenGLInstancingImpl : public InstancingImpl
 {
 public:
-  OpenGLInstancingImpl() { m_vao = GLFunctions::glGenVertexArray(); }
+  OpenGLInstancingImpl()
+  {
+    m_vao = GLFunctions::glGenVertexArray();
+#ifdef MUKSHAT_GLES2_LEGACY
+    float const quad[] = {0, 0, 1, 0, 0, 1, 1, 1};
+    m_quad = GLFunctions::glGenBuffer();
+    GLFunctions::glBindBuffer(m_quad, gl_const::GLArrayBuffer);
+    GLFunctions::glBufferData(gl_const::GLArrayBuffer, sizeof(quad), quad, gl_const::GLStaticDraw);
+    GLFunctions::glBindBuffer(0, gl_const::GLArrayBuffer);
+#endif
+  }
 
-  ~OpenGLInstancingImpl() override { GLFunctions::glDeleteVertexArray(m_vao); }
+  ~OpenGLInstancingImpl() override
+  {
+#ifdef MUKSHAT_GLES2_LEGACY
+    GLFunctions::glDeleteBuffer(m_quad);
+#endif
+    GLFunctions::glDeleteVertexArray(m_vao);
+  }
 
   void DrawInstancedTriangleStrip(ref_ptr<dp::GraphicsContext> context, uint32_t instanceCount,
                                   uint32_t verticesCount) override
   {
     UNUSED_VALUE(context);
     GLFunctions::glBindVertexArray(m_vao);
+#ifdef MUKSHAT_GLES2_LEGACY
+    CHECK_EQUAL(verticesCount, 4, ());
+    if (m_vao == 0)
+      GLFunctions::ResetLegacyVertexAttributes();
+    auto const program = GLFunctions::glGetInteger(0x8B8D);  // GL_CURRENT_PROGRAM
+    auto const attribute = GLFunctions::glGetAttribLocation(program, "a_legacyQuadVertex");
+    auto const instance = GLFunctions::glGetUniformLocation(program, "u_legacyInstanceId");
+    CHECK_GREATER_OR_EQUAL(attribute, 0, ());
+    CHECK_GREATER_OR_EQUAL(instance, 0, ());
+    GLFunctions::glBindBuffer(m_quad, gl_const::GLArrayBuffer);
+    GLFunctions::glEnableVertexAttribute(attribute);
+    GLFunctions::glVertexAttributePointer(attribute, 2, gl_const::GLFloatType, false, 2 * sizeof(float), 0);
+    for (uint32_t i = 0; i < instanceCount; ++i)
+    {
+      GLFunctions::glUniformValuei(instance, static_cast<int32_t>(i));
+      GLFunctions::glDrawArrays(gl_const::GLTriangleStrip, 0, verticesCount);
+    }
+    GLFunctions::glBindBuffer(0, gl_const::GLArrayBuffer);
+#else
     GLFunctions::glDrawArraysInstanced(gl_const::GLTriangleStrip, 0, verticesCount, instanceCount);
+#endif
     GLFunctions::glBindVertexArray(0);
   }
 
 private:
   uint32_t m_vao = 0;
+#ifdef MUKSHAT_GLES2_LEGACY
+  uint32_t m_quad = 0;
+#endif
 };
 
 void Instancing::DrawInstancedTriangleStrip(ref_ptr<dp::GraphicsContext> context, uint32_t instanceCount,

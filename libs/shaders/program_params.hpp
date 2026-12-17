@@ -18,14 +18,20 @@
 
 namespace gpu
 {
-// Note: value must be synchronized with shaders tile_background.vsh.glsl and tile_background.metal
+// Note: value must be synchronized with shaders tile_background.vsh.glsl and
+// tile_background.metal
+#ifdef MUKSHAT_GLES2_LEGACY
+constexpr uint32_t kTileBackgroundMaxCount = 16;
+#else
 constexpr uint32_t kTileBackgroundMaxCount = 64;
+#endif
 
 // The default terrain hillshade light, see df::SetTerrainLightMessage.
 inline constexpr double kDefaultTerrainLightAzimuthDeg = 315.0;
 inline constexpr double kDefaultTerrainLightAltitudeDeg = 45.0;
 inline constexpr double kDefaultTerrainShadowGamma = 0.5;
-// The direction towards the default light above, w = the shadow gamma (see FrontendRenderer).
+// The direction towards the default light above, w = the shadow gamma (see
+// FrontendRenderer).
 inline constexpr glsl::vec4 kDefaultTerrainLightDir{-0.5f, 0.5f, 0.70710678f,
                                                     static_cast<float>(kDefaultTerrainShadowGamma)};
 
@@ -64,9 +70,12 @@ private:
 
 #define ALIGNMENT                 alignas(16)
 
-// NOTE: structs may contain dummy elements to fit MSL and GLSL struct alignment rules
-// 1. Add new fields in order from the highest byte size to the lowest, it minimizes alignment overhead
-// 2. Keep 16 bytes alignment for the whole struct, it complements the size of the latest element to vec4
+// NOTE: structs may contain dummy elements to fit MSL and GLSL struct alignment
+// rules
+// 1. Add new fields in order from the highest byte size to the lowest, it
+// minimizes alignment overhead
+// 2. Keep 16 bytes alignment for the whole struct, it complements the size of
+// the latest element to vec4
 // 3. Consider vec3 as vec4, add float complement and don't reuse it
 
 struct ALIGNMENT MapProgramParams
@@ -79,15 +88,16 @@ struct ALIGNMENT MapProgramParams
   float m_zScale = 1.0f;
   float m_isOutlinePass = 1.0f;
   float m_bookmarkScale = 1.0f;
-  // The explicit padding keeps the appended vec4 16-aligned in every backend layout
-  // (C++ glsl::vec4 is 4-aligned, std140/MSL float4 are 16-aligned).
+  // The explicit padding keeps the appended vec4 16-aligned in every backend
+  // layout (C++ glsl::vec4 is 4-aligned, std140/MSL float4 are 16-aligned).
   float m_dummy1 = 0.0f;
   float m_dummy2 = 0.0f;
-  // The terrain hillshade light of the TerrainShade program: xyz is the unit direction
-  // towards the light in the mercator frame (+x east, +y north, +z up; z doubles as the
-  // flat ground intensity the shading is relative to), w is the shadow gamma (the lift
-  // of the gentle slopes, 1 = linear). The default is the classic cartographic NW at 45
-  // degrees; see Framework::SetTerrainLight.
+  // The terrain hillshade light of the TerrainShade program: xyz is the unit
+  // direction towards the light in the mercator frame (+x east, +y north, +z
+  // up; z doubles as the flat ground intensity the shading is relative to), w
+  // is the shadow gamma (the lift of the gentle slopes, 1 = linear). The
+  // default is the classic cartographic NW at 45 degrees; see
+  // Framework::SetTerrainLight.
   glsl::vec4 m_terrainLightDir = kDefaultTerrainLightDir;
 
   BIND_PROGRAMS(MapProgramParams, Program::Area, Program::Area3d, Program::Area3dOutline, Program::AreaOutline,

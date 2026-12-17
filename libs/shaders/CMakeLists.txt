@@ -96,11 +96,16 @@ set(shader_files
     GL/user_mark_billboard.vsh.glsl
 )
 
+set(MUKSHAT_GL_GENERATOR_ARGS)
+if(MUKSHAT_GLES2_LEGACY)
+  list(APPEND MUKSHAT_GL_GENERATOR_ARGS --gles2)
+endif()
 add_custom_command(
   WORKING_DIRECTORY
     "${CMAKE_CURRENT_SOURCE_DIR}"
   DEPENDS
     gl_shaders_preprocessor.py
+    legacy_gles2.py
     ${shader_files}
     GL/shader_index.txt
     programs.hpp
@@ -114,6 +119,7 @@ add_custom_command(
       shaders_lib.glsl
       ./
       gl_shaders
+      ${MUKSHAT_GL_GENERATOR_ARGS}
   OUTPUT
     ${CMAKE_CURRENT_SOURCE_DIR}/gl_shaders.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gl_shaders.hpp

@@ -35,7 +35,11 @@ static EGLint * getConfigAttributesListRGB8()
                                EGL_DEPTH_SIZE,
                                16,
                                EGL_RENDERABLE_TYPE,
+#ifdef MUKSHAT_GLES2_LEGACY
+                               EGL_OPENGL_ES2_BIT,
+#else
                                EGL_OPENGL_ES3_BIT,
+#endif
                                EGL_SURFACE_TYPE,
                                EGL_PBUFFER_BIT | EGL_WINDOW_BIT,
                                EGL_NONE};

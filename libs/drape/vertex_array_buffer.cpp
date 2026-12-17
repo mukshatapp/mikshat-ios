@@ -42,10 +42,11 @@ public:
   {
     if (m_VAO != 0)
     {
-      // Build is called only when VertexArrayBuffer is full and transferred to FrontendRenderer.
-      // If user move screen before all geometry read from MWM we delete VertexArrayBuffer on
-      // BackendRenderer. In this case m_VAO will be equal 0 also m_VAO == 0 is on devices
-      // that do not support OES_vertex_array_object extension.
+      // Build is called only when VertexArrayBuffer is full and transferred to
+      // FrontendRenderer. If user move screen before all geometry read from MWM
+      // we delete VertexArrayBuffer on BackendRenderer. In this case m_VAO will
+      // be equal 0 also m_VAO == 0 is on devices that do not support
+      // OES_vertex_array_object extension.
       GLFunctions::glDeleteVertexArray(m_VAO);
     }
   }
@@ -65,6 +66,13 @@ public:
 
   bool Bind() override
   {
+#ifdef MUKSHAT_GLES2_LEGACY
+    if (m_VAO == 0)
+    {
+      GLFunctions::ResetLegacyVertexAttributes();
+      return false;
+    }
+#endif
     ASSERT(m_VAO != 0, ("You need to call Build method before bind it and render."));
     GLFunctions::glBindVertexArray(m_VAO);
     return true;
@@ -161,8 +169,8 @@ void VertexArrayBuffer::RenderRange(ref_ptr<GraphicsContext> context, bool drawA
 {
   if (HasBuffers() && GetIndexCount() > 0)
   {
-    // If OES_vertex_array_object is supported than all bindings have already saved in VAO
-    // and we need only bind VAO.
+    // If OES_vertex_array_object is supported than all bindings have already
+    // saved in VAO and we need only bind VAO.
     if (!Bind())
       BindStaticBuffers();
 
@@ -339,8 +347,9 @@ void VertexArrayBuffer::UploadIndices(ref_ptr<GraphicsContext> context, void con
 void VertexArrayBuffer::ApplyMutation(ref_ptr<GraphicsContext> context, ref_ptr<IndexBufferMutator> indexMutator,
                                       ref_ptr<AttributeBufferMutator> attrMutator)
 {
-  // We need to bind current VAO before calling glBindBuffer if OES_vertex_array_object is
-  // supported. Otherwise we risk affecting a previously bound VAO.
+  // We need to bind current VAO before calling glBindBuffer if
+  // OES_vertex_array_object is supported. Otherwise we risk affecting a
+  // previously bound VAO.
   Bind();
 
   if (indexMutator != nullptr)
