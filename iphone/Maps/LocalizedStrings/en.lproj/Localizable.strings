@@ -1713,3 +1713,435 @@
 
 /* A selected CarPlay bookmark was deleted before its navigation mode was chosen. */
 "mikshat_carplay_destination_unavailable" = "This saved location is no longer available.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_fajr" = "Fajr";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_dhuhr" = "Dhuhr";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_asr" = "Asr";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_maghrib" = "Maghrib";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_isha" = "Isha";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_ummAlQura" = "Umm al-Qura — Saudi Arabia";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_muslimWorldLeague" = "Muslim World League";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_egyptian" = "Egyptian General Authority of Survey";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_karachi" = "University of Islamic Sciences — Karachi";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_northAmerica" = "Islamic Society of North America";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_today" = "Today’s prayer times";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_location_required" = "Prayer times — waiting for location";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_calculated_notice" = "Calculated using the device time zone; not iqama times";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_next_format" = "Next prayer: %@ • %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_countdown_format" = "Until %@: %d hours and %d minutes";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_solar_unavailable" = "Solar prayer times are unavailable at this location";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_expanded" = "Expanded";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_collapsed" = "Collapsed";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_title" = "Prayer-time calculation method";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_wind_origin_format" = "Wind from %.0f degrees clockwise from true north";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_direction_unavailable" = "Wind direction unavailable";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_saved_forecast" = "Saved forecast";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_strip_accessibility" = "Temperature %@, wind speed %@, %@, %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_updated_format" = "Last updated: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_show_weather_strip" = "Show temperature and wind strip";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_title" = "Offline weather";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_add" = "Download regional weather";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_empty" = "No saved regions";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_empty_detail" = "Select a region and name it to save its forecast for offline use.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_pack_summary" = "%@ · Updated: %@\nForecast available until: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_expired" = "Forecast expired. Update this region when online.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_footer" = "Hourly forecasts for five calendar days at download time; remaining coverage may be shorter. Estimates use the nearest weather grid point within your region. Downloads remain until deleted and cannot update offline.\nSource: https://open-meteo.com/ · License: https://creativecommons.org/licenses/by/4.0/";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_saved_forecast" = "Saved forecast data, not live observations.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_view" = "View saved forecast";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_update" = "Update region";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_delete" = "Delete saved region";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_estimate" = "Hourly forecasts for five calendar days. Estimated size: %@. Weather samples are up to %@ km apart.\nDownload and update require internet. A failed update keeps the previous data.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_region_name" = "Region name";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_download" = "Download";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_downloading" = "Downloading weather";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_progress" = "Completed %d of %d regional samples";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_invalid_region" = "Select a valid region on the map.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_region_limit" = "Select a region at most 100 km wide and tall, or split it into smaller regions.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_invalid_name" = "Enter a region name between 1 and 80 characters.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_storage_limit" = "Weather storage limit reached. Delete an older region and try again.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_busy" = "A download is already running. Wait for it or cancel it.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_rate_limit" = "The weather provider requires a pause before retrying. Previous data was not replaced.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_failed" = "Download could not complete. Check your connection and available storage, then retry. Previous data was not replaced.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_detail_header" = "Saved forecast for the nearest sample to the region center. Weather may vary within the region.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_rain_interval" = "Hourly rain amount covers the hour ending at the displayed time. Model forecasts, not rainfall radar.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_hour" = "Temperature %@°C · Wind %@ km/h\nRain %@ mm · Rain probability %@%%";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_saved_hour" = "Saved hourly forecast";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_nearby_sample" = "Saved forecast: %@ · Weather sample %@ km away";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_hint" = "Move and zoom the map. Drag the corners to select an area.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_select" = "Select area";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_corner" = "Area corner";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_invalid" = "This area cannot be selected. Move the map or select a smaller area.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_name" = "Enter a name for the selected area";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_outdoor_estimated" = "Estimated observation";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_earth" = "Google Earth";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_not_configured" = "Google satellite imagery is not configured for this build. The existing offline maps remain available.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_unavailable" = "Google satellite imagery could not be loaded with its current provider credits. Check your connection and try again.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_google_maps" = "Download Google maps";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_offline_not_available" = "Google offline downloads are not available";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_offline_explanation" = "The Google Map Tiles service used for online imagery does not provide an offline-area download licence. Area selection, download and deletion will become available when an approved offline service is configured.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_online_explanation" = "When Google imagery is configured, open it from the map layers menu while connected to the internet. A successful session test does not enable offline downloads.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_bundled_maps_note" = "Your existing downloaded maps and the four bundled supplementary maps remain available offline.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_title" = "Rain radar and forecast";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_past24" = "Past 24 hours";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_next5" = "Next 5 days";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_timeline" = "Rain timeline";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_play" = "Play available frames";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_pause" = "Pause playback";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_loading" = "Loading available rain data…";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_observed_note" = "Observed rain data. Playback shows available timestamps only; missing periods are not filled.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_forecast_note" = "Hourly model samples for this area, not observed radar. Each amount belongs to the interval shown; points do not imply detailed coverage between them.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_location_needed" = "A valid current or last known location is needed to load nearby rain forecasts.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_history_unavailable" = "Observed rain history is unavailable. A radar provider with Saudi coverage and a 24-hour archive has not been configured, or its feed could not be reached.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_forecast_unavailable" = "No rain forecast is available for this period. Connect to the internet or download weather for a covered area.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_rate_legend" = "Rain rate (mm/h): 0 · 1 · 5 · 10 · 20+";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_amount_legend" = "Amount over the shown hour (mm): 0 · 1 · 5 · 10 · 20+. Probability, where available, is a percentage.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_saved" = "saved";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_spring" = "Spring areas";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_water" = "Water pools";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_loading" = "Searching available observations…";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_location_needed" = "A current valid location is needed to find nearby areas.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_provider_unavailable" = "The spring and water observation source is unavailable. Downloaded areas remain searchable offline.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_updated" = "Data updated: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_observed" = "Observation date: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_rain" = "Last recorded rain: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_rain_source" = "Rain source: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density" = "Estimated greenness density: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density_light" = "Light";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density_moderate" = "Moderate";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density_dense" = "Dense";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density_unknown" = "Unknown";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend" = "Trend: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_increasing" = "Increasing";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_stable" = "Stable";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_decreasing" = "Decreasing";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_receding" = "Receding";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_unknown" = "Unknown";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_area" = "Approximate area: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality" = "Observation quality: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality_good" = "Good";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality_moderate" = "Moderate";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality_low" = "Low";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality_unknown" = "Unknown";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_unknown" = "Unknown";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_old" = "This observation is old; conditions may have changed.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_cached" = "Cached from an earlier search; this is not live monitoring.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_saved_coverage" = "Searching downloaded areas only; coverage may be partial.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_no_results" = "No matching reliable observations in the available search area.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_refresh_failed" = "Refresh failed. Earlier data is shown with its dates.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_water_caution" = "This observation does not indicate water depth or crossing safety.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_offline_title" = "Spring and water offline";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_download_region" = "Select an area and download its data";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_offline_info" = "Download spring and water observations and search metadata for a selected area. Maximum area: 25,000 km².";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_offline_footer" = "Saved areas contain observations, dates and search data, without the base map. They remain until deleted. Deleting an area preserves favorites, tracks and maps. Swipe an area to refresh or delete it.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_pack_count" = "Observations: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_saved_at" = "Saved: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_refresh" = "Refresh";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_downloading" = "Saving area data…";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_downloaded" = "Completed.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_cancelled" = "Download cancelled. Any previous saved version is preserved.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_saudi_only" = "This feature supports Saudi Arabia first. Select an area inside Saudi Arabia.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_region_large" = "This area is too large. Select an area of 25,000 km² or less.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_name_invalid" = "Enter an area name of up to 100 characters.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_storage_limit" = "Storage limit reached: 25 areas or 200 MB. Delete a saved area and try again.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_package_missing" = "This downloaded area is no longer available.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_network_error" = "Could not reach the observation source. Check your connection and try again.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_invalid_data" = "The source observation data could not be accepted. Any previously saved data is preserved.";
+
+/* Mikshat outdoor observation state */
+"mikshat_observation_storage_error" = "Could not read or save area data. Check available storage and try again.";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_distance" = "Measure distance";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_hint" = "Tap to add a point. Drag points to adjust them.";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_total" = "Total distance";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_undo" = "Undo";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_save" = "Save to tracks";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_save_title" = "Save track";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_default_name" = "Measured distance";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_point" = "Point";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_saved" = "Track saved";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_save_failed" = "Could not save track";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_straight_line" = "Straight-line distance between points; does not follow roads.";

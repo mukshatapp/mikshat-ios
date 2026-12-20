@@ -1713,3 +1713,435 @@
 
 /* A selected CarPlay bookmark was deleted before its navigation mode was chosen. */
 "mikshat_carplay_destination_unavailable" = "هذا الموقع المحفوظ لم يعد متاحًا.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_fajr" = "الفجر";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_dhuhr" = "الظهر";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_asr" = "العصر";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_maghrib" = "المغرب";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_isha" = "العشاء";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_ummAlQura" = "أم القرى — السعودية";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_muslimWorldLeague" = "رابطة العالم الإسلامي";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_egyptian" = "الهيئة المصرية للمساحة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_karachi" = "جامعة العلوم الإسلامية — كراتشي";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_northAmerica" = "الجمعية الإسلامية لأمريكا الشمالية";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_today" = "مواقيت اليوم";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_location_required" = "مواقيت الصلاة — بانتظار الموقع";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_calculated_notice" = "مواقيت محسوبة حسب توقيت الجهاز، وليست أوقات الإقامة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_next_format" = "الصلاة القادمة: %@ • %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_countdown_format" = "متبقي على %@: %d ساعة و%d دقيقة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_solar_unavailable" = "لا تتوفر أوقات شمسية مناسبة لهذا الموقع";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_expanded" = "موسعة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_collapsed" = "مطوية";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_prayer_method_title" = "طريقة حساب مواقيت الصلاة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_wind_origin_format" = "الرياح قادمة من %.0f درجة من الشمال الحقيقي";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_direction_unavailable" = "اتجاه الرياح غير متوفر";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_saved_forecast" = "توقعات محفوظة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_strip_accessibility" = "الحرارة %@، سرعة الرياح %@، %@، %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_weather_updated_format" = "آخر تحديث: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_show_weather_strip" = "إظهار شريط الحرارة والرياح";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_title" = "الطقس دون إنترنت";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_add" = "تحميل طقس منطقة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_empty" = "لا توجد مناطق محفوظة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_empty_detail" = "حدد منطقة واسمًا لحفظ توقعاتها واستخدامها دون إنترنت.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_pack_summary" = "%@ · آخر تحديث: %@\nالتوقعات متاحة حتى: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_expired" = "انتهت مدة التوقعات؛ حدّث المنطقة عند توفر الإنترنت.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_footer" = "توقعات ساعية لخمس أيام حسب وقت التحميل، وقد تقصر المدة المتبقية. بيانات تقديرية لأقرب نقطة في شبكة الطقس داخل المنطقة. تبقى التنزيلات حتى تحذفها، ولا تتحدث دون إنترنت.\nالمصدر: https://open-meteo.com/ · الترخيص: https://creativecommons.org/licenses/by/4.0/";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_saved_forecast" = "بيانات توقعات محفوظة، وليست رصدًا مباشرًا.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_view" = "عرض التوقعات المحفوظة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_update" = "تحديث المنطقة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_delete" = "حذف المنطقة المحفوظة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_estimate" = "توقعات ساعية لخمس أيام تقويمية. الحجم التقديري: %@. التباعد بين نقاط الطقس يصل إلى %@ كم.\nيلزم الإنترنت للتحميل والتحديث. عند تعثر التحديث تبقى البيانات السابقة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_region_name" = "اسم المنطقة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_download" = "تحميل";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_downloading" = "تحميل الطقس";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_progress" = "اكتمل %d من %d من نقاط المنطقة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_invalid_region" = "حدد منطقة صحيحة على الخريطة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_region_limit" = "حدد منطقة لا يزيد عرضها أو ارتفاعها عن 100 كم، أو قسّمها إلى مناطق أصغر.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_invalid_name" = "أدخل اسمًا للمنطقة من حرف إلى 80 حرفًا.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_storage_limit" = "وصلت إلى حد حفظ الطقس. احذف منطقة قديمة ثم أعد المحاولة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_busy" = "يوجد تحميل قيد التنفيذ. انتظر اكتماله أو ألغِه.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_rate_limit" = "طلب مزود الطقس الانتظار قبل إعادة المحاولة. لم تُستبدل البيانات السابقة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_failed" = "تعذر إكمال التحميل. تحقق من الاتصال والمساحة المتاحة ثم أعد المحاولة. لم تُستبدل البيانات السابقة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_detail_header" = "توقعات محفوظة لأقرب نقطة من مركز المنطقة. قد يختلف الطقس داخل المنطقة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_rain_interval" = "كمية المطر لكل ساعة تخص الساعة السابقة للوقت المعروض. بيانات توقعات نموذجية وليست رادار أمطار.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_hour" = "الحرارة %@°م · الرياح %@ كم/س\nالمطر %@ ملم · احتمال المطر %@٪";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_saved_hour" = "توقع الساعة المحفوظ";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_weather_nearby_sample" = "توقع محفوظ: %@ · نقطة الطقس تبعد %@ كم";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_hint" = "حرّك الخريطة وكبّرها، واسحب الزوايا لتحديد المنطقة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_select" = "اختيار المنطقة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_corner" = "زاوية المنطقة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_invalid" = "تعذّر تحديد هذه المنطقة. حرّك الخريطة أو صغّر مساحة التحديد.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_region_name" = "اكتب اسمًا للمنطقة المحددة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_outdoor_estimated" = "رصد تقديري";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_earth" = "جوجل إيرث";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_not_configured" = "صور الأقمار الصناعية من Google غير مهيأة في هذه النسخة. الخرائط الحالية دون إنترنت متاحة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_unavailable" = "تعذر تحميل صور Google مع حقوق مزودي الصور للموقع الحالي. تحقق من الاتصال وأعد المحاولة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_offline_google_maps" = "تحميل خرائط جوجل";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_offline_not_available" = "تنزيل خرائط Google دون إنترنت غير متاح حاليًا";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_offline_explanation" = "خدمة Google Map Tiles المستخدمة لعرض الصور عبر الإنترنت لا توفر ترخيصًا لتنزيل مناطق للاستخدام دون إنترنت. سيتاح تحديد المناطق وتنزيلها وحذفها عند تهيئة خدمة معتمدة تدعم ذلك.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_online_explanation" = "عند تهيئة صور Google، يمكن عرضها من قائمة طبقات الخريطة مع الاتصال بالإنترنت. نجاح اختبار الاتصال لا يفعّل التنزيل دون إنترنت.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_google_bundled_maps_note" = "الخرائط الحالية التي نزلتها والخرائط الإضافية الأربع المرفقة تبقى متاحة دون إنترنت.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_title" = "رادار الأمطار والتوقعات";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_past24" = "آخر 24 ساعة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_next5" = "التوقعات 5 أيام";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_timeline" = "الخط الزمني للأمطار";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_play" = "تشغيل اللقطات المتاحة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_pause" = "إيقاف التشغيل مؤقتًا";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_loading" = "جارٍ تحميل بيانات الأمطار المتاحة…";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_observed_note" = "بيانات أمطار مرصودة. يعرض التشغيل الأوقات المتاحة فقط دون استكمال الفترات المفقودة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_forecast_note" = "عينات توقعات ساعية للمنطقة وليست رادارًا مرصودًا. الكمية للفترة المعروضة، والنقاط لا تعني تغطية تفصيلية بينها.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_location_needed" = "يلزم موقع حالي أو آخر موقع معروف صالح لعرض توقعات الأمطار القريبة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_history_unavailable" = "سجل الأمطار المرصودة غير متاح. لم يُهيأ مزود رادار يغطي السعودية مع أرشيف 24 ساعة، أو تعذر الوصول إلى بياناته.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_forecast_unavailable" = "لا تتوفر توقعات أمطار لهذه الفترة. اتصل بالإنترنت أو نزّل أحوال الطقس لمنطقة تغطي موقعك.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_rate_legend" = "شدة المطر (ملم/ساعة): 0 · 1 · 5 · 10 · +20";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_amount_legend" = "كمية المطر خلال الساعة المعروضة (ملم): 0 · 1 · 5 · 10 · +20. احتمال الهطول، إن توفر، نسبة مئوية.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_rain_saved" = "محفوظة بتاريخ";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_spring" = "مناطق الربيع";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_water" = "مناقع الماء";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_loading" = "جارٍ البحث عن الرصدات المتاحة…";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_location_needed" = "يلزم موقع حالي صالح للبحث عن المناطق القريبة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_provider_unavailable" = "مصدر رصد الربيع والماء غير متاح حاليًا. تبقى المناطق المحفوظة قابلة للبحث دون إنترنت.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_updated" = "تحديث البيانات: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_observed" = "تاريخ الرصد: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_rain" = "آخر أمطار مسجلة: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_rain_source" = "مصدر الأمطار: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density" = "كثافة الاخضرار المقدرة: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density_light" = "خفيفة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density_moderate" = "متوسطة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density_dense" = "كثيفة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_density_unknown" = "غير معروفة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend" = "التغير: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_increasing" = "متزايد";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_stable" = "مستقر";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_decreasing" = "متناقص";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_receding" = "متراجع";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_trend_unknown" = "غير معروف";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_area" = "المساحة التقريبية: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality" = "جودة الرصد: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality_good" = "جيدة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality_moderate" = "متوسطة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality_low" = "منخفضة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_quality_unknown" = "غير معروفة";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_unknown" = "غير معروف";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_old" = "الرصد قديم؛ قد تختلف حالة الموقع الآن.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_cached" = "بيانات مخزنة من بحث سابق؛ ليست رصدًا حيًا.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_saved_coverage" = "البحث ضمن المناطق المحفوظة فقط؛ قد تكون التغطية جزئية.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_no_results" = "لا توجد رصدات موثوقة مطابقة ضمن نطاق البحث المتاح.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_refresh_failed" = "تعذر التحديث. تظهر البيانات السابقة مع تاريخها.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_water_caution" = "الرصد لا يحدد عمق الماء أو سلامة العبور.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_offline_title" = "الربيع والماء دون إنترنت";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_download_region" = "اختيار منطقة وتحميل بياناتها";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_offline_info" = "حمّل رصدات الربيع ومناقع الماء وبيانات البحث لمنطقة محددة. الحد الأقصى ٢٥٬٠٠٠ كم² للمنطقة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_offline_footer" = "تتضمن المناطق المحفوظة الرصدات وتواريخها وبيانات البحث، ولا تتضمن خريطة الأساس. تبقى حتى تحذفها. حذف منطقة لا يحذف المفضلة أو المسارات أو الخرائط. اسحب المنطقة لتحديثها أو حذفها.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_pack_count" = "عدد الرصدات: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_saved_at" = "تاريخ الحفظ: %@";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_refresh" = "تحديث";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_downloading" = "جارٍ حفظ بيانات المنطقة…";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_downloaded" = "اكتملت العملية.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_cancelled" = "أُلغي التحميل. تبقى أي نسخة سابقة محفوظة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_saudi_only" = "تتوفر هذه الميزة داخل السعودية أولًا. اختر منطقة داخل السعودية.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_region_large" = "المنطقة كبيرة. اختر منطقة لا تتجاوز ٢٥٬٠٠٠ كم².";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_name_invalid" = "أدخل اسمًا للمنطقة لا يتجاوز ١٠٠ حرف.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_storage_limit" = "بلغت حد التخزين: ٢٥ منطقة أو ٢٠٠ م.ب. احذف منطقة محفوظة ثم أعد المحاولة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_package_missing" = "هذه المنطقة المحفوظة لم تعد متاحة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_network_error" = "تعذر الاتصال بمصدر الرصد. تحقق من الاتصال وأعد المحاولة.";
+
+/* Mikshat outdoor tools, observations and offline regional data */
+"mikshat_observation_invalid_data" = "تعذر قبول بيانات الرصد من المصدر. بقيت أي بيانات محفوظة سابقة كما هي.";
+
+/* Mikshat outdoor observation state */
+"mikshat_observation_storage_error" = "تعذر قراءة بيانات المنطقة أو حفظها. تحقق من المساحة المتاحة وأعد المحاولة.";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_distance" = "قياس المسافة";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_hint" = "اضغط لإضافة نقطة، واسحب النقاط لتعديلها";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_total" = "المسافة الإجمالية";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_undo" = "تراجع";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_save" = "حفظ في المسارات";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_save_title" = "حفظ المسار";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_default_name" = "قياس مسافة";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_point" = "نقطة";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_saved" = "تم حفظ المسار";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_save_failed" = "تعذّر حفظ المسار";
+
+/* Mikshat manual distance measurement */
+"mikshat_measure_straight_line" = "مسافة مباشرة بين النقاط، لا تتبع الطرق";
