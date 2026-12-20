@@ -11,7 +11,9 @@
 #include "base/logging.hpp"
 #include "base/stl_helpers.hpp"
 
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace classificator_tests
 {
@@ -478,7 +480,7 @@ public:
   }
 };
 
-drule::BaseRule const * GetMikshatRule(base::StringIL const & path, int level, GeomType geometry, drule::TypeT kind)
+drule::BaseRule const * GetMikshatRule(vector<string> const & path, int level, GeomType geometry, drule::TypeT kind)
 {
   drule::KeysT keys;
   GetDrawRule({classif().GetTypeByPath(path)}, level, geometry, keys);
@@ -497,7 +499,7 @@ UNIT_TEST(Classificator_MikshatOutdoorLabels)
   {
     uint32_t const settlementColor = MapStyleIsDark(style) ? 0xFF8D86 : 0xBD162C;
     uint32_t const wadiColor = MapStyleIsDark(style) ? 0x68BFFF : 0x0000FF;
-    for (auto const & path : vector<base::StringIL>{{"place", "village"}, {"place", "hamlet"}})
+    for (auto const & path : vector<vector<string>>{{"place", "village"}, {"place", "hamlet"}})
     {
       for (int const zoom : {9, 10, 13, 17})
       {
@@ -513,14 +515,14 @@ UNIT_TEST(Classificator_MikshatOutdoorLabels)
     TEST_GREATER_OR_EQUAL(city->GetCaption()->primary->height, 16, (style));
 
     uint32_t const faydaColor = MapStyleIsDark(style) ? 0x7AD49A : 0x207440;
-    for (auto const & path : vector<base::StringIL>{{"landuse", "meadow"}, {"natural", "grassland"}})
+    for (auto const & path : vector<vector<string>>{{"landuse", "meadow"}, {"natural", "grassland"}})
     {
       auto const * rule = GetMikshatRule(path, 10, GeomType::Area, drule::caption);
       TEST(rule && rule->GetCaption() && rule->GetCaption()->primary, (style, path));
       TEST_EQUAL(rule->GetCaption()->primary->color & 0xFFFFFF, faydaColor, (style, path));
     }
 
-    for (auto const & path : vector<base::StringIL>{{"waterway", "river"},
+    for (auto const & path : vector<vector<string>>{{"waterway", "river"},
                                                     {"waterway", "river", "intermittent"},
                                                     {"waterway", "stream"},
                                                     {"waterway", "stream", "intermittent"}})
@@ -539,7 +541,7 @@ UNIT_TEST(Classificator_MikshatResourcesAndTracks)
 {
   styles::RunForEveryMapStyle([](MapStyle style)
   {
-    for (auto const & path : vector<base::StringIL>{{"amenity", "fuel"},
+    for (auto const & path : vector<vector<string>>{{"amenity", "fuel"},
                                                     {"natural", "spring"},
                                                     {"natural", "hot_spring"},
                                                     {"man_made", "water_well"},
@@ -554,7 +556,7 @@ UNIT_TEST(Classificator_MikshatResourcesAndTracks)
       TEST_GREATER_OR_EQUAL(rule->GetSymbol()->min_distance, 48, (style, path));
     }
 
-    for (auto const & path : vector<base::StringIL>{{"natural", "spring", "drinking_water_no"},
+    for (auto const & path : vector<vector<string>>{{"natural", "spring", "drinking_water_no"},
                                                     {"man_made", "water_well", "drinking_water_no"},
                                                     {"amenity", "water_point", "drinking_water_no"}})
     {
@@ -675,7 +677,7 @@ UNIT_TEST(Classificator_MikshatElectricLinesInAllStyles)
 {
   styles::RunForEveryMapStyle([](MapStyle style)
   {
-    for (auto const & path : {base::StringIL{"power", "line"}, {"power", "minor_line"}})
+    for (auto const & path : vector<vector<string>>{{"power", "line"}, {"power", "minor_line"}})
       for (int zoom = 6; zoom <= scales::GetUpperStyleScale(); ++zoom)
       {
         auto const * rule = GetMikshatRule(path, zoom, GeomType::Line, drule::line);
@@ -696,7 +698,7 @@ UNIT_TEST(Classificator_MikshatLandAndProtectedPalette)
       TEST(sand && sand->GetArea(), (style));
       TEST_EQUAL(sand->GetArea()->color & 0xFFFFFF, 0xEBA426, ("Actual shipped 4.6.16 sand", style));
     }
-    for (auto const & path : vector<base::StringIL>{{"natural", "desert"}, {"natural", "beach", "sand"}})
+    for (auto const & path : vector<vector<string>>{{"natural", "desert"}, {"natural", "beach", "sand"}})
       for (int const zoom : {6, 9, 14, 19})
         for (auto const geometry : {GeomType::Point, GeomType::Area})
         {
@@ -731,7 +733,7 @@ UNIT_TEST(Classificator_MikshatLandAndProtectedPalette)
     }
     uint32_t const fillColor = MapStyleIsDark(style) ? 0x6E528A : 0xCFB8E8;
     uint32_t const borderColor = MapStyleIsDark(style) ? 0xBE97DF : 0x8557AC;
-    for (auto const & path : vector<base::StringIL>{{"boundary", "national_park"},
+    for (auto const & path : vector<vector<string>>{{"boundary", "national_park"},
                                                     {"boundary", "protected_area"},
                                                     {"boundary", "protected_area", "1"},
                                                     {"boundary", "protected_area", "2"},
