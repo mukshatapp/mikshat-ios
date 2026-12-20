@@ -78,7 +78,8 @@ UNIT_TEST(ReverseGeocoder_Smoke)
     streetNames.AddString("int_name", "vulica Miasnikova");
     streetNames.AddString("be", "вуліца Мяснікова");
     streetNames.AddString("ru", "улица Мясникова");
-    TestAddress(coder, mwmInfo, {53.89815, 27.54265}, streetNames, "32");
+    // Address node 2949617264 in minsk-pass.osm; the old point is closer to building 34А.
+    TestAddress(coder, mwmInfo, {53.8980891, 27.5424319}, streetNames, "32");
   }
   {
     StringUtf8Multilang streetNames;
