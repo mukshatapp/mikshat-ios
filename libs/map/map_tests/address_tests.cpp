@@ -4,13 +4,18 @@
 
 #include "indexer/classificator_loader.hpp"
 #include "indexer/data_source.hpp"
+#include "indexer/feature_algo.hpp"
 #include "indexer/feature_utils.hpp"
+#include "indexer/ftypes_matcher.hpp"
 #include "indexer/mwm_set.hpp"
+#include "indexer/scales.hpp"
 #include "indexer/search_string_utils.hpp"
 
 #include "platform/preferred_languages.hpp"
 
 #include "coding/string_utf8_multilang.hpp"
+
+#include "base/logging.hpp"
 
 #include <memory>
 #include <string>
@@ -21,10 +26,35 @@ using namespace search;
 using namespace platform;
 
 void TestAddress(ReverseGeocoder & coder, ms::LatLon const & ll, std::string_view localizedStreet,
-                 std::string_view defaultStreet, std::string const & houseNumber)
+                 std::string_view defaultStreet, std::string const & houseNumber,
+                 DataSource const * diagnosticSource = nullptr)
 {
   ReverseGeocoder::Address addr;
-  coder.GetNearbyAddress(mercator::FromLatLon(ll), addr);
+  auto const point = mercator::FromLatLon(ll);
+  coder.GetNearbyAddress(point, addr);
+
+  if (diagnosticSource && (addr.GetStreetName() != defaultStreet || addr.GetHouseNumber() != houseNumber))
+  {
+    // Diagnose the captured result without repeating the address query used by the assertions.
+    size_t candidate = 0;
+    diagnosticSource->ForClosestToPoint([&](FeatureType & ft)
+    {
+      auto const & number = ft.GetHouseNumber().empty() && ftypes::IsAddressInterpolChecker::Instance()(ft)
+                              ? ft.GetRef()
+                              : ft.GetHouseNumber();
+      if (number.empty())
+        return;
+      double const distance = feature::GetMinDistanceMeters(ft, point);
+      if (distance > ReverseGeocoder::kLookupRadiusM)
+        return;
+      ++candidate;
+      if (candidate > 20 && distance != 0 && number != houseNumber)
+        return;
+      ReverseGeocoder::Address exact;
+      bool const matched = coder.GetExactAddress(ft, exact);
+      LOG(LINFO, ("ReverseGeocoder fixture candidate", candidate, ft.GetID(), number, distance, matched, exact));
+    }, [] { return false; }, point, ReverseGeocoder::kLookupRadiusM, scales::GetUpperScale());
+  }
 
   TEST_EQUAL(addr.GetStreetName(), defaultStreet, (addr));
   TEST_EQUAL(addr.m_street.m_name, localizedStreet, (addr));
@@ -38,13 +68,14 @@ void TestAddress(ReverseGeocoder & coder, ms::LatLon const & ll, std::string_vie
 }
 
 void TestAddress(ReverseGeocoder & coder, std::shared_ptr<MwmInfo> mwmInfo, ms::LatLon const & ll,
-                 StringUtf8Multilang const & streetNames, std::string const & houseNumber)
+                 StringUtf8Multilang const & streetNames, std::string const & houseNumber,
+                 DataSource const * diagnosticSource = nullptr)
 {
   feature::NameParamsOut out;
   feature::GetReadableName(
       {streetNames, mwmInfo->GetRegionData(), languages::GetCurrentMapLanguage(), false /* allowTranslit */}, out);
 
-  TestAddress(coder, ll, out.primary, streetNames.GetDefaultString(), houseNumber);
+  TestAddress(coder, ll, out.primary, streetNames.GetDefaultString(), houseNumber, diagnosticSource);
 }
 
 UNIT_TEST(ReverseGeocoder_Smoke)
@@ -86,7 +117,7 @@ UNIT_TEST(ReverseGeocoder_Smoke)
     streetNames.AddString("int_name", "Savieckaja vulica");
     streetNames.AddString("be", "Савецкая вуліца");
     streetNames.AddString("ru", "Советская улица");
-    TestAddress(coder, mwmInfo, {53.89666, 27.54904}, streetNames, "19");
+    TestAddress(coder, mwmInfo, {53.89666, 27.54904}, streetNames, "19", &dataSource);
   }
   {
     StringUtf8Multilang streetNames;
