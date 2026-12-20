@@ -805,7 +805,7 @@ void CallSetRoutingLoadPointsListener(std::shared_ptr<jobject> listener, bool su
   env->CallVoidMethod(*listener, methodId, static_cast<jboolean>(success));
 }
 
-RoutingManager::LoadRouteHandler g_loadRouteHandler;
+std::function<void(bool)> g_loadRouteHandler;
 
 /// @name JNI EXPORTS
 JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeGetAddress(JNIEnv * env, jclass clazz, jdouble lat,
@@ -1781,7 +1781,13 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeHasSavedRoutePoints(
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeLoadRoutePoints(JNIEnv *, jclass)
 {
-  frm()->GetRoutingManager().LoadRoutePoints(g_loadRouteHandler);
+  // Keep the Java completion callback asynchronous on the UI thread.
+  GetPlatform().RunTask(Platform::Thread::Gui, [handler = g_loadRouteHandler]()
+  {
+    bool const success = frm()->GetRoutingManager().LoadRoutePoints();
+    if (handler)
+      handler(success);
+  });
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSaveRoutePoints(JNIEnv *, jclass)

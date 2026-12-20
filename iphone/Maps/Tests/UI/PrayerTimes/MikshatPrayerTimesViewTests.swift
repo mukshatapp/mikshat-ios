@@ -9,7 +9,7 @@ final class MikshatPrayerTimesViewTests: XCTestCase {
     let qibla = MikshatCompassViewController(target: nil, name: L("mikshat_qibla"))
     qibla.loadViewIfNeeded()
     XCTAssertNotNil(find("mikshat.qibla.prayers", in: qibla.view))
-    let general = MikshatCompassViewController(target: nil, name: L("mikshat_compass"), general: true)
+    let general = MikshatCompassViewController(target: nil, name: L("mikshat_heading"), general: true)
     general.loadViewIfNeeded()
     XCTAssertNil(find("mikshat.qibla.prayers", in: general.view))
     let preview = MikshatCompassViewController(target: CLLocationCoordinate2D(latitude: 25, longitude: 46), name: "Test", previewOnly: true)

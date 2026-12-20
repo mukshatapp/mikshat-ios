@@ -65,7 +65,13 @@ APP_REGRESSION_CLASSES = {
     "MikshatPrayerTimesViewTests": ("UI/PrayerTimes/MikshatPrayerTimesViewTests.swift", 6),
     "MikshatRainImageryTests": ("UI/SearchOnMapTests/MikshatRainImageryTests.swift", 7),
     "MikshatTypographyTests": ("UI/MikshatTypographyTests.swift", 6),
+    "MikshatOutdoorIntegrationTests": ("UI/MikshatOutdoorIntegrationTests.swift", 8),
 }
+OUTDOOR_IMAGES = frozenset({
+    "outdoor-settings.png", "outdoor-region-selection.png",
+    "outdoor-observation-cards-fixture.png", "outdoor-offline-observations-fixture.png",
+    "outdoor-offline-weather-confirm-fixture.png", "outdoor-rain-unavailable.png",
+})
 RESPONSIVE_CLASS = "MikshatResponsiveNavigationTests"
 INTERRUPTED_CASE_EVENT = re.compile(
     r"^(?P<event>Test Case[ \t]+(?P<quote>['\"])-\[[^\r\n'\"]+\](?P=quote))"
@@ -182,6 +188,40 @@ def collect_settings_images(udid, directory):
     return records
 
 
+def collect_outdoor_images(udid, directory):
+    from collect_native_images import inspect_png
+
+    container = Path(native.output(["xcrun", "simctl", "get_app_container", udid,
+                                    "com.mikshat.maps.debug", "data"]).strip())
+    source = container / "Documents/MikshatOutdoorTestImages"
+    manifest = json.loads((source / "manifest.json").read_text())
+    images = manifest.get("images", [])
+    names = [item.get("name") for item in images]
+    actual = {path.name for path in source.glob("*.png") if path.is_file()}
+    if len(names) != len(set(names)) or set(names) != OUTDOOR_IMAGES or actual != OUTDOOR_IMAGES:
+        raise ValueError("Expected the exact six actual outdoor UIKit captures")
+    records = []
+    for item in sorted(images, key=lambda record: record["name"]):
+        path = source / item["name"]
+        payload = path.read_bytes()
+        if len(payload) != item.get("bytes"):
+            raise ValueError("Outdoor UIKit capture size does not match its manifest: " + path.name)
+        decoded = inspect_png(path)
+        if not decoded["nonBlank"]:
+            raise ValueError("Outdoor UIKit capture is blank: " + path.name)
+        records.append({"name": path.name, "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest(),
+                        "width": decoded["width"], "height": decoded["height"]})
+    directory.mkdir(parents=True, exist_ok=True)
+    for previous in directory.glob("*.png"):
+        previous.unlink()
+    for record in records:
+        shutil.copy2(source / record["name"], directory / record["name"])
+    report = {"passed": True, "images": records,
+              "scope": "Actual app-hosted UIKit with explicit data fixtures; no active Metal or physical-device assertion"}
+    (directory / "manifest.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--language", choices=("ar", "en"), required=True)
@@ -291,6 +331,7 @@ def main():
                 if line.startswith("MIKSHAT_CARPLAY_PREVIEW ") and len(line) <= 200_000:
                     print(line, flush=True)
             summary["nativeSettingsImages"] = collect_settings_images(udid, directory / "settings-images")
+            summary["nativeOutdoorImages"] = collect_outdoor_images(udid, directory / "outdoor-images")
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         summary["passed"] = False
         summary["error"] = str(error)

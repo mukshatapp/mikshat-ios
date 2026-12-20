@@ -245,6 +245,220 @@ class IosMatcherTest(unittest.TestCase):
         self.assertEqual(v._ios_source_matcher('let u = URL(string: "https")'), {})
 
 
+class IndirectIosMatcherTest(unittest.TestCase):
+    def test_nested_condition_uses_only_the_ternary_values(self):
+        source = ('L(check("not_a_key") && bookmark != FrameworkHelper.invalidBookmarkId() ?\n'
+                  '  "saved" :\n'
+                  '  "failed")')
+        self.assertEqual(v._ios_source_matcher(source), {"saved": 1, "failed": 2})
+
+    def test_optional_cast_and_nested_ternary(self):
+        source = 'L(error as? RainError == .missing ? "location" : history ? "past" : "forecast")'
+        self.assertEqual(v._ios_source_matcher(source), {"location": 0, "past": 0, "forecast": 0})
+
+    def test_optional_invocation_inside_a_condition(self):
+        self.assertEqual(v._ios_source_matcher('L(check?() == true ? "yes" : "no")'), {"yes": 0, "no": 0})
+
+    def test_language_argument_is_not_a_key(self):
+        self.assertEqual(v._ios_source_matcher('L("tip", languageCode: "ar")'), {"tip": 0})
+
+    def test_concatenated_prefix_is_not_a_complete_key(self):
+        self.assertEqual(v._ios_source_matcher('L("prefix_" + value.rawValue)'), {})
+
+    def test_source_comments_do_not_hide_literal_key_values(self):
+        source = ('L("used" /* translation note */)\n'
+                  'L(check() ? "yes" : "no" /* final branch */)')
+        self.assertEqual(v._ios_source_matcher(source), {"used": 0, "yes": 1, "no": 1})
+
+    def test_bundle_default_table_belongs_to_maps(self):
+        source = ('english.localizedString(forKey: "finish", value: nil, table: nil)\n'
+                  'bundle.localizedString(forKey: "CFBundleDisplayName", value: nil, table: "InfoPlist")')
+        self.assertEqual(v._ios_source_matcher(source), {"finish": 0})
+
+    def test_helper_must_be_owned_and_localize_its_key(self):
+        source = ('class MikshatAboutViewController {\n'
+                  '  configure(label, key: "about", identifier: "not_a_key")\n'
+                  '  func configure(_ label: UILabel, key: String) { label.text = L(key) }\n'
+                  '}\n'
+                  'class Unrelated {\n'
+                  '  configure(label, key: "unrelated")\n'
+                  '  func configure(_ label: UILabel, key: String) { label.text = L(key) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"about": 1})
+        self.assertEqual(v._ios_source_matcher(source.replace('label.text = L(key)', 'label.text = key')), {})
+
+    def test_options_and_satellite_messages_keep_their_source_lines(self):
+        source = ('class MikshatSaveShareViewController {\n'
+                  '  option("share", symbol: "square")\n'
+                  '  func option(_ key: String) { button(L(key)) }\n'
+                  '}\n'
+                  'class MikshatSatelliteController {\n'
+                  '  showMessage(key: "unavailable")\n'
+                  '  func showMessage(key: String) { alert(L(key)) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"share": 1, "unavailable": 5})
+
+    def test_only_qualified_observation_field_owns_a_key(self):
+        source = ('MikshatObservationPresentation.field("area", value: "not_a_key")\n'
+                  'OtherPresentation.field("unrelated", value: "value")')
+        self.assertEqual(v._ios_source_matcher(source), {"area": 0})
+
+    def test_helpers_do_not_treat_concatenated_prefixes_as_complete_keys(self):
+        source = ('MikshatObservationPresentation.field("prefix_" + kind, value: value)\n'
+                  'class MikshatSatelliteController {\n'
+                  '  showMessage(key: "prefix_" + value)\n'
+                  '  func showMessage(key: String) { alert(L(key)) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {})
+
+    def test_helper_label_must_be_a_top_level_argument(self):
+        source = ('class MikshatAboutViewController {\n'
+                  '  configure(makeLabel(key: "not_a_key"), key: "about")\n'
+                  '  func configure(_ label: UILabel, key: String) { label.text = L(key) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"about": 1})
+
+    def test_error_mapping_requires_its_localization_consumer(self):
+        source = ('class MikshatOfflineWeatherViewController {\n'
+                  '  func showError(_ error: Error) {\n'
+                  '    case .missing: key = "missing"\n'
+                  '    default: key = "failed"\n'
+                  '    alert(message: L(key))\n'
+                  '  }\n'
+                  '  func unrelated() { key = "not_a_key" }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"missing": 2, "failed": 3})
+        self.assertEqual(v._ios_source_matcher(source.replace('L(key)', 'key')), {})
+
+    def test_literal_list_requires_localization_inside_its_loop(self):
+        source = ('class MikshatOfflineMapsViewController {\n'
+                  '  for key in ["offline",\n'
+                  '              "online"] { label.text = L(key) }\n'
+                  '  for key in ["unused"] { print(key) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"offline": 1, "online": 2})
+
+    def test_coordinate_row_keys_exclude_placeholders(self):
+        source = ('class MikshatCoordinateInputView {\n'
+                  '  for (degrees, minutes, direction, placeholders, keys) in [\n'
+                  '    (lat, minute, north, ["00", "000"], ["latitude", "minutes"]),\n'
+                  '  ] { field.accessibilityLabel = L(keys[index]) }\n'
+                  '  let unrelated = (value, ["not_a_key"])\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"latitude": 2, "minutes": 2})
+        self.assertEqual(v._ios_source_matcher(source.replace('L(keys[index])', 'keys[index]')), {})
+
+    def test_heading_table_requires_indexed_localization(self):
+        source = ('class MikshatToolsViewController {\n'
+                  '  let modeKeys = ["sensor", "auto"]\n'
+                  '  label.text = L(modeKeys[indexPath.row])\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"sensor": 1, "auto": 1})
+        self.assertEqual(v._ios_source_matcher(source.replace('L(modeKeys[indexPath.row])', 'modeKeys[0]')), {})
+
+    def test_cardinal_dictionary_requires_localization_of_its_values(self):
+        source = ('class MikshatCompassDial {\n'
+                  '  let direction = [0: "north", 90: "east"][degree]\n'
+                  '  let text = direction.map { L($0) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"north": 1, "east": 1})
+        self.assertEqual(v._ios_source_matcher(source.replace('L($0)', '$0')), {})
+
+    def test_unused_title_metadata_does_not_keep_a_translation_alive(self):
+        source = ('struct MikshatSupplementaryMap { let titleKey: String }\n'
+                  'let catalog: [MikshatSupplementaryMap] = [.init(titleKey: "unused")]')
+        self.assertEqual(v._ios_source_matcher(source), {})
+
+
+class FiniteIosValidationTest(unittest.TestCase):
+    _validate = staticmethod(QtValidationTest._validate)
+
+    @staticmethod
+    def _observation_sources(expression='"quality_" + properties.quality.rawValue'):
+        return {
+            "iphone/Maps/Models.swift": 'enum MikshatObservationQuality: String {\n  case good, low\n}',
+            "iphone/Maps/Views.swift": 'class ObservationCell {\n  label.text = L(' + expression + ')\n}',
+        }
+
+    def test_finite_enum_values_are_checked_at_their_consumer(self):
+        result, output = self._validate(
+            {"quality_good": "apple-maps"}, self._observation_sources(),
+        )
+        self.assertEqual(result, 1, output)
+        self.assertIn('quality_low at ', output)
+        self.assertIn('Views.swift:2', output)
+        self.assertNotIn('- quality_ at ', output)
+
+    def test_enum_family_still_requires_the_exact_apple_target(self):
+        result, output = self._validate(
+            {"quality_good": "apple-maps", "quality_low": "apple-chart"},
+            self._observation_sources(),
+        )
+        self.assertEqual(result, 1, output)
+        self.assertIn('quality_low (apple-maps)', output)
+        self.assertIn('quality_low (apple-chart)', output)
+
+    def test_unconsumed_enum_does_not_keep_definitions_alive(self):
+        sources = self._observation_sources()
+        sources.pop("iphone/Maps/Views.swift")
+        result, output = self._validate({"quality_good": "apple-maps"}, sources)
+        self.assertEqual(result, 1, output)
+        self.assertIn('no longer used in the codebase', output)
+
+    def test_unrelated_raw_value_expression_is_not_treated_as_an_observation(self):
+        result, output = self._validate(
+            {"quality_good": "apple-maps"},
+            self._observation_sources('"quality_" + unrelated.rawValue'),
+        )
+        self.assertEqual(result, 1, output)
+        self.assertIn('no longer used in the codebase', output)
+
+    def test_unknown_catalog_suffix_is_not_blessed_by_the_family(self):
+        result, output = self._validate(
+            {"quality_good": "apple-maps", "quality_low": "apple-maps", "quality_unused": "apple-maps"},
+            self._observation_sources(),
+        )
+        self.assertEqual(result, 1, output)
+        self.assertIn('- quality_unused', output)
+        self.assertIn('no longer used in the codebase', output)
+
+    def test_density_and_conditional_trend_resolve_all_finite_cases(self):
+        sources = {
+            "iphone/Maps/Models.swift": ('enum MikshatObservationDensity: String {\n case light, unknown\n}\n'
+                                        'enum MikshatObservationTrend: String {\n case increasing, decreasing, unknown\n}'),
+            "iphone/Maps/Views.swift": ('class ObservationCell {\n'
+                                       ' let trendKey = feature.kind == .water && properties.trend == .decreasing ? "receding" : properties.trend.rawValue\n'
+                                       ' L("density_" + (properties.density ?? .unknown).rawValue)\n'
+                                       ' L("trend_" + trendKey)\n}'),
+        }
+        definitions = {key: "apple-maps" for key in (
+            "density_light", "density_unknown", "trend_increasing", "trend_decreasing", "trend_unknown", "trend_receding",
+        )}
+        result, output = self._validate(definitions, sources)
+        self.assertEqual(result, 0, output)
+
+    def test_prayer_keys_come_from_the_actual_enum_and_consumer(self):
+        sources = {
+            "iphone/Maps/Models.swift": ('enum MikshatPrayer: String {\n case dawn, sunset = "evening"\n'
+                                        ' var localizationKey: String { "prayer_" + rawValue }\n}'),
+            "iphone/Maps/Views.swift": 'class MikshatPrayerTimesView { label.text = L(prayer.localizationKey) }',
+        }
+        result, output = self._validate({"prayer_dawn": "apple-maps", "prayer_evening": "apple-maps"}, sources)
+        self.assertEqual(result, 0, output)
+        sources["iphone/Maps/Views.swift"] = 'class Unrelated { label.text = L(prayer.localizationKey) }'
+        result, output = self._validate({"prayer_dawn": "apple-maps"}, sources)
+        self.assertEqual(result, 1, output)
+        self.assertIn('no longer used in the codebase', output)
+
+    def test_missing_helper_key_is_rejected_with_its_source_line(self):
+        result, output = self._validate({}, {
+            "iphone/Maps/Views.swift": 'MikshatObservationPresentation.field(\n "missing", value: "text")',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- missing at ', output)
+        self.assertIn('Views.swift:2', output)
+
+
 class WeatherMatcherTest(unittest.TestCase):
     def test_condition_assignments_keep_their_source_lines(self):
         source = (

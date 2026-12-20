@@ -24,8 +24,8 @@ SUMMARY = "Executed 1 test, with 0 failures (0 unexpected).\n** TEST EXECUTE SUC
 class AppNativeInventoryTests(unittest.TestCase):
     def test_outdoor_suites_are_included_in_the_exact_native_inventory(self):
         cases = run_native.required_cases()
-        self.assertEqual(len(cases), 35)
-        self.assertEqual(sum(map(len, cases.values())), 381)
+        self.assertEqual(len(cases), 36)
+        self.assertEqual(sum(map(len, cases.values())), 389)
         expected = {
             "SearchHistoryOnlyTests": 15,
             "MikshatMeasurementTests": 5,
@@ -34,6 +34,7 @@ class AppNativeInventoryTests(unittest.TestCase):
             "MikshatPrayerTimesViewTests": 6,
             "MikshatRainImageryTests": 7,
             "MikshatTypographyTests": 6,
+            "MikshatOutdoorIntegrationTests": 8,
         }
         for name, count in expected.items():
             with self.subTest(suite=name):

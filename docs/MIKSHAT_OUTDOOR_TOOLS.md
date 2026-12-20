@@ -63,7 +63,9 @@ python3 -m unittest discover -s mikshat/tests/fonts
 python3 tools/python/generate_ios_localizations.py --check
 ```
 
-**Native iOS build, UIKit/XCTest execution, actual map rendering/gestures and physical-device testing remain required.** Linux checks do not establish that an Xcode build or TestFlight upload succeeded. The registered native inventory is 35 classes and 381 cases per language, subject to the strict inventory verifier.
+The first PR validation built iOS Debug and Release successfully, but used `xcodebuild build`, not XCTest execution. The follow-up enables the real app-hosted simulator gate on this branch. Its registered inventory is **36 classes / 389 cases per language**, including eight new outdoor UIKit interaction tests and six required, nonblank native captures. A successful simulator run does not establish active Metal rendering, physical rotation, live provider accuracy or physical-device acceptance. No TestFlight upload has occurred.
+
+The follow-up also updates Android/Qt callers to the current synchronous route-restore and combined map/terrain progress APIs, and fixes translation-key extraction for finite enum values and known helpers. Missing keys and incorrect platform tags remain strict failures. Full cross-platform catalogs are regenerated separately from source changes.
 
 ## Native acceptance checks
 

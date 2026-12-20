@@ -4,6 +4,7 @@ name: Mikshat CarPlay native validation
   push:
     branches:
       - feature/carplay-controls
+      - feature/mikshat-outdoor-tools
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,13 @@ jobs:
       - name: Verify production 24-hour forecast decisions
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash mikshat/tests/weather-data/run.sh
+      - name: Execute outdoor data, prayer and measurement regressions
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          bash mikshat/tests/prayer-times/run.sh
+          bash mikshat/tests/run-measurement.sh
+          bash mikshat/tests/weather-data/run-offline.sh
+          python3 -m unittest discover -s mikshat/tests/fonts -p 'test_*.py'
       - name: Verify subscription decisions and iOS 15 StoreKit integration
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash mikshat/tests/subscriptions/run.sh
