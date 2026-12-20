@@ -4,7 +4,9 @@
 from datetime import datetime, timezone
 from contextlib import nullcontext
 import json
+import os
 from pathlib import Path
+import signal
 import subprocess
 import threading
 import time
@@ -19,10 +21,35 @@ class SimulatorBootError(RuntimeError):
     pass
 
 
+def run_owned_command(arguments, *, stdout, stderr, text, timeout, check):
+    """Bound a CLI command and its descendants, never a shared service."""
+    process = subprocess.Popen(arguments, stdout=stdout, stderr=stderr, text=text, start_new_session=True)
+    try:
+        status = process.wait(timeout=timeout)
+    except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        # Its unreaped leader keeps the private process-group ID reserved.
+        for number in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(process.pid, number)
+            except ProcessLookupError:
+                pass
+            if number == signal.SIGTERM:
+                time.sleep(0.5)
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            pass
+        raise
+    if check and status != 0:
+        raise subprocess.CalledProcessError(status, arguments)
+    return subprocess.CompletedProcess(arguments, status)
+
+
 class _Commands:
-    def __init__(self, directory, report):
+    def __init__(self, directory, report, deadline=None):
         self.directory = directory
         self.report = report
+        self.deadline = deadline
 
     def run(self, label, arguments, timeout, *, check=True, progress=False, separate_stdout=False):
         log_path = self.directory / (label + ".log")
@@ -35,21 +62,37 @@ class _Commands:
         started = time.monotonic()
         stopped = threading.Event()
 
+        # Short preflights can opt into a whole-startup budget. Reserve forty
+        # seconds for cleanup of a known owned device; other callers retain
+        # their original per-command limits and two-attempt behavior.
+        if self.deadline is not None:
+            reserve = 0 if label.endswith(("-shutdown", "-delete")) else 40
+            remaining = self.deadline - started - reserve
+            row["requestedTimeoutSeconds"] = timeout
+            if remaining <= 0:
+                row.update(timedOut=True, budgetExhausted=True, commandStarted=False, elapsedSeconds=0)
+                row["error"] = "Total simulator-startup budget exhausted; command was not run"
+                log_path.write_text(row["error"] + "\n", encoding="utf-8")
+                raise subprocess.TimeoutExpired(arguments, 0)
+            timeout = min(timeout, remaining)
+            row["timeoutSeconds"] = timeout
+        row["commandStarted"] = True
+
         def heartbeat():
             while not stopped.wait(30):
                 print(f"Simulator startup: {label} still running ({time.monotonic() - started:.0f}s); "
                       f"progress log: {log_path}", flush=True)
 
-        thread = threading.Thread(target=heartbeat, daemon=True) if progress else None
+        thread = threading.Thread(target=heartbeat, daemon=True) if progress or self.deadline is not None else None
         print(f"Simulator startup: {label} (limit {timeout}s)", flush=True)
         if thread:
             thread.start()
         try:
             with log_path.open("w", encoding="utf-8") as log:
                 with stdout_path.open("w", encoding="utf-8") if separate_stdout else nullcontext(log) as stdout:
-                    result = subprocess.run(arguments, stdout=stdout,
-                                            stderr=log if separate_stdout else subprocess.STDOUT,
-                                            text=True, timeout=timeout, check=False)
+                    result = run_owned_command(arguments, stdout=stdout,
+                                               stderr=log if separate_stdout else subprocess.STDOUT,
+                                               text=True, timeout=timeout, check=False)
             row["exitCode"] = result.returncode
             if check and result.returncode != 0:
                 raise subprocess.CalledProcessError(result.returncode, arguments)
@@ -92,7 +135,8 @@ def _cleanup(commands, attempt, udid):
             pass
 
 
-def create_booted_simulator(name, device_type, runtime, evidence_dir, boot_timeout=BOOT_TIMEOUT_SECONDS):
+def create_booted_simulator(name, device_type, runtime, evidence_dir, boot_timeout=BOOT_TIMEOUT_SECONDS,
+                            *, total_timeout=None):
     """Return an owned, ready UDID; the caller must clean it after its tests.
 
     Failed devices are diagnosed and cleaned here. Recovery never stops another
@@ -101,14 +145,19 @@ def create_booted_simulator(name, device_type, runtime, evidence_dir, boot_timeo
     """
     if not isinstance(boot_timeout, (int, float)) or isinstance(boot_timeout, bool) or not 0 < boot_timeout <= 300:
         raise ValueError("Simulator boot timeout must be positive and at most 300 seconds")
+    if total_timeout is not None and (not isinstance(total_timeout, (int, float)) or isinstance(total_timeout, bool)
+                                      or not 40 < total_timeout <= 900):
+        raise ValueError("Total simulator-startup budget must be greater than 40 and at most 900 seconds")
     directory = Path(evidence_dir).resolve()
     directory.mkdir(parents=True, exist_ok=True)
     report = {"schemaVersion": 1, "passed": False, "recovered": False,
               "startedAt": datetime.now(timezone.utc).isoformat(),
               "bootTimeoutSeconds": boot_timeout, "maxAttempts": MAX_ATTEMPTS,
               "attempts": [], "commands": []}
-    commands = _Commands(directory, report)
     started = time.monotonic()
+    if total_timeout is not None:
+        report["totalTimeoutSeconds"] = total_timeout
+    commands = _Commands(directory, report, None if total_timeout is None else started + total_timeout)
     try:
         for number in range(1, MAX_ATTEMPTS + 1):
             attempt = {"number": number, "passed": False}
@@ -135,6 +184,11 @@ def create_booted_simulator(name, device_type, runtime, evidence_dir, boot_timeo
                     _cleanup(commands, number, udid)
                 if number < MAX_ATTEMPTS:
                     print("Retrying startup once with a new isolated simulator; no test was accepted.", flush=True)
+            except KeyboardInterrupt:
+                attempt["error"] = "Simulator startup was interrupted"
+                if udid:
+                    _cleanup(commands, number, udid)
+                raise
         raise SimulatorBootError(f"Simulator startup failed after {MAX_ATTEMPTS} bounded attempts. "
                                  f"Inspect {directory / 'simulator-boot.json'} and its progress logs.")
     finally:
