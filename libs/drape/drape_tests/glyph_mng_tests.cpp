@@ -602,7 +602,13 @@ UNIT_TEST(GlyphManager_GlyphReadinessTracking)
 // that dropped the lang argument would yield the same glyph stream for both inputs.
 UNIT_TEST(ShapeText_LangParameterPlumbing)
 {
-  auto mng = MakeGlyphManager();
+  // This fixture needs Roboto's Turkish locl rules; the production font stack deliberately prefers Zain for Latin.
+  dp::GlyphManager::Params args;
+  args.m_uniBlocks = base::JoinPath("fonts", "unicode_blocks.txt");
+  args.m_whitelist = base::JoinPath("fonts", "whitelist.txt");
+  args.m_blacklist = base::JoinPath("fonts", "blacklist.txt");
+  args.m_fonts = {"fonts/07_roboto_medium.ttf"};
+  dp::GlyphManager mng{args};
 
   auto const tr = StringUtf8Multilang::GetLangIndex("tr");
   TEST_NOT_EQUAL(tr, StringUtf8Multilang::kUnsupportedLanguageCode, ());
