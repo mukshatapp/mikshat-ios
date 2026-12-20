@@ -2,6 +2,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -100,6 +101,26 @@ class WeatherUIProbeTests(unittest.TestCase):
                 path.write_text(invalid)
                 with self.assertRaises(ValueError):
                     PROBE.native_context(path)
+
+    def test_command_cleanup_and_upload_budgets_fit_the_actual_workflow(self):
+        workflow = (PROBE.ROOT / ".github/workflows/mikshat-carplay.yml").read_text()
+        section = workflow.split("  weather-ui:\n", 1)[1].split("  native:\n", 1)[0]
+        limits = [int(value) for value in re.findall(r"timeout-minutes:\s*(\d+)", section)]
+        self.assertEqual(len(limits), 3)
+        job_minutes, execute_minutes, result_upload_minutes = limits
+        # Allow bounded group termination in addition to the cleanup budget.
+        self.assertLess(PROBE.PREFLIGHT_BUDGET_SECONDS + 2 * PROBE.CLEANUP_COMMAND_SECONDS + 7,
+                        execute_minutes * 60)
+        self.assertLessEqual(execute_minutes + 3 + result_upload_minutes, job_minutes)
+        self.assertLessEqual(PROBE.STARTUP_BUDGET_SECONDS + PROBE.XCODEBUILD_BUDGET_SECONDS,
+                             PROBE.PREFLIGHT_BUDGET_SECONDS)
+        lightweight = section.index("name: Preserve weather UIKit logs, summaries and images first")
+        results = section.index("name: Preserve failed weather UIKit result bundle separately")
+        self.assertLess(lightweight, results)
+        self.assertIn("!build/weather-ui-preflight/**/*.xcresult/**", section[lightweight:results])
+        for extension in ("log", "json", "jsonl", "txt", "png"):
+            self.assertIn("build/weather-ui-preflight/**/*." + extension, section[lightweight:results])
+        self.assertEqual(len(self.cases), 7)
 
 
 if __name__ == "__main__":

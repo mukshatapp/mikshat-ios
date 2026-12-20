@@ -84,21 +84,37 @@ jobs:
       - uses: actions/checkout@v4
         id: checkout
       - name: Execute actual current English weather UIKit regressions
-        timeout-minutes: 17
+        timeout-minutes: 14
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
-        # The probe owns a 900-second command budget plus a 30-second cleanup
-        # budget and bounded child-termination grace, leaving time to upload evidence.
+        # A 780-second command budget plus 30 seconds for cleanup fits inside
+        # this step. The outer job also reserves time for cancellation grace and
+        # a small evidence upload before any potentially large result bundle.
         env:
           PYTHONUNBUFFERED: '1'
         run: >-
           python3 -u mikshat/tests/weather-data/probe_ui.py --language en
           --output-dir build/weather-ui-preflight/current-en
-      - name: Preserve actual weather UIKit evidence
+      - name: Preserve weather UIKit logs, summaries and images first
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mikshat-weather-ui-preflight
-          path: build/weather-ui-preflight/
+          path: |
+            build/weather-ui-preflight/**/*.log
+            build/weather-ui-preflight/**/*.json
+            build/weather-ui-preflight/**/*.jsonl
+            build/weather-ui-preflight/**/*.txt
+            build/weather-ui-preflight/**/*.png
+            !build/weather-ui-preflight/**/*.xcresult/**
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Preserve failed weather UIKit result bundle separately
+        if: failure()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: mikshat-weather-ui-results
+          path: build/weather-ui-preflight/**/*.xcresult/
           retention-days: 7
           if-no-files-found: warn
 

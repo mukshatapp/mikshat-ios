@@ -14,7 +14,7 @@ class ProbeDeadlineError(RuntimeError):
 
 
 class ProbeStages:
-    def __init__(self, directory, total_seconds=900, *, progress_seconds=30):
+    def __init__(self, directory, total_seconds=780, *, progress_seconds=30):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.started = time.monotonic()
