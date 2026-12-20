@@ -45,7 +45,11 @@ BASELINE_CASE = "testFixtureForecastSupportsRTLAppearanceAndNativeScreenshots"
 BASELINE_MESSAGE = "Clipped multiline weather.current [Current conditions]: compact-phone-portrait"
 CONTEXT_MARKER = "MIKSHAT_WEATHER_UI_PROBE_CONTEXT"
 PREFLIGHT_BUDGET_SECONDS = 780
-STARTUP_BUDGET_SECONDS = 240
+STARTUP_BUDGET_SECONDS = 360
+# Two full boot attempts, first-failure diagnostics and both owned-device
+# cleanups total 355s. Final-failure diagnostics share the remaining deadline.
+STARTUP_LIMITS = {"boot_timeout": 120, "command_timeout": 15,
+                  "diagnostic_timeout": 5, "cleanup_timeout": 10}
 XCODEBUILD_BUDGET_SECONDS = 480
 CLEANUP_COMMAND_SECONDS = 15
 
@@ -250,7 +254,8 @@ def main():
         "sourceHead": os.environ.get("CM_COMMIT") or os.environ.get("GITHUB_SHA"),
         "controllerRevision": options.controller_ref or "working-tree",
         "budgetsSeconds": {"preflight": PREFLIGHT_BUDGET_SECONDS, "simulatorStartup": STARTUP_BUDGET_SECONDS,
-                           "xcodebuild": XCODEBUILD_BUDGET_SECONDS, "cleanupPerCommand": CLEANUP_COMMAND_SECONDS},
+                           "xcodebuild": XCODEBUILD_BUDGET_SECONDS, "cleanupPerCommand": CLEANUP_COMMAND_SECONDS,
+                           "simulatorCommands": STARTUP_LIMITS},
         "scope": "Actual production weather controller, data/repository, seven unchanged UIKit tests and exact viewport helper in a real UIApplication test host on an isolated iOS simulator; actual localization resources and production palette; injected forecast fixtures, no live weather or full-map-app assertion",
     }
     try:
@@ -283,13 +288,13 @@ def main():
                 raise RuntimeError("The actual hosted weather project did not expose its expected test scheme")
             stages.phase = "simulator-startup"
             startup_budget = stages.budget(STARTUP_BUDGET_SECONDS)
-            if startup_budget <= 40:
+            if startup_budget <= 2 * STARTUP_LIMITS["cleanup_timeout"]:
                 raise ProbeDeadlineError("Insufficient remaining preflight budget for simulator startup and owned-device cleanup")
             stages.record("startup-begin", timeoutSeconds=startup_budget)
             udid = create_booted_simulator("Mikshat Weather UI Preflight",
                                            "com.apple.CoreSimulator.SimDeviceType.iPhone-16",
                                            matching[0]["identifier"], evidence / "simulator-boot",
-                                           total_timeout=startup_budget)
+                                           total_timeout=startup_budget, **STARTUP_LIMITS)
             stages.record("startup-finished", udid=udid)
             (evidence / "simulator.json").write_text(json.dumps({"udid": udid, "runtime": matching[0]}, indent=2) + "\n")
             command = [

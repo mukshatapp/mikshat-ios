@@ -213,6 +213,72 @@ class SimulatorBootTests(unittest.TestCase):
             self.assertEqual(len(self.report(directory)["attempts"]), 2)
             self.assertTrue(self.report(directory)["recovered"])
 
+    def test_weather_budget_runs_first_diagnostics_and_cleanup_then_a_full_recovery(self):
+        clock = [0.0]
+        fake = SimulatorCommands(("timeout", 0))
+
+        def timed(arguments, **options):
+            # Exercise the slowest allowed duration of every command, rather
+            # than granting a second attempt only because fixtures are instant.
+            clock[0] += options["timeout"]
+            return fake(arguments, **options)
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(simulator_boot.time, "monotonic", side_effect=lambda: clock[0]):
+            self.assertEqual(self.run_helper(timed, directory, boot_timeout=120, total_timeout=360,
+                                             command_timeout=15, diagnostic_timeout=5, cleanup_timeout=10), SECOND)
+            report = self.report(directory)
+            self.assertTrue(report["passed"])
+            self.assertTrue(report["recovered"])
+            self.assertEqual(report["attemptsExecuted"], 2)
+            self.assertEqual(clock[0], 335)
+            rows = {row["stage"]: row for row in report["commands"]}
+            self.assertEqual([rows[f"attempt-{number}-bootstatus"]["timeoutSeconds"]
+                              for number in (1, 2)], [120, 120])
+            self.assertEqual([rows[f"attempt-2-{stage}"]["timeoutSeconds"]
+                              for stage in ("create", "boot")], [15, 15])
+            diagnostics = [row for row in report["commands"] if "diagnostic" in row["stage"]]
+            self.assertEqual(len(diagnostics), 3)
+            self.assertTrue(all(row["commandStarted"] and row["timeoutSeconds"] == 5 for row in diagnostics))
+            self.assertEqual([args[-1] for args, _ in fake.calls if args[2] == "delete"], [FIRST])
+            self.assertTrue(all(row["commandStarted"] for row in report["commands"]))
+
+    def test_weather_double_failure_keeps_final_diagnostics_best_effort_and_owned_cleanup_bounded(self):
+        clock = [0.0]
+        fake = SimulatorCommands(("timeout", "timeout"), fail_cleanup=True, fail_diagnostics=True)
+
+        def timed(arguments, **options):
+            clock[0] += options["timeout"]
+            return fake(arguments, **options)
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(simulator_boot.time, "monotonic", side_effect=lambda: clock[0]):
+            with self.assertRaises(simulator_boot.SimulatorBootError):
+                self.run_helper(timed, directory, boot_timeout=120, total_timeout=360,
+                                command_timeout=15, diagnostic_timeout=5, cleanup_timeout=10)
+            report = self.report(directory)
+            self.assertFalse(report["passed"])
+            self.assertEqual(report["attemptsExecuted"], 2)
+            self.assertEqual(clock[0], 360)
+            self.assertEqual([timeout for args, timeout in fake.calls if args[2] == "bootstatus"], [120, 120])
+            final_diagnostics = [row for row in report["commands"]
+                                 if row["stage"].startswith("attempt-2-diagnostic-")]
+            self.assertEqual([row["commandStarted"] for row in final_diagnostics], [True, False, False])
+            self.assertTrue(all(row["budgetExhausted"] for row in final_diagnostics[1:]))
+            self.assertEqual([args[-1] for args, _ in fake.calls if args[2] == "delete"], [FIRST, SECOND])
+            cleanup = [row for row in report["commands"] if row["stage"].endswith(("-shutdown", "-delete"))]
+            self.assertEqual(len(cleanup), 4)
+            self.assertTrue(all(row["commandStarted"] and row["timeoutSeconds"] == 10 for row in cleanup))
+
+    def test_invalid_optional_command_limits_cannot_start_any_command(self):
+        for option, maximum in (("command_timeout", 60), ("diagnostic_timeout", 15), ("cleanup_timeout", 20)):
+            for value in (0, -1, maximum + 1, True, str(maximum), float("inf"), float("nan")):
+                with self.subTest(option=option, value=value), tempfile.TemporaryDirectory() as directory:
+                    fake = SimulatorCommands()
+                    with self.assertRaises(ValueError):
+                        self.run_helper(fake, directory, **{option: value})
+                    self.assertEqual(fake.calls, [])
+
     def test_cancellation_keeps_partial_log_and_cleans_only_the_owned_device(self):
         fake = SimulatorCommands()
 

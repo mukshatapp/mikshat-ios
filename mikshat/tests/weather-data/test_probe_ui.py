@@ -6,6 +6,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 
 SPEC = importlib.util.spec_from_file_location("weather_ui_probe", Path(__file__).with_name("probe_ui.py"))
@@ -112,8 +113,10 @@ class WeatherUIProbeTests(unittest.TestCase):
         self.assertLess(PROBE.PREFLIGHT_BUDGET_SECONDS + 2 * PROBE.CLEANUP_COMMAND_SECONDS + 7,
                         execute_minutes * 60)
         self.assertLessEqual(execute_minutes + 3 + result_upload_minutes, job_minutes)
-        self.assertLessEqual(PROBE.STARTUP_BUDGET_SECONDS + PROBE.XCODEBUILD_BUDGET_SECONDS,
-                             PROBE.PREFLIGHT_BUDGET_SECONDS)
+        startup = PROBE.STARTUP_LIMITS
+        recovery_budget = (2 * (2 * startup["command_timeout"] + startup["boot_timeout"])
+                           + 3 * startup["diagnostic_timeout"] + 2 * startup["cleanup_timeout"])
+        self.assertLessEqual(recovery_budget, PROBE.STARTUP_BUDGET_SECONDS)
         lightweight = section.index("name: Preserve weather UIKit logs, summaries and images first")
         results = section.index("name: Preserve failed weather UIKit result bundle separately")
         self.assertLess(lightweight, results)
@@ -121,6 +124,33 @@ class WeatherUIProbeTests(unittest.TestCase):
         for extension in ("log", "json", "jsonl", "txt", "png"):
             self.assertIn("build/weather-ui-preflight/**/*." + extension, section[lightweight:results])
         self.assertEqual(len(self.cases), 7)
+
+    def test_xcode_receives_the_remaining_budget_after_startup_without_extending_the_deadline(self):
+        # A maximum-duration first failure, all three diagnostics and its
+        # cleanup, followed by a maximum-duration successful recovery: 335s.
+        limits = PROBE.STARTUP_LIMITS
+        one_boot = 2 * limits["command_timeout"] + limits["boot_timeout"]
+        recovered = 2 * one_boot + 3 * limits["diagnostic_timeout"] + 2 * limits["cleanup_timeout"]
+        self.assertEqual(recovered, 335)
+        for startup in (one_boot, recovered, PROBE.STARTUP_BUDGET_SECONDS):
+            with self.subTest(startup=startup):
+                clock = [0.0]
+                with mock.patch.object(PROBE.time, "monotonic", side_effect=lambda: clock[0]):
+                    stages = PROBE.ProbeStages(self.root / str(startup), PROBE.PREFLIGHT_BUDGET_SECONDS)
+                    # The actual failed run used roughly sixteen seconds for
+                    # toolchain discovery and hosted-project preparation.
+                    clock[0] = 16 + startup
+                    expected = min(PROBE.XCODEBUILD_BUDGET_SECONDS, PROBE.PREFLIGHT_BUDGET_SECONDS - clock[0])
+                    process = mock.Mock(pid=12345)
+                    process.wait.return_value = 0
+                    with mock.patch("probe_process.subprocess.Popen", return_value=process) as popen:
+                        stages.run("xcodebuild-tests", ["xcodebuild", "test"], PROBE.XCODEBUILD_BUDGET_SECONDS)
+                        process.wait.assert_called_once_with(timeout=expected)
+                        self.assertLessEqual(clock[0] + expected, stages.deadline)
+                        clock[0] = stages.deadline
+                        with self.assertRaises(PROBE.ProbeDeadlineError):
+                            stages.run("after-deadline", ["xcodebuild", "test"], PROBE.XCODEBUILD_BUDGET_SECONDS)
+                        self.assertEqual(popen.call_count, 1)
 
 
 if __name__ == "__main__":
