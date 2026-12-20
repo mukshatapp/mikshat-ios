@@ -70,5 +70,6 @@ xcrun swiftc -typecheck -swift-version 5 -sdk "$ios_sdk" -target arm64-apple-ios
   "$subscription_sources/MikshatSubscriptionStore.swift" \
   "$subscription_sources/MikshatSubscriptions.swift" \
   "$subscription_sources/MikshatPaywallViewController.swift" \
+  "$repo_root/iphone/Maps/Extensions/Fonts/MikshatFont.swift" \
   "$test_root/PaywallStyleStub.swift"
 echo "StoreKit service, lifecycle bridge and paywall passed iOS 15 SDK typechecking."

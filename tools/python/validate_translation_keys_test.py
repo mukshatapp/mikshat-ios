@@ -589,6 +589,198 @@ class AndroidMatcherTest(unittest.TestCase):
         self.assertEqual(match(source), {"real": 3})
 
 
+class AndroidResourceValidationTest(unittest.TestCase):
+    _validate = staticmethod(QtValidationTest._validate)
+
+    def test_java_kotlin_literals_include_project_namespaces_and_resource_kinds(self):
+        source = ('getString(R.string.message);\n'
+                  'resources.getQuantityString(R.plurals.count, count)\n'
+                  'app.organicmaps.sdk.R.string.type_amenity_atm\n'
+                  'android.R.string.ok\n'
+                  'com.google.android.material.R.string.library_text')
+        self.assertEqual(v._android_resource_matcher(source), {
+            "string/message": 0, "plurals/count": 1, "string/type_amenity_atm": 2,
+        })
+
+    def test_comments_and_quoted_examples_are_not_android_consumers(self):
+        source = ('// R.string.commented\n'
+                  'String example = "R.string.example";\n'
+                  'R.string.actual; /* R.plurals.commented */')
+        self.assertEqual(v._android_resource_matcher(source), {"string/actual": 2})
+
+    def test_foreign_r_import_is_not_assumed_to_be_this_projects_resources(self):
+        source = ('import third.party.R;\n'
+                  'R.string.external;\n'
+                  'app.organicmaps.sdk.R.string.local')
+        self.assertEqual(v._android_resource_matcher(source), {"string/local": 2})
+
+    def test_commented_or_quoted_foreign_import_cannot_hide_a_missing_resource(self):
+        examples = (
+            '/*\nimport third.party.R;\n*/\n',
+            '// import third.party.R;\n',
+            'String example = "import third.party.R;";\n',
+            'val example = """a quoted marker "\nimport third.party.R\n"""\n',
+        )
+        for prefix in examples:
+            with self.subTest(prefix=prefix):
+                source = prefix + 'setMessage(R.string.missing);'
+                self.assertEqual(v._android_resource_matcher(source), {"string/missing": prefix.count('\n')})
+
+    def test_nested_kotlin_comments_cannot_expose_a_fake_foreign_import(self):
+        source = '/* outer\n/* inner */\nimport third.party.R\n*/\nR.string.missing'
+        self.assertEqual(v._android_resource_matcher(source, kotlin=True), {"string/missing": 4})
+
+    def test_java_comment_markers_do_not_nest(self):
+        source = '/* ordinary Java /* marker */\nR.string.missing;'
+        self.assertEqual(v._android_resource_matcher(source), {"string/missing": 1})
+
+    def test_java_text_block_escaped_quotes_do_not_expose_a_fake_import(self):
+        prefix = 'String example = """\ntext ' + '\\' + '"""\nimport third.party.R;\n""";\n'
+        self.assertEqual(v._android_resource_matcher(prefix + 'R.string.missing;'), {
+            "string/missing": prefix.count('\n'),
+        })
+
+    def test_kotlin_raw_string_backslash_does_not_escape_its_closing_quotes(self):
+        source = 'val example = """text ' + '\\' + '"""\nR.string.missing'
+        self.assertEqual(v._android_resource_matcher(source, kotlin=True), {"string/missing": 1})
+
+    def test_character_literals_do_not_open_strings_or_comments(self):
+        source = "char quote = '\"'; R.string.missing; char slash = '/';"
+        self.assertEqual(v._android_resource_matcher(source), {"string/missing": 0})
+
+    def test_project_kotlin_r_alias_requires_its_actual_import(self):
+        source = ('import app.organicmaps.sdk.R as SdkR\n'
+                  'getString(SdkR.string.core_my_position)\n'
+                  'getQuantityString(SdkR.plurals.count, n)\n'
+                  'OtherR.string.unrelated\n'
+                  'external.SdkR.string.also_unrelated')
+        self.assertEqual(v._android_resource_matcher(source), {
+            "string/core_my_position": 1, "plurals/count": 2,
+        })
+        self.assertEqual(v._android_resource_matcher(source.split('\n', 1)[1]), {})
+
+    def test_foreign_kotlin_alias_does_not_suppress_bare_project_r(self):
+        source = ('import third.party.R as ForeignR\n'
+                  'ForeignR.string.external\n'
+                  'R.string.missing')
+        self.assertEqual(v._android_resource_matcher(source), {"string/missing": 2})
+
+    def test_commented_project_alias_does_not_register_a_resource_owner(self):
+        source = ('/* import app.organicmaps.sdk.R as SdkR */\n'
+                  'SdkR.string.unrelated\n'
+                  'R.string.actual')
+        self.assertEqual(v._android_resource_matcher(source), {"string/actual": 2})
+
+    def test_fake_foreign_import_missing_resource_fails_validation(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": '/*\nimport third.party.R;\n*/\nsetMessage(R.string.missing);',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/missing at ', output)
+        self.assertIn('Activity.java:4', output)
+
+    def test_project_alias_missing_resource_fails_validation(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.kt": 'import app.organicmaps.sdk.R as SdkR\ngetString(SdkR.string.missing)',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/missing at ', output)
+        self.assertIn('Activity.kt:2', output)
+
+    def test_xml_resource_names_are_normalized_without_truncating_dots(self):
+        source = ('<!-- @string/commented -->\n'
+                  '<TextView tools:text="@string/type.amenity.atm"\n'
+                  '          android:text="@android:string/ok"\n'
+                  '          custom:label="@plurals/count"/>')
+        self.assertEqual(v._android_resource_matcher(source, xml=True), {
+            "string/type_amenity_atm": 1, "plurals/count": 3,
+        })
+
+    def test_missing_android_resource_reports_the_literal_consumer_line(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": '// Header\nsetMessage(R.string.missing);',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('referenced by Android but missing from its resource sources', output)
+        self.assertIn('- string/missing at ', output)
+        self.assertIn('Activity.java:2', output)
+
+    def test_catalog_definition_works_before_generated_xml_exists(self):
+        result, output = self._validate({"contour_error": "android-app"}, {
+            "android/app/src/main/java/Activity.java": 'setMessage(R.string.contour_error);',
+        })
+        self.assertEqual(result, 0, output)
+
+    def test_stale_generated_xml_cannot_hide_a_deleted_catalog_definition(self):
+        sources = {
+            "android/app/src/main/java/Activity.java": 'setMessage(R.string.deleted);',
+            "android/app/src/main/res/values/strings.xml": '<resources><string name="deleted">Stale</string></resources>',
+        }
+        result, output = self._validate({}, sources)
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/deleted at ', output)
+
+    def test_untranslated_manual_and_handwritten_module_strings_are_valid_sources(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.preference; R.plurals.count; R.string.alias; R.string.app_name;',
+            "android/app/src/main/res/values/donottranslate.xml": (
+                '<resources><string name="preference" translatable="false">Pref</string>'
+                '<plurals name="count"><item quantity="other">%d</item></plurals>'
+                '<item type="string" name="alias">@string/preference</item></resources>'
+            ),
+            "android/wear/src/main/res/values/strings.xml": '<resources><string name="app_name">Maps</string></resources>',
+        })
+        self.assertEqual(result, 0, output)
+
+    def test_type_catalog_supplies_java_underscores_and_xml_dotted_names(self):
+        result, output = self._validate({}, {
+            "data/strings/types_strings.txt": '[[Types]]\n\n[type.amenity.atm]\nen = ATM\n',
+            "android/app/src/main/java/Activity.kt": 'val name = app.organicmaps.sdk.R.string.type_amenity_atm',
+            "android/app/src/main/res/layout/preview.xml": '<TextView text="@string/type.amenity.atm"/>',
+        })
+        self.assertEqual(result, 0, output)
+
+    def test_generated_type_xml_is_not_a_source_of_truth(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.type_deleted;',
+            "android/sdk/src/main/res/values/types_strings.xml": '<resources><string name="type.deleted">Stale</string></resources>',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/type_deleted at ', output)
+
+    def test_gradle_resvalues_are_resource_definitions(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.app_id; R.string.flavor_name;',
+            "android/app/build.gradle": (
+                'variant.makeResValueKey("string", "app_id")\n'
+                'resValue "string", "flavor_name", "Web"\n'
+            ),
+        })
+        self.assertEqual(result, 0, output)
+
+    def test_commented_gradle_values_do_not_define_resources(self):
+        source = ('// resValue "string", "deleted", "Old"\n'
+                  '/* variant.makeResValueKey("string", "also_deleted") */\n'
+                  'resValue("string", "active", "Text")')
+        self.assertEqual(v._android_gradle_resources(source), {"string/active"})
+
+    def test_unrelated_resource_types_do_not_define_string_fields(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.items;',
+            "android/app/src/main/res/values/arrays.xml": '<resources><string-array name="items"><item>Text</item></string-array></resources>',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/items at ', output)
+
+    def test_string_and_plural_resource_types_are_checked_separately(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.count;',
+            "android/app/src/main/res/values/quantities.xml": '<resources><plurals name="count"><item quantity="other">%d</item></plurals></resources>',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/count at ', output)
+
+
 class PlistAndXibMatcherTest(unittest.TestCase):
     def test_plist_key(self):
         match = v._xml_matcher(v._IOS_PLIST_KEY_RE)

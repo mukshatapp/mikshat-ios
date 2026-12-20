@@ -368,6 +368,9 @@ UNIT_TEST(RasterTileProvider_EphemeralSourceNeverReadsOrWritesDisk)
   std::string const cacheSubdir = "raster_tile_provider_ephemeral_test";
   std::string const directory = base::JoinPath(GetPlatform().WritableDir(), cacheSubdir);
   platform::tests_support::ScopedDirCleanup cleanup(directory);
+  // ScopedDirCleanup creates its directory; this test requires an absent cache at startup.
+  TEST(Platform::RmDirRecursively(directory), ());
+  TEST(!Platform::IsFileExistsByFullPath(directory), ());
   ControlledDownloader downloader;
   ReadyRecorder ready;
   std::optional<RTP> providerStorage;
@@ -379,9 +382,10 @@ UNIT_TEST(RasterTileProvider_EphemeralSourceNeverReadsOrWritesDisk)
   TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
   TEST(downloader.WaitForRequests(1), ());
   // A valid 1x1 RGBA PNG. A successful response must reach the renderer without creating cache files.
-  unsigned char const png[] = {137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1,
-    0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248,
-    207, 192, 240, 31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130};
+  unsigned char const png[] = {137, 80,  78, 71, 13, 10,  26,  10, 0,   0,   0,   13,  73,  72,  68,  82, 0, 0,
+                               0,   1,   0,  0,  0,  1,   8,   6,  0,   0,   0,   31,  21,  196, 137, 0,  0, 0,
+                               13,  73,  68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31,  0,   5,   0,  1, 255,
+                               137, 153, 61, 29, 0,  0,   0,   0,  73,  69,  78,  68,  174, 66,  96,  130};
   platform::HttpClient::Result result;
   result.m_success = true;
   result.m_errorCode = 200;
