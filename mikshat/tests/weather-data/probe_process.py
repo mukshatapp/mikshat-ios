@@ -22,7 +22,7 @@ class ProbeStages:
         self.total_seconds = total_seconds
         self.progress_seconds = progress_seconds
         self.phase = "initializing"
-        self._journal_lock = threading.Lock()
+        self._journal_lock = threading.RLock()
         self._signals = {}
 
     def record(self, event, **fields):
@@ -106,7 +106,13 @@ class ProbeStages:
         def progress():
             while not stopped.wait(self.progress_seconds):
                 tail = self.tail(log_path)
-                self.record("command-progress", pid=process.pid if process else None, log=log_path.name)
+                # Reading a tail can outlive the bounded join. Serialize the
+                # stop check and journal write so it cannot follow a terminal
+                # event or leak a previous command's heartbeat into a new phase.
+                with self._journal_lock:
+                    if stopped.is_set():
+                        return
+                    self.record("command-progress", pid=process.pid if process else None, log=log_path.name)
                 print(f"Weather UIKit: {label} still running; log={log_path}\n{tail}", flush=True)
 
         thread = threading.Thread(target=progress, daemon=True)
@@ -119,6 +125,7 @@ class ProbeStages:
                                                text=True, start_new_session=True)
                     thread.start()
                     status = process.wait(timeout=effective)
+            stopped.set()
             self.record("command-finished", pid=process.pid, exitStatus=status, log=log_path.name)
             print(f"Weather UIKit: {label} finished, exit={status}\n{self.tail(log_path)}", flush=True)
             stdout = log_path.read_text(errors="replace").strip() if capture else None
@@ -126,6 +133,7 @@ class ProbeStages:
                 raise subprocess.CalledProcessError(status, arguments, output=stdout)
             return subprocess.CompletedProcess(arguments, status, stdout=stdout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
+            stopped.set()
             if process is not None:
                 self.terminate_owned_group(process)
             self.record("command-interrupted", reason=type(error).__name__, message=str(error),

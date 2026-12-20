@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -83,6 +84,60 @@ class ProbeProcessTests(unittest.TestCase):
             self.assertIn("before cancellation", (Path(directory) / "cancelled.log").read_text())
             self.assertEqual(self.records(directory)[-1]["reason"], "KeyboardInterrupt")
             self.assertEqual(signal.getsignal(signal.SIGINT), previous)
+
+    def test_slow_progress_tail_cannot_write_after_the_terminal_event_or_bounded_join(self):
+        for outcome in ("finished", "timeout", "cancelled"):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as directory:
+                stages = ProbeStages(directory, progress_seconds=0.001)
+                tail_started = threading.Event()
+                release_tail = threading.Event()
+                progress_threads = []
+                caller = threading.current_thread()
+
+                def slow_tail(_path):
+                    if threading.current_thread() is not caller:
+                        progress_threads.append(threading.current_thread())
+                        tail_started.set()
+                        if not release_tail.wait(timeout=5):
+                            raise AssertionError("The test must release its blocked heartbeat")
+                    return "controlled command output"
+
+                def completed_command(*, timeout):
+                    self.assertTrue(tail_started.wait(timeout=2), "The heartbeat must enter tail before completion")
+                    if outcome == "timeout":
+                        raise subprocess.TimeoutExpired(["fixture-command"], timeout)
+                    if outcome == "cancelled":
+                        raise KeyboardInterrupt("fixture cancellation")
+                    return 0
+
+                process = mock.Mock(pid=12345)
+                process.wait.side_effect = completed_command
+                try:
+                    with mock.patch("probe_process.subprocess.Popen", return_value=process), \
+                            mock.patch.object(stages, "tail", side_effect=slow_tail), \
+                            mock.patch.object(stages, "terminate_owned_group"):
+                        if outcome == "finished":
+                            stages.run("fixture", ["fixture-command"], 5)
+                        else:
+                            error = subprocess.TimeoutExpired if outcome == "timeout" else KeyboardInterrupt
+                            with self.assertRaises(error):
+                                stages.run("fixture", ["fixture-command"], 5)
+                        # run() has already returned from its bounded one-second
+                        # join while the heartbeat is still blocked in tail().
+                        self.assertEqual(len(progress_threads), 1)
+                        self.assertTrue(progress_threads[0].is_alive())
+                        before_release = self.records(directory)
+                        terminal = "command-finished" if outcome == "finished" else "command-interrupted"
+                        self.assertEqual(before_release[-1]["event"], terminal)
+                        release_tail.set()
+                        progress_threads[0].join(timeout=2)
+                        self.assertFalse(progress_threads[0].is_alive())
+                        self.assertEqual(self.records(directory), before_release,
+                                         "A late heartbeat must not follow the terminal journal event")
+                finally:
+                    release_tail.set()
+                    for thread in progress_threads:
+                        thread.join(timeout=2)
 
 
 class DarwinProcessGroupTests(unittest.TestCase):
