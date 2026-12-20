@@ -262,9 +262,9 @@ void ReverseGeocoder::GetNearbyHNObjects(m2::PointD const & center, double radiu
       buildings.push_back(FromFeatureImpl(ft, hn, distance));
   };
 
-  auto const stopFn = [&]() { return buildings.size() >= kMaxNumTriesToApproxAddress; };
-
-  m_dataSource.ForClosestToPoint(addFn, stopFn, center, radius, kQueryScale);
+  // Spatial index traversal is not ordered by geometry distance, even within one cell or across maps.
+  // Collect the bounded neighborhood before selecting the nearest address candidates.
+  m_dataSource.ForEachInRect(addFn, GetLookupRect(center, radius), kQueryScale);
   std::sort(buildings.begin(), buildings.end(), [&center](Building const & b1, Building const & b2)
   {
     if (b1.m_distanceMeters != b2.m_distanceMeters)
