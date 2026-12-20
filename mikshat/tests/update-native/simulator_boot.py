@@ -21,24 +21,39 @@ class SimulatorBootError(RuntimeError):
     pass
 
 
+def _terminate_owned_group(process):
+    # Its unreaped leader keeps the private process-group ID reserved.
+    for number in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(process.pid, number)
+        except ProcessLookupError:
+            pass
+        except PermissionError as error:
+            # XNU excludes zombies from group signalling and may return EPERM.
+            # Accept this only after reaping our exited leader proves ESRCH.
+            if process.poll() is not None:
+                try:
+                    os.killpg(process.pid, 0)
+                except ProcessLookupError:
+                    return
+                except OSError:
+                    pass
+            raise error
+        if number == signal.SIGTERM:
+            time.sleep(0.5)
+    try:
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        pass
+
+
 def run_owned_command(arguments, *, stdout, stderr, text, timeout, check):
     """Bound a CLI command and its descendants, never a shared service."""
     process = subprocess.Popen(arguments, stdout=stdout, stderr=stderr, text=text, start_new_session=True)
     try:
         status = process.wait(timeout=timeout)
     except (subprocess.TimeoutExpired, KeyboardInterrupt):
-        # Its unreaped leader keeps the private process-group ID reserved.
-        for number in (signal.SIGTERM, signal.SIGKILL):
-            try:
-                os.killpg(process.pid, number)
-            except ProcessLookupError:
-                pass
-            if number == signal.SIGTERM:
-                time.sleep(0.5)
-        try:
-            process.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            pass
+        _terminate_owned_group(process)
         raise
     if check and status != 0:
         raise subprocess.CalledProcessError(status, arguments)

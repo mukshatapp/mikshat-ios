@@ -1,4 +1,5 @@
 import json
+import importlib.util
 import os
 from pathlib import Path
 import signal
@@ -9,6 +10,11 @@ import unittest
 from unittest import mock
 
 from probe_process import ProbeDeadlineError, ProbeStages
+
+BOOT_SPEC = importlib.util.spec_from_file_location("probe_group_boot_helper",
+    Path(__file__).resolve().parents[1] / "update-native/simulator_boot.py")
+BOOT = importlib.util.module_from_spec(BOOT_SPEC)
+BOOT_SPEC.loader.exec_module(BOOT)
 
 
 @unittest.skipUnless(os.name == "posix", "The native preflight runs on macOS")
@@ -77,6 +83,47 @@ class ProbeProcessTests(unittest.TestCase):
             self.assertIn("before cancellation", (Path(directory) / "cancelled.log").read_text())
             self.assertEqual(self.records(directory)[-1]["reason"], "KeyboardInterrupt")
             self.assertEqual(signal.getsignal(signal.SIGINT), previous)
+
+
+class DarwinProcessGroupTests(unittest.TestCase):
+    helpers = (ProbeStages.terminate_owned_group, BOOT._terminate_owned_group)
+
+    def test_exited_leader_and_then_missing_group_accepts_darwin_zombie_eperm(self):
+        for helper in self.helpers:
+            with self.subTest(helper=helper.__qualname__):
+                process = mock.Mock(pid=12345)
+                process.poll.return_value = -signal.SIGTERM
+                with mock.patch("os.killpg", side_effect=[None, PermissionError(1, "EPERM"),
+                                                          ProcessLookupError()]) as send, \
+                        mock.patch("time.sleep"):
+                    helper(process)
+                self.assertEqual(send.call_args_list, [mock.call(12345, signal.SIGTERM),
+                    mock.call(12345, signal.SIGKILL), mock.call(12345, 0)])
+                process.poll.assert_called_once_with()
+
+    def test_live_leader_never_suppresses_permission_error_or_sends_signal_zero(self):
+        for helper in self.helpers:
+            with self.subTest(helper=helper.__qualname__):
+                process = mock.Mock(pid=12345)
+                process.poll.return_value = None
+                with mock.patch("os.killpg", side_effect=[None, PermissionError(1, "EPERM")]) as send, \
+                        mock.patch("time.sleep"):
+                    with self.assertRaises(PermissionError):
+                        helper(process)
+                self.assertEqual(send.call_count, 2)
+                process.wait.assert_not_called()
+
+    def test_existing_or_unverifiable_group_never_suppresses_permission_error(self):
+        for helper in self.helpers:
+            for final in (None, PermissionError(1, "Cannot verify group")):
+                with self.subTest(helper=helper.__qualname__, final=final):
+                    process = mock.Mock(pid=12345)
+                    process.poll.return_value = 0
+                    with mock.patch("os.killpg", side_effect=[None, PermissionError(1, "EPERM"), final]), \
+                            mock.patch("time.sleep"):
+                        with self.assertRaises(PermissionError):
+                            helper(process)
+                    process.wait.assert_not_called()
 
 
 if __name__ == "__main__":

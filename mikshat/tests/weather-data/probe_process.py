@@ -70,6 +70,18 @@ class ProbeStages:
                 os.killpg(process.pid, number)
             except ProcessLookupError:
                 pass
+            except PermissionError as error:
+                # Darwin can report EPERM for a group containing only zombies.
+                # Reap our exited leader, then accept only an absent group.
+                # Signal zero cannot kill an unrelated process if the ID is reused.
+                if process.poll() is not None:
+                    try:
+                        os.killpg(process.pid, 0)
+                    except ProcessLookupError:
+                        return
+                    except OSError:
+                        pass
+                raise error
             if number == signal.SIGTERM:
                 # Do not reap the leader before killing remaining descendants:
                 # keeping its PID reserved prevents group-ID reuse here.
