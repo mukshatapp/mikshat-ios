@@ -15,7 +15,7 @@
     <string name="downloading">Теглене…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Километри</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Мили</string>
     <!-- Update maps later button text -->
     <string name="later">По-късно</string>
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">Настоящото местоположение е неизвестно.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">км/ч</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">мили/ч</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ч</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">мин</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">д</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">сек</string>
     <string name="placepage_more_button">Още</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -729,9 +734,9 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Отмяна на избора</string>
     <string name="select_list">Избор на списък</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Терен</string>
-    <string name="isolines_activation_error_dialog">За да активирате и използвате топографския слой, моля, актуализирайте или изтеглете картата на района</string>
-    <string name="isolines_location_error_dialog">Топографският слой все още не е наличен в тази област</string>
+    <string name="isolines_location_error_dialog">Актуализирайте този регион, за да видите хоризонталите</string>
     <string name="elevation_profile_ascent">Изкачване</string>
     <string name="elevation_profile_descent">Спускане</string>
     <string name="elevation_profile_min_elevation">Мин. височина</string>

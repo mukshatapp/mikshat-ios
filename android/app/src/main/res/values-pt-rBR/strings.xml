@@ -327,6 +327,7 @@
     <string name="editor_category_unsuitable_text">O Organic Maps permite que você adicione apenas categorias de pontos simples, o que significa que não há cidades, estradas, lagos, contornos de edifícios etc. Por favor, adicione essas categorias diretamente no <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulte nosso <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guia</a> para obter instruções detalhadas passo a passo.</string>
     <string name="downloader_no_downloaded_maps_title">Você não fez o download de nenhum mapa</string>
     <string name="downloader_no_downloaded_maps_message">Baixe mapas para pesquisar locais e usar navegação offline.</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">d</string>
     <string name="placepage_more_button">Mais informações</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -501,9 +502,9 @@
     <string name="search_in_the_list">Buscar na lista</string>
     <string name="religious_places">Locais religiosos</string>
     <string name="select_list">Escolher a lista</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Relevo</string>
-    <string name="isolines_activation_error_dialog">Para ativar e usar a camada Relevo, atualize ou baixe o mapa da região</string>
-    <string name="isolines_location_error_dialog">A camada Relevo ainda não está disponível para esta região</string>
+    <string name="isolines_location_error_dialog">Atualize esta região para ver as curvas de nível</string>
     <string name="elevation_profile_min_elevation">Elevação mínima</string>
     <string name="elevation_profile_max_elevation">Elevação máxima</string>
     <string name="isolines_toast_zooms_1_10">Use o zoom para explorar as isolinhas</string>

@@ -15,8 +15,8 @@
     <string name="downloading">Henter…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Kilometer</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
-    <string name="miles">Mil</string>
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
+    <string name="miles">Engelske mil</string>
     <!-- Update maps later button text -->
     <string name="later">Senere</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
@@ -99,7 +99,7 @@
     <!-- Measurement units title in settings activity -->
     <string name="measurement_units">Måleenheder</string>
     <!-- Detailed description of Measurement Units settings button -->
-    <string name="measurement_units_summary">Vælg mellem mil eller kilometer</string>
+    <string name="measurement_units_summary">Vælg mellem engelske mil og kilometer</string>
 
     <!-- SECTION: Search categories -->
     <!-- Search category for cafes, bars, restaurants; any changes should be duplicated in categories.txt @category_eat! -->
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">Aktuel placering er ukendt.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">km/t</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">mph</string>
-    <string name="hour">time</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">t</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">s</string>
     <string name="placepage_more_button">Mere</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -730,9 +735,9 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Fravælg alle</string>
     <string name="select_list">Væg liste</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Konturlinjer</string>
-    <string name="isolines_activation_error_dialog">Aktivering af konturlinjer kræver download af kortdata for dette område</string>
-    <string name="isolines_location_error_dialog">Konturlinjer er endnu ikke tilgængelige i dette område</string>
+    <string name="isolines_location_error_dialog">Opdater dette område for at se konturlinjer</string>
     <string name="elevation_profile_ascent">Stigning</string>
     <string name="elevation_profile_descent">Nedstigning</string>
     <string name="elevation_profile_min_elevation">Min. højde</string>

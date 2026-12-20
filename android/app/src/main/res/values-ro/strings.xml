@@ -15,7 +15,7 @@
     <string name="downloading">Se descarcă…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Kilometri</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Mile</string>
     <!-- Update maps later button text -->
     <string name="later">Mai târziu</string>
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">Poziția actuală este necunoscută.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">z</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">s</string>
     <string name="placepage_more_button">Mai mult</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -731,9 +736,9 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Deselectează tot</string>
     <string name="select_list">Alege lista</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Înălțimi</string>
-    <string name="isolines_activation_error_dialog">Pentru a activa și utiliza stratul topografic actualizează sau descarcă harta zonei</string>
-    <string name="isolines_location_error_dialog">Stratul topografic nu este încă disponibil în această zonă</string>
+    <string name="isolines_location_error_dialog">Actualizați această regiune pentru a vedea curbele de nivel</string>
     <string name="elevation_profile_ascent">Urcare</string>
     <string name="elevation_profile_descent">Coborâre</string>
     <string name="elevation_profile_min_elevation">Min. altitudine</string>

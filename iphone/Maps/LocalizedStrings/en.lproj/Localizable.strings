@@ -32,9 +32,6 @@
 "country_status_download_failed" = "Download has failed";
 
 /* Text in About screen */
-"about_headline" = "Free for everyone, made with love";
-
-/* Text in About screen */
 "about_proposition_1" = "• No ads, no tracking, no data collection";
 
 /* Text in About screen */
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Favorites and Tracks";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Name";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Address";
@@ -176,12 +176,6 @@
 
 /* Text shown before a shared "my position" link, and the email subject when sharing the current location. */
 "share_my_position" = "I am here on Organic Maps";
-
-/* Email subject when sharing a place. %1$@ is the place name or address. */
-"share_place_subject" = "%1$@ on Organic Maps";
-
-/* Email subject when sharing a place that has no name or address. */
-"share_place_subject_default" = "A place on Organic Maps";
 
 /* Shared email link text; opens the shared place in Organic Maps or in a web browser. */
 "share_open_in_om_or_browser" = "Open in Organic Maps or in a browser";
@@ -737,7 +731,6 @@
 "bookmarks_text_placement_description" = "If there are too many favorites, displaying their names on the map may slow down the app.";
 "show_to_the_right" = "Show to the right";
 "show_at_the_bottom" = "Show at the bottom";
-"enable_logging_warning_message" = "Enable this option temporarily to record and manually send detailed diagnostic logs about your issue to us using \"Report a bug\" in the Help dialog. Logs may include location info.";
 
 /* Driving profile in routing options settings. */
 "routing_options_driving" = "Driving";
@@ -1013,9 +1006,6 @@
 /* Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen */
 "car_used_on_the_phone_screen" = "You are now using Mikshat on the phone screen";
 
-/* Text on the phone placeholder screen that maps are displayed on the car screen */
-"car_used_on_the_car_screen" = "You are now using Organic Maps on the car screen";
-
 /* Displayed on the phone screen. Button to display maps on the phone screen instead of a car */
 "car_continue_on_the_phone" = "Continue on the phone";
 
@@ -1224,20 +1214,11 @@
 /* Search field hint and full-screen map point picker title shown while replacing an already added intermediate stop of a route. Kept short because shortcut and voice-search buttons narrow the field */
 "change_stop_along_route" = "Change stop";
 
-/* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
-"routing_max_stops_reached" = "Maximum number of stops reached";
-
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Move and zoom the map to place the cross";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Reverse route";
-
-/* Mikshat navigation tools */
-"mikshat_tools" = "Mikshat tools";
-
-/* Mikshat navigation tools */
-"mikshat_coordinates" = "Coordinates";
 
 /* Mikshat navigation tools */
 "mikshat_qibla" = "Qibla";
@@ -1256,15 +1237,6 @@
 
 /* Mikshat navigation tools */
 "mikshat_lon_minutes" = "Longitude minutes";
-
-/* Mikshat navigation tools */
-"mikshat_coordinate_hint" = "Enter degrees and decimal minutes, for example N 24° 42.810′, E 046° 40.518′. Arabic and English digits are supported.";
-
-/* Mikshat navigation tools */
-"mikshat_latitude" = "Latitude: degrees / minutes / direction";
-
-/* Mikshat navigation tools */
-"mikshat_longitude" = "Longitude: degrees / minutes / direction";
 
 /* Mikshat navigation tools */
 "mikshat_show_map" = "Show on map";
@@ -1354,9 +1326,6 @@
 "mikshat_copy" = "Copy";
 
 /* Mikshat Android-equivalent navigation interface */
-"mikshat_navigation_modes" = "Direct guidance, car, compass";
-
-/* Mikshat Android-equivalent navigation interface */
 "mikshat_direct" = "Direct guidance";
 
 /* Mikshat Android-equivalent navigation interface */
@@ -1364,9 +1333,6 @@
 
 /* Mikshat Android-equivalent navigation interface */
 "mikshat_stop" = "Finish";
-
-/* Mikshat Android-equivalent navigation interface */
-"mikshat_direct_notice" = "Direct guidance • straight-line distance • arrival time is an estimate";
 
 /* Mikshat location and compass interface */
 "mikshat_save_share" = "Save and share";
@@ -1418,12 +1384,6 @@
 
 /* Mikshat map controls and compass settings */
 "mikshat_compass_transparency_hint" = "Show the map behind the general and navigation compasses. 0% opaque, 100% transparent.";
-
-/* Mikshat map controls and compass settings */
-"mikshat_satellite_enable" = "Enable satellite imagery";
-
-/* Mikshat map controls and compass settings */
-"mikshat_satellite_disable" = "Disable satellite imagery";
 
 /* Mikshat map controls and compass settings */
 "mikshat_toggle_time" = "Switch remaining time and arrival time";
@@ -1650,18 +1610,6 @@
 
 /* Mikshat offline map layers and exact search history */
 "mikshat_supplementary_maps" = "Additional maps";
-
-/* Mikshat offline map layers and exact search history */
-"mikshat_map_ksa_north" = "Northern Saudi Arabia";
-
-/* Mikshat offline map layers and exact search history */
-"mikshat_map_ksa_south" = "Southern Saudi Arabia";
-
-/* Mikshat offline map layers and exact search history */
-"mikshat_map_kuwait" = "Kuwait";
-
-/* Mikshat offline map layers and exact search history */
-"mikshat_map_qatar" = "Qatar";
 
 /* Mikshat offline map layers and exact search history */
 "mikshat_supplementary_map_unavailable" = "This map could not be activated.";
