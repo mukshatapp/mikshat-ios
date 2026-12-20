@@ -30,7 +30,7 @@ final class MikshatToolsViewController: MWMTableViewController {
   override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
     cell.textLabel?.numberOfLines = 0
-    cell.textLabel?.font = .preferredFont(forTextStyle: .body)
+    cell.textLabel?.font = MikshatFont.preferredFont(forTextStyle: .body)
     cell.detailTextLabel?.numberOfLines = 0
     cell.selectionStyle = .none
     if indexPath.section == 0 {

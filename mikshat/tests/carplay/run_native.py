@@ -41,7 +41,7 @@ NATIVE_CLASS_SOURCES = {
     "NavigationDashboardLifecycleTests": ROOT / "iphone/Maps/Tests/Core/Routing/NavigationDashboardLifecycleTests.swift",
 }
 APP_REGRESSION_CLASSES = {
-    "SearchHistoryOnlyTests": ("UI/SearchOnMapTests/SearchHistoryOnlyTests.swift", 14),
+    "SearchHistoryOnlyTests": ("UI/SearchOnMapTests/SearchHistoryOnlyTests.swift", 15),
     "SearchOnMapTests": ("UI/SearchOnMapTests/SearchOnMapTests.swift", 40),
     "MikshatResponsiveCompassTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 8),
     "MikshatResponsivePlaceCoordinatesTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 3),
@@ -59,6 +59,12 @@ APP_REGRESSION_CLASSES = {
     "GeoNavigationToOMURLConverterTests": (
         "Core/GeoNavigationToOMURLConverterTests/GeoNavigationToOMURLConverterTests.swift", 11),
     "MikshatSupplementaryMapsTests": ("Core/Storage/MikshatSupplementaryMapsTests.swift", 4),
+    "MikshatMeasurementTests": ("UI/SearchOnMapTests/MikshatMeasurementTests.swift", 5),
+    "MikshatObservationsTests": ("Core/MikshatObservationsTests.swift", 14),
+    "MikshatOfflineWeatherTests": ("UI/Weather/MikshatOfflineWeatherTests.swift", 3),
+    "MikshatPrayerTimesViewTests": ("UI/PrayerTimes/MikshatPrayerTimesViewTests.swift", 6),
+    "MikshatRainImageryTests": ("UI/SearchOnMapTests/MikshatRainImageryTests.swift", 7),
+    "MikshatTypographyTests": ("UI/MikshatTypographyTests.swift", 6),
 }
 RESPONSIVE_CLASS = "MikshatResponsiveNavigationTests"
 INTERRUPTED_CASE_EVENT = re.compile(

@@ -39,9 +39,11 @@ public:
     double m_maxLon = 180.0;
     // Upper bound on the on-disk tile cache. Once exceeded, least-recently-used tiles are evicted.
     uint64_t m_maxCacheBytes = 100ull * 1024 * 1024;  // 100 MB
+    // Session-authenticated sources must never touch the persistent tile cache.
+    bool m_allowDiskCache = true;
   };
 
-  // Delivers decoded RGBA8 pixels for an OM tile. Invoked on a background thread.
+  // Delivers decoded RGBA8 pixels for an OM tile. Invoked on a background thread; must not re-enter this provider.
   // Mirrors the df::DrapeEngine::AddTileBackgroundImage + SetTileBackgroundData call pair:
   //   AddTileBackgroundImage(tileKey, imageUid, width, height, RGBA8, mode, std::move(rgba));
   //   SetTileBackgroundData(tileKey, imageUid, rect);
@@ -64,9 +66,9 @@ public:
   // request so it is neither bound nor uploaded once it finishes.
   void CancelTile(df::TileKey const & tileKey, dp::BackgroundMode mode);
 
-  // Live-updates m_params.m_urlTemplate and m_params.m_maxCacheBytes (thread-safe). When the URL
+  // Live-updates the source, cache cap and disk-cache policy (thread-safe). When the URL
   // changes the on-disk cache is cleared, since cached z/x/y now map to a different source.
-  void Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes);
+  void Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes, bool allowDiskCache = true);
 
   // Source web-mercator XYZ tile plus the UV sub-rect within it that the given OM tile maps to.
   struct SourceTile
@@ -91,7 +93,7 @@ public:
 private:
   // Starts a non-blocking HTTP request; its completion handler decodes, caches and delivers the tile.
   void StartDownload(df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & url,
-                     SourceTile const & src, uint64_t requestId);
+                     SourceTile const & src, uint64_t requestId, bool allowDiskCache);
 
   bool IsActive(df::TileKey const & tileKey, uint64_t requestId) const;
   // Removes a specific request instance. An older completion must not remove a replacement request
@@ -113,7 +115,7 @@ private:
 
   static void LogConfig(std::string const & urlTemplate, uint64_t maxCacheBytes);
 
-  // Non-const: Reconfigure() mutates m_urlTemplate (under m_activeMutex) and m_maxCacheBytes
+  // Non-const: Reconfigure() mutates m_urlTemplate/m_allowDiskCache (under m_activeMutex) and m_maxCacheBytes
   // (under m_cacheMutex). All other fields are immutable after construction.
   Params m_params;
   TReadyFn const m_onReady;

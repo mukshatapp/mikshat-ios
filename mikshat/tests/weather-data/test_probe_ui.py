@@ -32,11 +32,14 @@ class WeatherUIProbeTests(unittest.TestCase):
                       project_text)
         self.assertIn('"BUNDLE_LOADER" = "$(TEST_HOST)";', project_text)
         self.assertFalse((self.root / "Package.swift").exists())
-        for source in (PROBE.CONTROLLER, PROBE.DATA):
+        for source in (PROBE.CONTROLLER, PROBE.DATA, PROBE.FORECAST, PROBE.OFFLINE, PROBE.FONT):
             self.assertEqual((production / source.name).read_bytes(), source.read_bytes())
             record = self.manifest[str(source.relative_to(PROBE.ROOT))]
             self.assertEqual(record["sha256"], hashlib.sha256(source.read_bytes()).hexdigest())
             self.assertEqual(record["revision"], "working-tree")
+        for font in PROBE.FONT_FILES:
+            self.assertEqual((production / "Resources/fonts" / font.name).read_bytes(), font.read_bytes())
+            self.assertIn(str(font.relative_to(PROBE.ROOT)), self.manifest)
         self.assertEqual((tests / PROBE.TEST_SOURCE.name).read_text(), PROBE.TEST_SOURCE.read_text().replace(
             "@testable import Organic_Maps__Debug_\n", f"@testable import {PROBE.MODULE}\n"))
         viewport = PROBE.extract_enum(PROBE.VIEWPORT_SOURCE.read_text(), "ResponsiveFixtureViewport")

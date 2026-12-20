@@ -1,0 +1,43 @@
+Run the seven actual Foundation XCTest cases against production models, without UIKit or network requests:
+
+```sh
+SWIFTC=/path/to/swiftc python3 mikshat/tests/rain-imagery/run.py
+```
+
+The runner supports macOS and Linux Swift toolchains. It uses a temporary writable module cache by default;
+set `SWIFT_MODULE_CACHE_PATH` to reuse a selected writable cache. It copies only the test entry point to
+a temporary directory and compiles the original production Swift sources. It does not substitute model logic.
+
+The cases cover official Google endpoint/request fields, session expiry and redacted descriptions, viewport
+validity and attribution coverage reuse, observed history cutoff and missing periods, invalid/duplicate feed
+frames, refusal to present model data as observed radar, and forecast amount/interval/day semantics.
+
+Native raster cache tests live in `libs/map/map_tests/raster_tile_provider_tests.cpp`:
+
+```sh
+map_tests --filter='RasterTileProvider_(EphemeralSourceNeverReadsOrWritesDisk|ReconfigureCancelsOldAuthenticatedRequests)'
+```
+
+Those tests need the normal CMake-built `map_tests` target. UIKit presentation, renderer, CoreApi bridge,
+rotation, and device integration require the iOS build/simulator and are not verified by the Foundation runner.
+
+Google deployment configuration: `MikshatSatelliteController.googleClientProvider` supplies a runtime client.
+The default reads `GOOGLE_API_KEY` from the running process environment. A Codemagic build secret does **not**
+automatically become an environment variable inside a TestFlight-installed app; deployment must supply an
+approved runtime configuration. Keys and session URLs must not be written to UserDefaults or source files.
+The official session API is `/v1/createSession`; actual viewport attribution uses `/tile/v1/viewport`.
+The unmodified bundled Google Maps logo's source is recorded alongside the resource.
+
+Observed radar is unavailable until a provider with the required Saudi coverage/archive is configured.
+Set the optional `MikshatRainManifestURL` configuration to an HTTPS version-1 feed. The feed has an
+`attribution` string and `frames`; each frame contains `id`, ISO-8601 `intervalStart`/`intervalEnd`, `source`,
+`product: "observedRate"`, and actual `cells`. Each cell supplies `coordinate` (`latitude`, `longitude`),
+`value` in mm/h, optional `probabilityPercent`, and `halfSizeMeters`. No missing frame is synthesized.
+The current renderer supports actual cells, not an unconfigured third-party raster-tile feed.
+
+The five-day forecast uses Open-Meteo hourly model amounts, in mm over the preceding hour ending at the
+timestamp. It prefers valid manually saved weather-region forecasts when available; live mode samples a
+small local grid. These points do not claim detailed radar coverage between them.
+
+Google offline-region downloading remains unavailable: an online Map Tiles session does not grant an
+offline download licence. The four bundled offline MWM resources and legacy source resource are preserved.

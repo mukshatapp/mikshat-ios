@@ -220,6 +220,10 @@ final class SearchOnMapViewController: UIViewController {
 
   private func setupHistoryView() {
     historyViewController.delegate = self
+    historyViewController.onSelectedTabChanged = { [weak self] in
+      self?.interactor?.handle(.clearButtonDidTap)
+      self?.setContent(.historyAndCategory)
+    }
   }
 
   private func layoutViews() {
@@ -427,10 +431,18 @@ final class SearchOnMapViewController: UIViewController {
 // MARK: - Public methods
 
 extension SearchOnMapViewController: SearchOnMapView {
+  func selectOutdoorSearch(_ kind: MikshatObservationKind) {
+    interactor?.handle(.clearButtonDidTap)
+    historyViewController.selectOutdoor(kind)
+    setContent(.historyAndCategory)
+    presentationStepsController.setStep(.expanded)
+  }
+
   func render(_ viewModel: ViewModel) {
     guard !isClosing, lastRenderedModel != viewModel else { return }
     lastRenderedModel = viewModel
     headerView.setRoutePointActions(viewModel.routePointActions)
+    historyViewController.setOutdoorTabsEnabled(viewModel.routePointActions == nil)
     setContent(viewModel.contentState)
     setIsSearching(viewModel.isTyping)
     setSearchText(viewModel.searchingText)
@@ -542,6 +554,10 @@ extension SearchOnMapViewController: SearchOnMapHeaderViewDelegate {
   }
 
   func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+    if historyViewController.updateOutdoorQuery(searchText) {
+      setContent(.historyAndCategory)
+      return
+    }
     guard !searchText.isEmpty else {
       interactor?.handle(.clearButtonDidTap)
       return
@@ -550,6 +566,10 @@ extension SearchOnMapViewController: SearchOnMapHeaderViewDelegate {
   }
 
   func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+    if historyViewController.updateOutdoorQuery(searchBar.text ?? "") {
+      headerView.setIsSearching(false)
+      return
+    }
     guard let searchText = searchBar.text, !searchText.isEmpty else { return }
     interactor?.handle(.searchButtonDidTap(SearchQuery(searchText, locale: searchBar.textInputMode?.primaryLanguage, source: .typedText)))
   }

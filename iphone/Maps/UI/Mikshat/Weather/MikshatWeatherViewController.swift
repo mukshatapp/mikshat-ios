@@ -34,6 +34,7 @@ final class MikshatWeatherViewController: UIViewController {
   private let attribution = UITextView()
   private let sourceFooter = UIStackView()
   private var snapshot: MikshatWeatherSnapshot?
+  private var manualWeatherPack: MikshatOfflineWeatherMatch?
   private var showingCache = false
   private var fetchFailed = false
   private var isLoading = false
@@ -252,7 +253,7 @@ final class MikshatWeatherViewController: UIViewController {
     currentSummary.addArrangedSubview(condition)
     currentSummary.addArrangedSubview(temperatureLabel)
     currentStack.addArrangedSubview(currentSummary)
-    temperatureLabel.font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: 40, weight: .semibold))
+    temperatureLabel.font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: MikshatFont.font(ofSize: 40, weight: .semibold))
     temperatureLabel.textColor = WeatherPalette.accent
     temperatureLabel.numberOfLines = 1
     temperatureLabel.adjustsFontSizeToFitWidth = true
@@ -262,7 +263,7 @@ final class MikshatWeatherViewController: UIViewController {
     windStack.spacing = 6
     windStack.distribution = .fillEqually
     currentStack.addArrangedSubview(windStack)
-    cacheLabel.font = .preferredFont(forTextStyle: .subheadline)
+    cacheLabel.font = MikshatFont.preferredFont(forTextStyle: .subheadline)
     cacheLabel.textColor = WeatherPalette.accent
     cacheLabel.setContentCompressionResistancePriority(UILayoutPriority(751), for: .horizontal)
     currentMetadata.axis = .horizontal
@@ -317,7 +318,7 @@ final class MikshatWeatherViewController: UIViewController {
     configuration.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14)
     configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
       var result = attributes
-      result.font = UIFont.preferredFont(forTextStyle: .headline)
+      result.font = MikshatFont.preferredFont(forTextStyle: .headline)
       return result
     }
     refreshButton.configuration = configuration
@@ -436,7 +437,7 @@ final class MikshatWeatherViewController: UIViewController {
     let paragraph = NSMutableParagraphStyle()
     paragraph.alignment = .center
     let attributed = NSMutableAttributedString(string: text, attributes: [
-      .font: UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: traitCollection), .foregroundColor: UIColor.secondaryLabel,
+      .font: MikshatFont.preferredFont(forTextStyle: .caption1, compatibleWith: traitCollection), .foregroundColor: UIColor.secondaryLabel,
       .paragraphStyle: paragraph,
     ])
     attributed.addAttribute(.link, value: "https://open-meteo.com/", range: (text as NSString).range(of: "Open-Meteo"))
@@ -464,18 +465,32 @@ final class MikshatWeatherViewController: UIViewController {
         self.showingCache = true
         self.updateDisplayedForecast()
       }
+      if let saved = await MikshatOfflineWeatherStore.shared.lookup(at: self.coordinate),
+         self.snapshot == nil || self.snapshot?.isFresh() == false {
+        guard self.canApplyRequest(identifier) else { return }
+        self.snapshot = saved.snapshot
+        self.manualWeatherPack = saved
+        self.showingCache = true
+        self.updateDisplayedForecast()
+      }
       guard self.canApplyRequest(identifier) else { return }
       do {
         let result = try await self.repository.refresh(for: self.coordinate, force: force)
         guard self.canApplyRequest(identifier) else { return }
         let reusedCache = self.showingCache && self.snapshot?.fetchedAt == result.fetchedAt
         self.snapshot = result
+        self.manualWeatherPack = nil
         self.showingCache = reusedCache
         self.fetchFailed = false
         self.setLoading(false)
         self.updateDisplayedForecast()
       } catch {
         guard self.canApplyRequest(identifier) else { return }
+        if let saved = await MikshatOfflineWeatherStore.shared.lookup(at: self.coordinate) {
+          guard self.canApplyRequest(identifier) else { return }
+          self.snapshot = saved.snapshot
+          self.manualWeatherPack = saved
+        }
         self.showingCache = self.snapshot != nil
         self.fetchFailed = true
         self.setLoading(false)
@@ -508,17 +523,33 @@ final class MikshatWeatherViewController: UIViewController {
 
   private func updateDisplayedForecast() {
     guard isViewLoaded else { return }
+    if let saved = manualWeatherPack {
+      let now = Date()
+      let node = saved.pack.nodes.first { $0.coordinate == saved.gridCoordinate }
+      if saved.pack.hasCoverage(at: now), let hourly = node?.snapshot(at: now, for: coordinate) {
+        snapshot = hourly
+      } else {
+        snapshot = nil
+        manualWeatherPack = nil
+      }
+    }
     updateStatus()
     guard let snapshot else { setForecastVisible(false); return }
     setForecastVisible(true)
     let condition = MikshatWeatherCondition(code: snapshot.current.weatherCode, isDay: snapshot.current.isDay)
+    currentTitle.text = L(manualWeatherPack == nil ? "mikshat_weather_current" : "mikshat_offline_weather_saved_hour")
     currentIcon.image = weatherImage(condition.symbolName)
     conditionLabel.text = L(condition.localizationKey)
     updateCurrentTemperature(snapshot.current.temperatureC)
     temperatureLabel.accessibilityLabel = String(format: L("mikshat_weather_temperature_accessibility"), number(snapshot.current.temperatureC))
     rebuildCurrentWind(snapshot.current)
     let cached = showingCache || fetchFailed || isOnline == false || !snapshot.isFresh(at: Date())
-    cacheLabel.text = cached ? L("mikshat_weather_saved_data") : nil
+    if let saved = manualWeatherPack {
+      cacheLabel.text = String(format: L("mikshat_offline_weather_nearby_sample"), saved.pack.name,
+                               String(format: "%.1f", saved.distanceToGridMeters / 1000))
+    } else {
+      cacheLabel.text = cached ? L("mikshat_weather_saved_data") : nil
+    }
     cacheLabel.isHidden = !cached
     let updated = DateFormatter()
     updated.locale = weatherInterfaceLocale
@@ -533,12 +564,12 @@ final class MikshatWeatherViewController: UIViewController {
     if let value, value.isFinite {
       let accessibilitySize = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
       temperatureLabel.font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(
-        for: .systemFont(ofSize: 40, weight: .semibold), maximumPointSize: 100, compatibleWith: traitCollection)
+        for: MikshatFont.font(ofSize: 40, weight: .semibold), maximumPointSize: 100, compatibleWith: traitCollection)
       temperatureLabel.numberOfLines = accessibilitySize ? 2 : 1
       temperatureLabel.text = temperature(value).replacingOccurrences(of: "\u{00a0}",
                                                                      with: accessibilitySize ? "\n" : "\u{00a0}")
     } else {
-      temperatureLabel.font = .preferredFont(forTextStyle: .title2, compatibleWith: traitCollection)
+      temperatureLabel.font = MikshatFont.preferredFont(forTextStyle: .title2, compatibleWith: traitCollection)
       temperatureLabel.numberOfLines = 0
       temperatureLabel.text = L("mikshat_weather_unavailable")
     }
@@ -737,7 +768,7 @@ final class MikshatWeatherViewController: UIViewController {
     let label = weatherLabel(style: style, secondary: secondary)
     // Cards are measured before being attached; inherit this controller's current text size
     // explicitly rather than measuring once with the default trait environment.
-    label.font = .preferredFont(forTextStyle: style, compatibleWith: traitCollection)
+    label.font = MikshatFont.preferredFont(forTextStyle: style, compatibleWith: traitCollection)
     return label
   }
 
@@ -967,7 +998,7 @@ private final class WeatherWidthAwareLabel: UILabel {
 @MainActor
 private func weatherLabel(style: UIFont.TextStyle, secondary: Bool = false, widthAware: Bool = false) -> UILabel {
   let label: UILabel = widthAware ? WeatherWidthAwareLabel() : UILabel()
-  label.font = .preferredFont(forTextStyle: style)
+  label.font = MikshatFont.preferredFont(forTextStyle: style)
   label.adjustsFontForContentSizeCategory = true
   label.textColor = secondary ? .secondaryLabel : .label
   label.textAlignment = .center

@@ -204,7 +204,7 @@ final class CarPlayTripInfoView: UIView {
     guard compact != isCompact || width != availableWidth else { return }
     isCompact = compact
     availableWidth = width
-    let valueFont = UIFont.monospacedDigitSystemFont(ofSize: (width ?? 264) < 180 ? 16 : 18, weight: .semibold)
+    let valueFont = MikshatFont.monospacedDigits(ofSize: (width ?? 264) < 180 ? 16 : 18, weight: .semibold)
     arrivalValueLabel.font = valueFont
     distanceValueLabel.font = valueFont
     invalidateIntrinsicContentSize()
@@ -260,8 +260,8 @@ final class CarPlayTripInfoView: UIView {
   }
 
   private func field(title: UILabel, value: UILabel, identifier: String) -> UIStackView {
-    title.font = .systemFont(ofSize: 11, weight: .semibold)
-    value.font = .monospacedDigitSystemFont(ofSize: 18, weight: .semibold)
+    title.font = MikshatFont.font(ofSize: 11, weight: .semibold)
+    value.font = MikshatFont.monospacedDigits(ofSize: 18, weight: .semibold)
     for label in [title, value] {
       label.textAlignment = .center
       label.numberOfLines = 1

@@ -142,6 +142,8 @@ final class RootSettingsInteractor {
 
   private func setSetting(_ setting: RootSettings, enabled: Bool) {
     switch setting {
+    case .weatherStrip:
+      UserDefaults.standard.set(enabled, forKey: "mikshat_show_weather_strip")
     case .zoomButtons:
       settings.setZoomButtonsEnabled(enabled)
     case .buildings3D:
@@ -168,7 +170,10 @@ final class RootSettingsInteractor {
         MWMSearchFrameworkHelper.clearSearchHistory()
         MikshatSearchLocations.clear()
       }
-    case .downloadMaps,
+    case .offlineImagery,
+         .offlineWeather,
+         .offlineObservations,
+         .downloadMaps,
          .mikshatSubscription,
          .mikshatAbout,
          .mikshatTools,
@@ -229,6 +234,10 @@ extension RootSettingsInteractor: SettingsViewControllerInteractor {
   }
 
   private func select(_ setting: RootSettings) {
+    if [.offlineImagery, .offlineWeather, .offlineObservations].contains(setting) {
+      presenter?.presentOutdoorDownload(setting)
+      return
+    }
     if setting == .mikshatAbout {
       presenter?.presentMikshatAbout()
       return

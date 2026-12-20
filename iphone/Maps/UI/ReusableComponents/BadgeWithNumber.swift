@@ -24,7 +24,7 @@ class BadgeWithNumber: UIView {
     isUserInteractionEnabled = false
     backgroundColor = .systemRed
     label.textColor = .whitePrimary
-    label.font = UIFont.systemFont(ofSize: 10, weight: .bold)
+    label.font = MikshatFont.font(ofSize: 10, weight: .bold)
     label.textAlignment = .center
     label.translatesAutoresizingMaskIntoConstraints = false
     addSubview(label)

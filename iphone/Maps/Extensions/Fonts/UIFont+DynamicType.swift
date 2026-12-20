@@ -36,8 +36,14 @@ extension UIFont {
 
 @objc
 final class MapFontScaleFactor: NSObject {
+  static let mapLabelSizeMultiplier = 1.10
+
   @objc(valueForContentSizeCategory:)
   static func value(for contentSizeCategory: UIContentSizeCategory) -> Double {
+    accessibilityScale(for: contentSizeCategory) * mapLabelSizeMultiplier
+  }
+
+  private static func accessibilityScale(for contentSizeCategory: UIContentSizeCategory) -> Double {
     switch contentSizeCategory {
     case .extraSmall:
       return 0.8

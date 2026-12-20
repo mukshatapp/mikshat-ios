@@ -12,7 +12,7 @@ enum MikshatStyle {
   static func label(_ text: String = "", size: CGFloat = 18, color: UIColor = .label) -> UILabel {
     let label = UILabel()
     label.text = text
-    label.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: size))
+    label.font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: size))
     label.adjustsFontForContentSizeCategory = true
     label.numberOfLines = 0
     label.textAlignment = .center
@@ -31,7 +31,7 @@ enum MikshatStyle {
     config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 25, weight: .regular)
     config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
       var result = incoming
-      result.font = UIFont.preferredFont(forTextStyle: .caption1)
+      result.font = MikshatFont.preferredFont(forTextStyle: .caption1)
       return result
     }
     button.configuration = config
@@ -199,6 +199,8 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
   @objc(installInView:)
   static func install(in view: UIView) {
     MikshatSatelliteController.shared.install(in: view)
+    MikshatOutdoorCoordinator.shared.install(in: view)
+    MikshatWeatherStrip.install(in: view)
     if let existing = view.subviews.compactMap({ $0 as? MikshatHomeControls }).first {
       installedControls = existing
       bindMapControls()
@@ -289,6 +291,7 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     let landscape = parent.bounds.width > parent.bounds.height
     let safe = parent.bounds.inset(by: parent.safeAreaInsets)
     let obstruction = Self.navigationObstruction.map { $0.convert(Self.navigationObstructionFrame, to: parent) } ?? .zero
+    MikshatWeatherStrip.updateLayout(in: parent, avoiding: obstruction)
     let top = obstruction.isEmpty ? safe.minY + (landscape ? 4 : 64) : max(safe.minY + 4, obstruction.maxY + 12)
     let cardTop = Self.navigationInformationCard.flatMap { card -> CGFloat? in
       guard !landscape, card.isDescendant(of: parent) else { return nil }
@@ -336,8 +339,8 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     units.isHidden = false
     speed.adjustsFontForContentSizeCategory = false
     units.adjustsFontForContentSizeCategory = false
-    speed.font = mode == 3 ? .systemFont(ofSize: 18) : UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: landscape ? 28 : 32), maximumPointSize: 32, compatibleWith: traitCollection)
-    units.font = mode == 3 ? .systemFont(ofSize: 10) : UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: landscape ? 14 : 17), maximumPointSize: 17, compatibleWith: traitCollection)
+    speed.font = mode == 3 ? MikshatFont.font(ofSize: 18) : UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: landscape ? 28 : 32), maximumPointSize: 32, compatibleWith: traitCollection)
+    units.font = mode == 3 ? MikshatFont.font(ofSize: 10) : UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: landscape ? 14 : 17), maximumPointSize: 17, compatibleWith: traitCollection)
     if previousMode != mode { Self.bindMapControls() }
     Self.navigationInformationCard?.setNeedsLayout()
     Self.mapControls?.setNeedsLayout()
@@ -404,7 +407,7 @@ final class MikshatCompassDial: UIView {
           paragraph.alignment = .center
           let position = CGPoint(x: cos(angle) * (radius - 38), y: sin(angle) * (radius - 38))
           (text as NSString).draw(in: CGRect(x: position.x - 30, y: position.y - 20, width: 60, height: 45),
-                                 withAttributes: [.font: UIFont.systemFont(ofSize: 13), .foregroundColor: ink, .paragraphStyle: paragraph])
+                                 withAttributes: [.font: MikshatFont.font(ofSize: 13), .foregroundColor: ink, .paragraphStyle: paragraph])
         }
       }
     }
@@ -475,6 +478,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
   private var metricRows: [UIStackView] = []
   private var coordinateActions: UIStackView?
   private var qiblaHint: UILabel?
+  private var prayerTimes: MikshatPrayerTimesView?
   private var viewportHeight: NSLayoutConstraint!
   private var minimumContentHeight: NSLayoutConstraint!
   private var minimumDialHeight: NSLayoutConstraint!
@@ -482,7 +486,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
   private var wideDialHeight: NSLayoutConstraint!
   private var lastLayout: (wide: Bool, compact: Bool, scrolling: Bool, category: UIContentSizeCategory)?
   private var renderedLocation: CLLocation?
-  private var preferredCoordinateFont = UIFont.systemFont(ofSize: 20)
+  private var preferredCoordinateFont = MikshatFont.font(ofSize: 20)
 
   init(target: CLLocationCoordinate2D?, name: String, general: Bool = false, previewOnly: Bool = false,
        onClose: (() -> Void)? = nil) {
@@ -606,6 +610,10 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
       dial.addSubview(kaaba)
       NSLayoutConstraint.activate([kaaba.centerXAnchor.constraint(equalTo: dial.centerXAnchor), kaaba.centerYAnchor.constraint(equalTo: dial.centerYAnchor), kaaba.widthAnchor.constraint(equalToConstant: 40), kaaba.heightAnchor.constraint(equalToConstant: 44)])
       details.addArrangedSubview(status)
+      let prayers = MikshatPrayerTimesView()
+      prayers.presentMethodPicker = { [weak self] picker in self?.present(picker, animated: true) }
+      prayerTimes = prayers
+      details.addArrangedSubview(prayers)
       let hint = MikshatStyle.label(L("mikshat_qibla_hint"), size: 18, color: .white)
       qiblaHint = hint
       details.addArrangedSubview(hint)
@@ -715,7 +723,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     configuration.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
     configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
       var result = incoming
-      result.font = UIFont.preferredFont(forTextStyle: .caption1)
+      result.font = MikshatFont.preferredFont(forTextStyle: .caption1)
       return result
     }
     button.configuration = configuration
@@ -773,9 +781,11 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     let category = traitCollection.preferredContentSizeCategory
     // Large accessibility text keeps every reading and action reachable. Normal
     // phone/iPad layouts use the viewport itself as the height budget.
-    let scrolling = category.isAccessibilityCategory
-    let wide = !scrolling && size.width >= 500 && size.width > size.height
-    let compact = !scrolling && (size.height < 650 || (wide && size.height < 700))
+    // The Qibla timetable may expand; keep it reachable without shrinking or
+    // changing the destination and general-compass layouts.
+    let scrolling = category.isAccessibilityCategory || isQibla
+    let wide = !category.isAccessibilityCategory && size.width >= 500 && size.width > size.height
+    let compact = !category.isAccessibilityCategory && (size.height < 650 || (wide && size.height < 700))
     if let previous = lastLayout, previous.wide == wide, previous.compact == compact,
        previous.scrolling == scrolling, previous.category == category { return }
     lastLayout = (wide, compact, scrolling, category)
@@ -802,7 +812,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     header.layoutMargins = UIEdgeInsets(top: compact ? 4 : 8, left: 8, bottom: compact ? 4 : 8, right: 8)
     titleLabel.numberOfLines = scrolling ? 0 : (compact ? 1 : 2)
     func font(_ label: UILabel, _ size: CGFloat) {
-      label.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: size), compatibleWith: traitCollection)
+      label.font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: size), compatibleWith: traitCollection)
     }
     font(titleLabel, compact ? 20 : 25)
     if let subtitle = destinationCoordinates { font(subtitle, compact ? 13 : 15) }
@@ -810,7 +820,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     font(distanceValue, compact ? 20 : 28)
     font(durationValue, compact ? 17 : 21)
     font(arrivalValue, compact ? 20 : 25)
-    preferredCoordinateFont = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: compact ? 17 : 20), compatibleWith: traitCollection)
+    preferredCoordinateFont = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: compact ? 17 : 20), compatibleWith: traitCollection)
     coordinates.font = preferredCoordinateFont
     font(status, compact ? 12 : 15)
     if let hint = qiblaHint { font(hint, compact ? 14 : 18) }
@@ -882,7 +892,12 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
       updateReadings(position: MikshatHeading.locationForSaving,
                      reading: MikshatHeading.reading(forceSensor: true))
     } else {
-      let fallback = general ? MikshatHeading.knownLocation ?? MikshatHeading.navigationLocation : MikshatHeading.navigationLocation
+      let fallback: CLLocation?
+      if isQibla {
+        fallback = MikshatHeading.locationForSaving ?? MikshatHeading.navigationLocation
+      } else {
+        fallback = general ? MikshatHeading.knownLocation ?? MikshatHeading.navigationLocation : MikshatHeading.navigationLocation
+      }
       updateReadings(position: MikshatHeading.currentLocation ?? fallback,
                      reading: MikshatHeading.reading(forceSensor: isQibla))
     }
@@ -901,6 +916,10 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     let heading = reading.degrees.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
     let valid = heading != nil
     let fresh = position.map { MikshatHeading.isFresh($0) } ?? false
+    if isQibla {
+      let prayerLocation = position.flatMap { CLLocationCoordinate2DIsValid($0.coordinate) ? $0.coordinate : nil }
+      prayerTimes?.update(latitude: prayerLocation?.latitude, longitude: prayerLocation?.longitude, isCached: !fresh)
+    }
     let headingStatus: String
     if valid {
       headingStatus = L(reading.gps ? "mikshat_heading_gps" : "mikshat_heading_sensor")
@@ -1277,7 +1296,7 @@ private final class MikshatSaveShareViewController: UIViewController {
       button.configuration?.imagePadding = 18
       button.configuration?.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
         var result = incoming
-        result.font = UIFont.preferredFont(forTextStyle: .title3)
+        result.font = MikshatFont.preferredFont(forTextStyle: .title3)
         return result
       }
       button.contentHorizontalAlignment = .trailing

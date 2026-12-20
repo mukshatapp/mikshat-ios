@@ -1,0 +1,76 @@
+# Mikshat outdoor tools
+
+Implementation branch: `feature/mikshat-outdoor-tools`, based on `3c7474126af1e8248938dcea829fb69bd442bc0b`.
+The app and widget version remain **4.6.24**. This work does not upload a build or change CI workflows.
+
+## App integration
+
+* The existing map's globe button is now three horizontal lines. Its menu contains spring areas, temporary water, rain, distance measurement and Google satellite imagery.
+* The existing search sheet contains History, Spring Areas and Temporary Water tabs. Observation cards retain provenance, observation/update/rain dates, quality, estimated area, current-location distance and bearing. Selecting one opens the native place page, keeping its save and directions actions.
+* Spring/water boundaries and rain samples are projected through the native map renderer, including rotation and perspective. Display geometry may be simplified; saved geometry is retained. Observation layers show their estimated nature and capture date.
+* The Qibla screen has locally calculated prayer times, next prayer, a countdown and an expandable five-prayer table. Umm al-Qura is the default, with selectable alternatives. The displayed timezone is the device timezone; local timezone changes and date boundaries recalculate the timetable. These are calculated times, not mosque iqama times.
+* The top weather strip contains temperature, wind speed and the wind-origin arrow. It uses true-north/map-camera rotation, preserves valid saved forecasts, and has a persistent Settings switch. It is hidden in CarPlay and suspended in the background.
+* Distance measurement uses multiple draggable points, segment distances, undo and a geodesic total. Saving creates a new manual track in the existing track store, without starting GPS recording or adding invented speed, elevation or ETA data.
+* Settings contains managers for offline weather and offline spring/water packages. Users choose a named rectangle on the existing map, review estimates, download/update or delete their packages. Packages live separately from transient caches and saved favorites/tracks. Updates are atomic and cancellation retains the previous complete package.
+* Zain, the font already used by map labels, is registered for app text with licensed weights and system fallback for unsupported characters. iOS map text receives a single 1.10 multiplier in addition to existing accessibility/large-font behavior.
+
+## Services requiring configuration
+
+### Spring and temporary water
+
+No production observation vendor or processing backend was supplied. The app therefore displays an explicit unavailable state until a real provider is configured; it never substitutes demonstration locations.
+
+Set the `MikshatObservationFeedURL` Info.plist value to an authorized HTTPS service implementing [the observation feed contract](MIKSHAT_OBSERVATION_FEED.md). The service must perform real imagery analysis and Saudi/urban/farm/permanent-water/irrigation masking. The client verifies the feed schema, provenance, exclusion attestation, quality, coordinate rings and date relationships. Client validation cannot independently prove that a provider performed the satellite analysis correctly.
+
+The shared decoder also supports importing genuine collections for validation and local tests. `mikshat/tools/observations/ValidateObservationFeed.swift` validates the same contract used by the app. No synthetic collection is bundled as production data.
+
+### Rain
+
+`MikshatRainManifestURL` can configure an authorized HTTPS archive of actual timestamped observations. It supplies version 1, attribution and `MikshatRainFrame` records whose product is `observedRate`. Each frame has an interval, source and bounded geographic cells, with intensity in mm/h. Unavailable intervals are not synthesized. No Saudi radar archive provider is configured by this change.
+
+Five-day forecasts use the existing Open-Meteo provider, with bounded spatial samples and real model timestamps. Hourly precipitation is the amount for the preceding hour ending at the timestamp, in mm; it is not instantaneous radar intensity. Saved weather packs are preferred when they cover the selected location and time. Confirm that the existing provider agreement and quotas cover commercial regional downloads before production rollout.
+
+### Google imagery
+
+The official Map Tiles API client can be injected through `googleClientProvider`. A runtime `GOOGLE_API_KEY` is supported for development, but an environment variable on a build machine is **not automatically available inside an installed iOS app**. A production configuration/delivery mechanism and appropriate Google restrictions must be supplied before this is ready for an installed release. No key is written to this repository or UserDefaults.
+
+Satellite display requires a successful official session, logo and viewport attribution. Credentials and authenticated tiles use memory-only transport/cache paths, with no persisted sessions, no tile disk cache and no redirect forwarding. No live Google request was made during this implementation because a credential was not available in this task.
+
+Google area downloading remains unavailable. An online Map Tiles session is not an offline-download license. The Settings screen explains this and retains the existing native offline-map functionality; it does not scrape or bulk-download Google tiles.
+
+## Validation
+
+Executed locally with the official Swift 6.0.3 Linux toolchain in Swift 5 compatibility mode:
+
+* Existing weather decisions plus new five-day parser, units/intervals, sample grid, persistent packs, expiry, failed atomic updates, cancellation, deletion and retry behavior.
+* Prayer calculations against an independent Riyadh reference, Ramadan Isha rules, tomorrow Fajr, midnight/DST, invalid/polar positions, wind origin/map rotation and saved-hour coverage.
+* Measurement geodesic sums, invalid/duplicate points, dragging, undo, closed paths and antimeridian/antipodal cases.
+* Fourteen observation XCTest cases for GeoJSON rings/holes, masks, dates, quality/country exclusions, persistent local search, overlap deduplication, deletion, atomic refresh failure and absent providers.
+* Seven rain/imagery XCTest cases for sessions, expiry, redaction, viewport validation, actual 24-hour intervals and separation of model forecasts from observed radar.
+
+Also checked: actual font metadata/licensing and numeric glyph features; weather-probe Python tests; exact native-test inventory and runner validation; project references/target memberships/public bridge headers; Arabic/English localization generation; Swift syntax and C++ raster syntax.
+
+Reproducible portable checks (with `swiftc` on PATH, or `SWIFTC` set for runners that support it):
+
+```sh
+bash mikshat/tests/prayer-times/run.sh
+bash mikshat/tests/run-measurement.sh
+bash mikshat/tests/weather-data/run.sh
+bash mikshat/tests/weather-data/run-offline.sh
+python3 mikshat/tests/observations/run.py
+python3 mikshat/tests/rain-imagery/run.py
+python3 -m unittest discover -s mikshat/tests/fonts
+python3 tools/python/generate_ios_localizations.py --check
+```
+
+**Native iOS build, UIKit/XCTest execution, actual map rendering/gestures and physical-device testing remain required.** Linux checks do not establish that an Xcode build or TestFlight upload succeeded. The registered native inventory is 35 classes and 381 cases per language, subject to the strict inventory verifier.
+
+## Native acceptance checks
+
+1. Build the branch with the repository's existing Xcode toolchain and execute the full Arabic/English suites. Confirm generated catalogs and the expected inventory.
+2. Exercise the three search tabs, type while switching between them, and enter/leave route-point search. Confirm no stale native search replaces observation results.
+3. On a real map, pan/zoom/rotate/tilt while measuring, editing and saving. Confirm the new track remains after relaunch and existing recordings, tracks and bookmarks are unchanged.
+4. Select a download area in portrait, landscape, iPad and large Dynamic Type. Cancel, complete, update, interrupt and delete packs; relaunch offline, cross coverage bounds and advance past forecast expiry.
+5. Check prayer countdown across midnight and timezone changes, and check the wind arrow with a rotated map. Test denied location permission and retained/stale location.
+6. With licensed real feeds configured, verify source/date/quality disclosures, exclusions, independent rain dates and observation layers. Verify radar gaps and model intervals without inferred movement.
+7. With an authorized Google configuration, verify online tiles and all attribution across pans/session expiry/backgrounding; confirm no credentials or tile images are persisted. Do not enable offline Google downloading without an approved capability.

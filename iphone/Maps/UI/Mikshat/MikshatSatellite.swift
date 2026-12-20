@@ -2,96 +2,216 @@ import UIKit
 
 final class MikshatSatelliteController {
   static let shared = MikshatSatelliteController()
-  private struct Source: Decodable {
-    let url: String
-    let minZoom: Int
-    let maxZoom: Int
-    let embeddedTileCount: Int
-  }
-  private var source: Source?
+  var outdoorMenuProvider: (() -> [UIMenuElement])? { didSet { refreshMenu() } }
+  var googleClientProvider: () -> MikshatGoogleTileClient? = { MikshatGoogleTileClient.configured() }
   private weak var button: UIButton?
-  private var isLoading = false
+  private weak var mapView: UIView?
   private var topConstraint: NSLayoutConstraint?
   private var foregroundObserver: NSObjectProtocol?
+  private var backgroundObserver: NSObjectProtocol?
   private weak var mapErrorAlert: UIAlertController?
-  private var enabled: Bool { UserDefaults.standard.bool(forKey: "mikshat_satellite_enabled") }
+  private var session: MikshatGoogleTileSession?
+  private var client: MikshatGoogleTileClient?
+  private var work: Task<Void, Never>?
+  private var viewportTimer: Timer?
+  private var requestedViewport: MikshatImageryViewport?
+  private var creditedViewport: MikshatImageryViewport?
+  private var tilesEnabled = false
+  private var enabled = false
+  private var credits: UIStackView?
+  private var copyrightLabel: UILabel?
+  private var googleLogo: UIImage?
 
   func install(in view: UIView) {
     guard button == nil else { return }
+    mapView = view
     let button = UIButton(type: .system)
-    button.setImage(UIImage(systemName: "globe"), for: .normal)
+    button.setImage(UIImage(systemName: "line.3.horizontal"), for: .normal)
     button.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: 27), forImageIn: .normal)
     button.tintColor = MikshatStyle.green
-    button.layer.cornerRadius = 24
-    button.layer.borderWidth = 2
-    button.layer.borderColor = MikshatStyle.green.cgColor
+    button.backgroundColor = .clear
     button.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(button)
     topConstraint = button.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 58)
     NSLayoutConstraint.activate([
       button.leftAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leftAnchor, constant: 14),
-      topConstraint!,
-      button.widthAnchor.constraint(equalToConstant: 48), button.heightAnchor.constraint(equalToConstant: 48),
+      topConstraint!, button.widthAnchor.constraint(equalToConstant: 48), button.heightAnchor.constraint(equalToConstant: 48),
     ])
-    button.addAction(UIAction { [weak self] _ in
-      guard let self else { return }
-      self.apply(!self.enabled)
-    }, for: .touchUpInside)
     button.accessibilityIdentifier = "map.layers"
+    button.accessibilityLabel = L("mikshat_map_layers")
+    button.showsMenuAsPrimaryAction = true
     self.button = button
-    if foregroundObserver == nil {
-      foregroundObserver = NotificationCenter.default.addObserver(
-        forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-      ) { [weak self] _ in self?.enableBundledMaps() }
-    }
+    foregroundObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { [weak self] _ in self?.enableBundledMaps() }
+    backgroundObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+    ) { [weak self] _ in self?.disableGoogle() }
+    // Retain the legacy source configuration, but never silently use its unauthenticated Google route.
+    UserDefaults.standard.set(false, forKey: "mikshat_satellite_enabled")
+    Settings.setBackgroundTilesEnabled(false)
     enableBundledMaps()
-    refreshButton()
-    loadSource()
+    refreshMenu()
   }
 
   func updateLayout(in view: UIView) {
     topConstraint?.constant = view.bounds.width > view.bounds.height ? 8 : 58
   }
+
   func buttonFrame(in view: UIView) -> CGRect? {
     guard let button, button.window != nil, !button.isHidden else { return nil }
     return button.convert(button.bounds, to: view)
   }
 
-  private func loadSource() {
-    guard !isLoading else { return }
-    isLoading = true
-    DispatchQueue.global(qos: .utility).async { [weak self] in
-      let value = Bundle.main.url(forResource: "MikshatSatellite", withExtension: "json")
-        .flatMap { try? Data(contentsOf: $0) }
-        .flatMap { try? JSONDecoder().decode(Source.self, from: $0) }
-      DispatchQueue.main.async {
-        guard let self else { return }
-        self.isLoading = false
-        if let value, value.minZoom == 0, value.maxZoom == 20, Settings.isWellFormedBackgroundTilesURL(value.url) {
-          self.source = value
-          self.apply(self.enabled)
+  func googleAction() -> UIAction {
+    UIAction(title: L("mikshat_google_earth"), image: UIImage(systemName: "globe.europe.africa"),
+             state: enabled ? .on : .off) { [weak self] _ in
+      guard let self else { return }
+      if self.enabled { self.disableGoogle() } else { self.enableGoogle() }
+    }
+  }
+
+  func refreshMenu() {
+    button?.menu = UIMenu(children: (outdoorMenuProvider?() ?? []) + [googleAction()])
+  }
+
+  private func enableGoogle() {
+    guard let client = googleClientProvider() else {
+      showMessage(key: "mikshat_google_not_configured")
+      return
+    }
+    self.client = client
+    enabled = true
+    refreshMenu()
+    work?.cancel()
+    work = Task { @MainActor [weak self] in
+      guard let self else { return }
+      do {
+        let session = try await client.createSession()
+        let logo = try await self.loadGoogleLogo()
+        try Task.checkCancellation()
+        self.session = session
+        self.googleLogo = logo
+        self.installCredits()
+        self.refreshViewport()
+        self.viewportTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+          self?.refreshViewport()
         }
-        self.refreshButton()
+      } catch is CancellationError { }
+      catch {
+        if Task.isCancelled { return }
+        self.disableGoogle()
+        self.showMessage(key: "mikshat_google_unavailable")
       }
     }
   }
 
-  private func apply(_ value: Bool) {
-    guard let source else { return }
-    if value {
-      Settings.setBackgroundTiles(enabled: true, url: source.url, cacheSizeMB: 100, areaOpacityPct: 0)
-    } else { Settings.setBackgroundTilesEnabled(false) }
-    UserDefaults.standard.set(value, forKey: "mikshat_satellite_enabled")
-    refreshButton()
+  private func refreshViewport() {
+    guard enabled, let client, let session else { return }
+    guard session.expiresAt.timeIntervalSinceNow > 60 else { disableGoogle(); return }
+    let bounds = MapImageryBridge.viewportBounds().map(\.doubleValue)
+    guard bounds.count == 4 else { return }
+    let viewport = MikshatImageryViewport(south: max(-85.051129, bounds[0]), west: max(-180, bounds[1]),
+                                          north: min(85.051129, bounds[2]), east: min(180, bounds[3]),
+                                          zoom: max(0, min(20, Int(FrameworkHelper.currentZoomLevel()) - 1)))
+    if tilesEnabled && creditedViewport?.contains(viewport) != true {
+      // Do not show imagery beyond the region for which actual provider credits are known.
+      MapImageryBridge.clearEphemeralTiles()
+      tilesEnabled = false
+      credits?.isHidden = true
+    }
+    let prefetchRegion = viewport.expanded(margin: 0.5)
+    if creditedViewport?.contains(prefetchRegion) == true || requestedViewport?.contains(prefetchRegion) == true { return }
+    let attributionViewport = viewport.expanded(margin: 1)
+    requestedViewport = attributionViewport
+    work?.cancel()
+    work = Task { @MainActor [weak self] in
+      guard let self else { return }
+      do {
+        let attribution = try await client.attribution(for: attributionViewport, session: session)
+        try Task.checkCancellation()
+        guard self.enabled, self.requestedViewport == attributionViewport else { return }
+        self.copyrightLabel?.text = attribution
+        self.creditedViewport = attributionViewport
+        self.credits?.isHidden = false
+        if !self.tilesEnabled {
+          guard MapImageryBridge.setEphemeralTemplate(try session.tileTemplate()) else {
+            throw MikshatImageryError.invalidResponse
+          }
+          self.tilesEnabled = true
+        }
+      } catch is CancellationError { }
+      catch {
+        if Task.isCancelled { return }
+        self.disableGoogle()
+        self.showMessage(key: "mikshat_google_unavailable")
+      }
+    }
   }
 
-  private func refreshButton() {
-    button?.isEnabled = source != nil
-    button?.backgroundColor = enabled ? UIColor(red: 0.82, green: 0.94, blue: 0.85, alpha: 1) : .white
-    button?.setImage(UIImage(systemName: enabled ? "globe.europe.africa.fill" : "globe"), for: .normal)
-    button?.accessibilityLabel = L(enabled ? "mikshat_satellite_disable" : "mikshat_satellite_enable")
-    button?.accessibilityValue = L(enabled ? "on" : "off")
-    button?.accessibilityTraits = enabled ? [.button, .selected] : .button
+  private func disableGoogle() {
+    enabled = false
+    work?.cancel()
+    work = nil
+    viewportTimer?.invalidate()
+    viewportTimer = nil
+    MapImageryBridge.clearEphemeralTiles()
+    credits?.removeFromSuperview()
+    credits = nil
+    copyrightLabel = nil
+    requestedViewport = nil
+    creditedViewport = nil
+    tilesEnabled = false
+    session = nil
+    client = nil
+    refreshMenu()
+  }
+
+  private func loadGoogleLogo() async throws -> UIImage {
+    if let googleLogo { return googleLogo }
+    // Official unmodified Google Maps attribution asset, included with its source provenance.
+    guard let image = UIImage(named: "MikshatGoogleMapsLogo") else { throw MikshatImageryError.invalidResponse }
+    return image
+  }
+
+  private func installCredits() {
+    guard credits == nil, let mapView, let googleLogo else { return }
+    let logo = UIImageView(image: googleLogo)
+    logo.contentMode = .scaleAspectFit
+    logo.isAccessibilityElement = true
+    logo.accessibilityLabel = "Google Maps"
+    logo.widthAnchor.constraint(equalToConstant: 98).isActive = true
+    logo.heightAnchor.constraint(equalToConstant: 18).isActive = true
+    let label = UILabel()
+    label.font = MikshatFont.preferredFont(forTextStyle: .caption2)
+    label.adjustsFontForContentSizeCategory = true
+    label.numberOfLines = 0
+    label.textColor = .black
+    let stack = UIStackView(arrangedSubviews: [logo, label])
+    stack.axis = .horizontal
+    stack.alignment = .center
+    stack.spacing = 12
+    stack.isLayoutMarginsRelativeArrangement = true
+    stack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 10, bottom: 5, trailing: 10)
+    stack.backgroundColor = .white
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    stack.isHidden = true
+    mapView.addSubview(stack)
+    NSLayoutConstraint.activate([
+      stack.leadingAnchor.constraint(equalTo: mapView.safeAreaLayoutGuide.leadingAnchor, constant: 10),
+      stack.bottomAnchor.constraint(equalTo: mapView.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+      stack.trailingAnchor.constraint(lessThanOrEqualTo: mapView.safeAreaLayoutGuide.trailingAnchor, constant: -10),
+    ])
+    credits = stack
+    copyrightLabel = label
+  }
+
+  private func showMessage(key: String) {
+    guard var presenter = button?.window?.rootViewController else { return }
+    while let presented = presenter.presentedViewController { presenter = presented }
+    let alert = UIAlertController(title: L("mikshat_google_earth"), message: L(key), preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: L("ok"), style: .default))
+    presenter.present(alert, animated: true)
   }
 
   private func enableBundledMaps() {

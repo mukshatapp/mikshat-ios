@@ -349,8 +349,8 @@ SOFTWARE.
     else
     {
       m_result.m_errorCode = static_cast<int>(error.code);
-      LOG(LDEBUG, ("Error: ", m_result.m_errorCode, ':', error.localizedDescription.UTF8String, "while connecting to",
-                   m_urlRequested));
+      // NSError descriptions can contain the full authenticated URL as well.
+      LOG(LDEBUG, ("HTTP transport error:", m_result.m_errorCode));
     }
   }
 
@@ -549,8 +549,7 @@ HttpClient::RequestHandle HttpClient::RunHttpRequestAsync(CompletionHandler hand
               else
               {
                 result.m_errorCode = static_cast<int>(error.code);
-                LOG(LDEBUG, ("Error: ", result.m_errorCode, ':', error.localizedDescription.UTF8String,
-                             "while connecting to", urlRequested));
+                LOG(LDEBUG, ("HTTP transport error:", result.m_errorCode));
               }
             }
 

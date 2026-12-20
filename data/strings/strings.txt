@@ -47502,3 +47502,867 @@ comment = A selected CarPlay bookmark was deleted before its navigation mode was
 tags = apple-maps
 en = This saved location is no longer available.
 ar = هذا الموقع المحفوظ لم يعد متاحًا.
+
+[mikshat_prayer_fajr]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Fajr
+ar = الفجر
+
+[mikshat_prayer_dhuhr]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Dhuhr
+ar = الظهر
+
+[mikshat_prayer_asr]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Asr
+ar = العصر
+
+[mikshat_prayer_maghrib]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Maghrib
+ar = المغرب
+
+[mikshat_prayer_isha]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Isha
+ar = العشاء
+
+[mikshat_prayer_method_ummAlQura]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Umm al-Qura — Saudi Arabia
+ar = أم القرى — السعودية
+
+[mikshat_prayer_method_muslimWorldLeague]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Muslim World League
+ar = رابطة العالم الإسلامي
+
+[mikshat_prayer_method_egyptian]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Egyptian General Authority of Survey
+ar = الهيئة المصرية للمساحة
+
+[mikshat_prayer_method_karachi]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = University of Islamic Sciences — Karachi
+ar = جامعة العلوم الإسلامية — كراتشي
+
+[mikshat_prayer_method_northAmerica]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Islamic Society of North America
+ar = الجمعية الإسلامية لأمريكا الشمالية
+
+[mikshat_prayer_today]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Today’s prayer times
+ar = مواقيت اليوم
+
+[mikshat_prayer_location_required]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Prayer times — waiting for location
+ar = مواقيت الصلاة — بانتظار الموقع
+
+[mikshat_prayer_calculated_notice]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Calculated using the device time zone; not iqama times
+ar = مواقيت محسوبة حسب توقيت الجهاز، وليست أوقات الإقامة
+
+[mikshat_prayer_next_format]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Next prayer: %@ • %@
+ar = الصلاة القادمة: %@ • %@
+
+[mikshat_prayer_countdown_format]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Until %@: %d hours and %d minutes
+ar = متبقي على %@: %d ساعة و%d دقيقة
+
+[mikshat_prayer_solar_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Solar prayer times are unavailable at this location
+ar = لا تتوفر أوقات شمسية مناسبة لهذا الموقع
+
+[mikshat_prayer_expanded]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Expanded
+ar = موسعة
+
+[mikshat_prayer_collapsed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Collapsed
+ar = مطوية
+
+[mikshat_prayer_method_title]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Prayer-time calculation method
+ar = طريقة حساب مواقيت الصلاة
+
+[mikshat_weather_wind_origin_format]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Wind from %.0f degrees clockwise from true north
+ar = الرياح قادمة من %.0f درجة من الشمال الحقيقي
+
+[mikshat_weather_direction_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Wind direction unavailable
+ar = اتجاه الرياح غير متوفر
+
+[mikshat_weather_saved_forecast]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved forecast
+ar = توقعات محفوظة
+
+[mikshat_weather_strip_accessibility]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Temperature %@, wind speed %@, %@, %@
+ar = الحرارة %@، سرعة الرياح %@، %@، %@
+
+[mikshat_weather_updated_format]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Last updated: %@
+ar = آخر تحديث: %@
+
+[mikshat_show_weather_strip]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Show temperature and wind strip
+ar = إظهار شريط الحرارة والرياح
+
+[mikshat_offline_weather_title]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Offline weather
+ar = الطقس دون إنترنت
+
+[mikshat_offline_weather_add]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download regional weather
+ar = تحميل طقس منطقة
+
+[mikshat_offline_weather_empty]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = No saved regions
+ar = لا توجد مناطق محفوظة
+
+[mikshat_offline_weather_empty_detail]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select a region and name it to save its forecast for offline use.
+ar = حدد منطقة واسمًا لحفظ توقعاتها واستخدامها دون إنترنت.
+
+[mikshat_offline_weather_pack_summary]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = %@ · Updated: %@\nForecast available until: %@
+ar = %@ · آخر تحديث: %@\nالتوقعات متاحة حتى: %@
+
+[mikshat_offline_weather_expired]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Forecast expired. Update this region when online.
+ar = انتهت مدة التوقعات؛ حدّث المنطقة عند توفر الإنترنت.
+
+[mikshat_offline_weather_footer]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Hourly forecasts for five calendar days at download time; remaining coverage may be shorter. Estimates use the nearest weather grid point within your region. Downloads remain until deleted and cannot update offline.\nSource: https://open-meteo.com/ · License: https://creativecommons.org/licenses/by/4.0/
+ar = توقعات ساعية لخمس أيام حسب وقت التحميل، وقد تقصر المدة المتبقية. بيانات تقديرية لأقرب نقطة في شبكة الطقس داخل المنطقة. تبقى التنزيلات حتى تحذفها، ولا تتحدث دون إنترنت.\nالمصدر: https://open-meteo.com/ · الترخيص: https://creativecommons.org/licenses/by/4.0/
+
+[mikshat_offline_weather_saved_forecast]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved forecast data, not live observations.
+ar = بيانات توقعات محفوظة، وليست رصدًا مباشرًا.
+
+[mikshat_offline_weather_view]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = View saved forecast
+ar = عرض التوقعات المحفوظة
+
+[mikshat_offline_weather_update]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Update region
+ar = تحديث المنطقة
+
+[mikshat_offline_weather_delete]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Delete saved region
+ar = حذف المنطقة المحفوظة
+
+[mikshat_offline_weather_estimate]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Hourly forecasts for five calendar days. Estimated size: %@. Weather samples are up to %@ km apart.\nDownload and update require internet. A failed update keeps the previous data.
+ar = توقعات ساعية لخمس أيام تقويمية. الحجم التقديري: %@. التباعد بين نقاط الطقس يصل إلى %@ كم.\nيلزم الإنترنت للتحميل والتحديث. عند تعثر التحديث تبقى البيانات السابقة.
+
+[mikshat_offline_weather_region_name]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Region name
+ar = اسم المنطقة
+
+[mikshat_offline_weather_download]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download
+ar = تحميل
+
+[mikshat_offline_weather_downloading]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Downloading weather
+ar = تحميل الطقس
+
+[mikshat_offline_weather_progress]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Completed %d of %d regional samples
+ar = اكتمل %d من %d من نقاط المنطقة
+
+[mikshat_offline_weather_invalid_region]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select a valid region on the map.
+ar = حدد منطقة صحيحة على الخريطة.
+
+[mikshat_offline_weather_region_limit]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select a region at most 100 km wide and tall, or split it into smaller regions.
+ar = حدد منطقة لا يزيد عرضها أو ارتفاعها عن 100 كم، أو قسّمها إلى مناطق أصغر.
+
+[mikshat_offline_weather_invalid_name]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Enter a region name between 1 and 80 characters.
+ar = أدخل اسمًا للمنطقة من حرف إلى 80 حرفًا.
+
+[mikshat_offline_weather_storage_limit]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Weather storage limit reached. Delete an older region and try again.
+ar = وصلت إلى حد حفظ الطقس. احذف منطقة قديمة ثم أعد المحاولة.
+
+[mikshat_offline_weather_busy]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = A download is already running. Wait for it or cancel it.
+ar = يوجد تحميل قيد التنفيذ. انتظر اكتماله أو ألغِه.
+
+[mikshat_offline_weather_rate_limit]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = The weather provider requires a pause before retrying. Previous data was not replaced.
+ar = طلب مزود الطقس الانتظار قبل إعادة المحاولة. لم تُستبدل البيانات السابقة.
+
+[mikshat_offline_weather_failed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download could not complete. Check your connection and available storage, then retry. Previous data was not replaced.
+ar = تعذر إكمال التحميل. تحقق من الاتصال والمساحة المتاحة ثم أعد المحاولة. لم تُستبدل البيانات السابقة.
+
+[mikshat_offline_weather_detail_header]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved forecast for the nearest sample to the region center. Weather may vary within the region.
+ar = توقعات محفوظة لأقرب نقطة من مركز المنطقة. قد يختلف الطقس داخل المنطقة.
+
+[mikshat_offline_weather_rain_interval]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Hourly rain amount covers the hour ending at the displayed time. Model forecasts, not rainfall radar.
+ar = كمية المطر لكل ساعة تخص الساعة السابقة للوقت المعروض. بيانات توقعات نموذجية وليست رادار أمطار.
+
+[mikshat_offline_weather_hour]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Temperature %@°C · Wind %@ km/h\nRain %@ mm · Rain probability %@%%
+ar = الحرارة %@°م · الرياح %@ كم/س\nالمطر %@ ملم · احتمال المطر %@٪
+
+[mikshat_offline_weather_saved_hour]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved hourly forecast
+ar = توقع الساعة المحفوظ
+
+[mikshat_offline_weather_nearby_sample]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved forecast: %@ · Weather sample %@ km away
+ar = توقع محفوظ: %@ · نقطة الطقس تبعد %@ كم
+
+[mikshat_region_hint]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Move and zoom the map. Drag the corners to select an area.
+ar = حرّك الخريطة وكبّرها، واسحب الزوايا لتحديد المنطقة
+
+[mikshat_region_select]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select area
+ar = اختيار المنطقة
+
+[mikshat_region_corner]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Area corner
+ar = زاوية المنطقة
+
+[mikshat_region_invalid]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This area cannot be selected. Move the map or select a smaller area.
+ar = تعذّر تحديد هذه المنطقة. حرّك الخريطة أو صغّر مساحة التحديد.
+
+[mikshat_region_name]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Enter a name for the selected area
+ar = اكتب اسمًا للمنطقة المحددة
+
+[mikshat_outdoor_estimated]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Estimated observation
+ar = رصد تقديري
+
+[mikshat_google_earth]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Google Earth
+ar = جوجل إيرث
+
+[mikshat_google_not_configured]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Google satellite imagery is not configured for this build. The existing offline maps remain available.
+ar = صور الأقمار الصناعية من Google غير مهيأة في هذه النسخة. الخرائط الحالية دون إنترنت متاحة.
+
+[mikshat_google_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Google satellite imagery could not be loaded with its current provider credits. Check your connection and try again.
+ar = تعذر تحميل صور Google مع حقوق مزودي الصور للموقع الحالي. تحقق من الاتصال وأعد المحاولة.
+
+[mikshat_offline_google_maps]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download Google maps
+ar = تحميل خرائط جوجل
+
+[mikshat_google_offline_not_available]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Google offline downloads are not available
+ar = تنزيل خرائط Google دون إنترنت غير متاح حاليًا
+
+[mikshat_google_offline_explanation]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = The Google Map Tiles service used for online imagery does not provide an offline-area download licence. Area selection, download and deletion will become available when an approved offline service is configured.
+ar = خدمة Google Map Tiles المستخدمة لعرض الصور عبر الإنترنت لا توفر ترخيصًا لتنزيل مناطق للاستخدام دون إنترنت. سيتاح تحديد المناطق وتنزيلها وحذفها عند تهيئة خدمة معتمدة تدعم ذلك.
+
+[mikshat_google_online_explanation]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = When Google imagery is configured, open it from the map layers menu while connected to the internet. A successful session test does not enable offline downloads.
+ar = عند تهيئة صور Google، يمكن عرضها من قائمة طبقات الخريطة مع الاتصال بالإنترنت. نجاح اختبار الاتصال لا يفعّل التنزيل دون إنترنت.
+
+[mikshat_google_bundled_maps_note]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Your existing downloaded maps and the four bundled supplementary maps remain available offline.
+ar = الخرائط الحالية التي نزلتها والخرائط الإضافية الأربع المرفقة تبقى متاحة دون إنترنت.
+
+[mikshat_rain_title]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Rain radar and forecast
+ar = رادار الأمطار والتوقعات
+
+[mikshat_rain_past24]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Past 24 hours
+ar = آخر 24 ساعة
+
+[mikshat_rain_next5]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Next 5 days
+ar = التوقعات 5 أيام
+
+[mikshat_rain_timeline]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Rain timeline
+ar = الخط الزمني للأمطار
+
+[mikshat_rain_play]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Play available frames
+ar = تشغيل اللقطات المتاحة
+
+[mikshat_rain_pause]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Pause playback
+ar = إيقاف التشغيل مؤقتًا
+
+[mikshat_rain_loading]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Loading available rain data…
+ar = جارٍ تحميل بيانات الأمطار المتاحة…
+
+[mikshat_rain_observed_note]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Observed rain data. Playback shows available timestamps only; missing periods are not filled.
+ar = بيانات أمطار مرصودة. يعرض التشغيل الأوقات المتاحة فقط دون استكمال الفترات المفقودة.
+
+[mikshat_rain_forecast_note]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Hourly model samples for this area, not observed radar. Each amount belongs to the interval shown; points do not imply detailed coverage between them.
+ar = عينات توقعات ساعية للمنطقة وليست رادارًا مرصودًا. الكمية للفترة المعروضة، والنقاط لا تعني تغطية تفصيلية بينها.
+
+[mikshat_rain_location_needed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = A valid current or last known location is needed to load nearby rain forecasts.
+ar = يلزم موقع حالي أو آخر موقع معروف صالح لعرض توقعات الأمطار القريبة.
+
+[mikshat_rain_history_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Observed rain history is unavailable. A radar provider with Saudi coverage and a 24-hour archive has not been configured, or its feed could not be reached.
+ar = سجل الأمطار المرصودة غير متاح. لم يُهيأ مزود رادار يغطي السعودية مع أرشيف 24 ساعة، أو تعذر الوصول إلى بياناته.
+
+[mikshat_rain_forecast_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = No rain forecast is available for this period. Connect to the internet or download weather for a covered area.
+ar = لا تتوفر توقعات أمطار لهذه الفترة. اتصل بالإنترنت أو نزّل أحوال الطقس لمنطقة تغطي موقعك.
+
+[mikshat_rain_rate_legend]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Rain rate (mm/h): 0 · 1 · 5 · 10 · 20+
+ar = شدة المطر (ملم/ساعة): 0 · 1 · 5 · 10 · +20
+
+[mikshat_rain_amount_legend]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Amount over the shown hour (mm): 0 · 1 · 5 · 10 · 20+. Probability, where available, is a percentage.
+ar = كمية المطر خلال الساعة المعروضة (ملم): 0 · 1 · 5 · 10 · +20. احتمال الهطول، إن توفر، نسبة مئوية.
+
+[mikshat_rain_saved]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = saved
+ar = محفوظة بتاريخ
+
+[mikshat_observation_spring]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Spring areas
+ar = مناطق الربيع
+
+[mikshat_observation_water]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Water pools
+ar = مناقع الماء
+
+[mikshat_observation_loading]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Searching available observations…
+ar = جارٍ البحث عن الرصدات المتاحة…
+
+[mikshat_observation_location_needed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = A current valid location is needed to find nearby areas.
+ar = يلزم موقع حالي صالح للبحث عن المناطق القريبة.
+
+[mikshat_observation_provider_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = The spring and water observation source is unavailable. Downloaded areas remain searchable offline.
+ar = مصدر رصد الربيع والماء غير متاح حاليًا. تبقى المناطق المحفوظة قابلة للبحث دون إنترنت.
+
+[mikshat_observation_updated]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Data updated: %@
+ar = تحديث البيانات: %@
+
+[mikshat_observation_observed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Observation date: %@
+ar = تاريخ الرصد: %@
+
+[mikshat_observation_rain]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Last recorded rain: %@
+ar = آخر أمطار مسجلة: %@
+
+[mikshat_observation_rain_source]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Rain source: %@
+ar = مصدر الأمطار: %@
+
+[mikshat_observation_density]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Estimated greenness density: %@
+ar = كثافة الاخضرار المقدرة: %@
+
+[mikshat_observation_density_light]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Light
+ar = خفيفة
+
+[mikshat_observation_density_moderate]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Moderate
+ar = متوسطة
+
+[mikshat_observation_density_dense]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Dense
+ar = كثيفة
+
+[mikshat_observation_density_unknown]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Unknown
+ar = غير معروفة
+
+[mikshat_observation_trend]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Trend: %@
+ar = التغير: %@
+
+[mikshat_observation_trend_increasing]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Increasing
+ar = متزايد
+
+[mikshat_observation_trend_stable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Stable
+ar = مستقر
+
+[mikshat_observation_trend_decreasing]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Decreasing
+ar = متناقص
+
+[mikshat_observation_trend_receding]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Receding
+ar = متراجع
+
+[mikshat_observation_trend_unknown]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Unknown
+ar = غير معروف
+
+[mikshat_observation_area]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Approximate area: %@
+ar = المساحة التقريبية: %@
+
+[mikshat_observation_quality]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Observation quality: %@
+ar = جودة الرصد: %@
+
+[mikshat_observation_quality_good]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Good
+ar = جيدة
+
+[mikshat_observation_quality_moderate]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Moderate
+ar = متوسطة
+
+[mikshat_observation_quality_low]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Low
+ar = منخفضة
+
+[mikshat_observation_quality_unknown]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Unknown
+ar = غير معروفة
+
+[mikshat_observation_unknown]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Unknown
+ar = غير معروف
+
+[mikshat_observation_old]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This observation is old; conditions may have changed.
+ar = الرصد قديم؛ قد تختلف حالة الموقع الآن.
+
+[mikshat_observation_cached]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Cached from an earlier search; this is not live monitoring.
+ar = بيانات مخزنة من بحث سابق؛ ليست رصدًا حيًا.
+
+[mikshat_observation_saved_coverage]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Searching downloaded areas only; coverage may be partial.
+ar = البحث ضمن المناطق المحفوظة فقط؛ قد تكون التغطية جزئية.
+
+[mikshat_observation_no_results]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = No matching reliable observations in the available search area.
+ar = لا توجد رصدات موثوقة مطابقة ضمن نطاق البحث المتاح.
+
+[mikshat_observation_refresh_failed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Refresh failed. Earlier data is shown with its dates.
+ar = تعذر التحديث. تظهر البيانات السابقة مع تاريخها.
+
+[mikshat_observation_water_caution]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This observation does not indicate water depth or crossing safety.
+ar = الرصد لا يحدد عمق الماء أو سلامة العبور.
+
+[mikshat_observation_offline_title]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Spring and water offline
+ar = الربيع والماء دون إنترنت
+
+[mikshat_observation_download_region]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select an area and download its data
+ar = اختيار منطقة وتحميل بياناتها
+
+[mikshat_observation_offline_info]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download spring and water observations and search metadata for a selected area. Maximum area: 25,000 km².
+ar = حمّل رصدات الربيع ومناقع الماء وبيانات البحث لمنطقة محددة. الحد الأقصى ٢٥٬٠٠٠ كم² للمنطقة.
+
+[mikshat_observation_offline_footer]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved areas contain observations, dates and search data, without the base map. They remain until deleted. Deleting an area preserves favorites, tracks and maps. Swipe an area to refresh or delete it.
+ar = تتضمن المناطق المحفوظة الرصدات وتواريخها وبيانات البحث، ولا تتضمن خريطة الأساس. تبقى حتى تحذفها. حذف منطقة لا يحذف المفضلة أو المسارات أو الخرائط. اسحب المنطقة لتحديثها أو حذفها.
+
+[mikshat_observation_pack_count]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Observations: %@
+ar = عدد الرصدات: %@
+
+[mikshat_observation_saved_at]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved: %@
+ar = تاريخ الحفظ: %@
+
+[mikshat_observation_refresh]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Refresh
+ar = تحديث
+
+[mikshat_observation_downloading]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saving area data…
+ar = جارٍ حفظ بيانات المنطقة…
+
+[mikshat_observation_downloaded]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Completed.
+ar = اكتملت العملية.
+
+[mikshat_observation_cancelled]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download cancelled. Any previous saved version is preserved.
+ar = أُلغي التحميل. تبقى أي نسخة سابقة محفوظة.
+
+[mikshat_observation_saudi_only]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This feature supports Saudi Arabia first. Select an area inside Saudi Arabia.
+ar = تتوفر هذه الميزة داخل السعودية أولًا. اختر منطقة داخل السعودية.
+
+[mikshat_observation_region_large]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This area is too large. Select an area of 25,000 km² or less.
+ar = المنطقة كبيرة. اختر منطقة لا تتجاوز ٢٥٬٠٠٠ كم².
+
+[mikshat_observation_name_invalid]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Enter an area name of up to 100 characters.
+ar = أدخل اسمًا للمنطقة لا يتجاوز ١٠٠ حرف.
+
+[mikshat_observation_storage_limit]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Storage limit reached: 25 areas or 200 MB. Delete a saved area and try again.
+ar = بلغت حد التخزين: ٢٥ منطقة أو ٢٠٠ م.ب. احذف منطقة محفوظة ثم أعد المحاولة.
+
+[mikshat_observation_package_missing]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This downloaded area is no longer available.
+ar = هذه المنطقة المحفوظة لم تعد متاحة.
+
+[mikshat_observation_network_error]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Could not reach the observation source. Check your connection and try again.
+ar = تعذر الاتصال بمصدر الرصد. تحقق من الاتصال وأعد المحاولة.
+
+[mikshat_observation_invalid_data]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = The source observation data could not be accepted. Any previously saved data is preserved.
+ar = تعذر قبول بيانات الرصد من المصدر. بقيت أي بيانات محفوظة سابقة كما هي.
+
+[mikshat_observation_storage_error]
+comment = Mikshat outdoor observation state
+tags = apple-maps
+en = Could not read or save area data. Check available storage and try again.
+ar = تعذر قراءة بيانات المنطقة أو حفظها. تحقق من المساحة المتاحة وأعد المحاولة.
+
+[mikshat_measure_distance]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Measure distance
+ar = قياس المسافة
+
+[mikshat_measure_hint]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Tap to add a point. Drag points to adjust them.
+ar = اضغط لإضافة نقطة، واسحب النقاط لتعديلها
+
+[mikshat_measure_total]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Total distance
+ar = المسافة الإجمالية
+
+[mikshat_measure_undo]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Undo
+ar = تراجع
+
+[mikshat_measure_save]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Save to tracks
+ar = حفظ في المسارات
+
+[mikshat_measure_save_title]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Save track
+ar = حفظ المسار
+
+[mikshat_measure_default_name]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Measured distance
+ar = قياس مسافة
+
+[mikshat_measure_point]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Point
+ar = نقطة
+
+[mikshat_measure_saved]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Track saved
+ar = تم حفظ المسار
+
+[mikshat_measure_save_failed]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Could not save track
+ar = تعذّر حفظ المسار
+
+[mikshat_measure_straight_line]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Straight-line distance between points; does not follow roads.
+ar = مسافة مباشرة بين النقاط، لا تتبع الطرق

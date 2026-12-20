@@ -172,6 +172,7 @@ protected:
 
   // POC source of raster background tiles (see tileBackgroundReadFn in CreateDrapeEngine).
   std::unique_ptr<RasterTileProvider> m_rasterTileProvider;
+  bool m_ephemeralBackgroundTiles = false;
 
   StorageDownloadingPolicy m_storageDownloadingPolicy;
   storage::Storage m_storage;
@@ -244,7 +245,7 @@ protected:
   void InitTransliteration();
 
   // Builds m_rasterTileProvider for the given XYZ source and the "bg_tiles" disk cache.
-  void CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB);
+  void CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB, bool allowDiskCache = true);
 
 public:
   explicit Framework(FrameworkParams const & params = {}, bool loadMaps = true);
@@ -575,6 +576,9 @@ public:
   /// @{
   m2::PointD PtoG(m2::PointD const & p) const;
   m2::PointD P3dtoG(m2::PointD const & p) const;
+  /// Projects to physical screen pixels, respecting rotation, perspective, and world wrap.
+  /// Returns non-finite coordinates for points behind the perspective camera.
+  m2::PointD GtoP3d(m2::PointD const & p) const;
   /// @}
 
   /// Show all model by it's world rect.
@@ -786,6 +790,9 @@ public:
   }
 
   void SetBackgroundTiles(bool enabled, std::string url, uint32_t cacheSizeMB, uint32_t areaOpacityPct);
+  // Session URL stays in memory only; no settings or encoded tile cache is written.
+  bool SetEphemeralBackgroundTiles(std::string const & url);
+  void ClearEphemeralBackgroundTiles();
   // Flips only the on/off flag, keeping the configured URL / cache size / area opacity. Lighter than
   // SetBackgroundTiles: it just switches the rendered mode (creating the provider on first enable).
   void SetBackgroundTilesEnabled(bool enabled);

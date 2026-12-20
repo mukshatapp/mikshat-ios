@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mikshat:observation-feed:1",
+  "title": "Mikshat observation feed schema 1",
+  "type": "object",
+  "required": [
+    "type",
+    "schemaVersion",
+    "generatedAt",
+    "source",
+    "exclusions",
+    "features"
+  ],
+  "properties": {
+    "type": {
+      "const": "FeatureCollection"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "generatedAt": {
+      "$ref": "#/$defs/date"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "exclusions": {
+      "type": "object",
+      "required": [
+        "urban",
+        "farms",
+        "permanentWater",
+        "irrigation"
+      ],
+      "properties": {
+        "urban": {
+          "const": true
+        },
+        "farms": {
+          "const": true
+        },
+        "permanentWater": {
+          "const": true
+        },
+        "irrigation": {
+          "const": true
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/feature"
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "position": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "ring": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 50000,
+      "items": {
+        "$ref": "#/$defs/position"
+      }
+    },
+    "polygon": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/$defs/ring"
+      }
+    },
+    "geometry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "coordinates"
+          ],
+          "properties": {
+            "type": {
+              "const": "Polygon"
+            },
+            "coordinates": {
+              "$ref": "#/$defs/polygon"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "coordinates"
+          ],
+          "properties": {
+            "type": {
+              "const": "MultiPolygon"
+            },
+            "coordinates": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 256,
+              "items": {
+                "$ref": "#/$defs/polygon"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "identifier",
+        "name",
+        "license",
+        "landUseMaskVersion"
+      ],
+      "properties": {
+        "identifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "landUseMaskVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "attributionURL": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "properties": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "countryCode",
+        "observedAt",
+        "areaSquareMeters",
+        "trend",
+        "quality",
+        "landUse"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "spring",
+            "water"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "countryCode": {
+          "type": "string"
+        },
+        "observedAt": {
+          "$ref": "#/$defs/date"
+        },
+        "areaSquareMeters": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "density": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "light",
+            "moderate",
+            "dense",
+            "unknown",
+            null
+          ]
+        },
+        "trend": {
+          "enum": [
+            "increasing",
+            "stable",
+            "decreasing",
+            "unknown"
+          ]
+        },
+        "quality": {
+          "enum": [
+            "good",
+            "moderate",
+            "low",
+            "unknown"
+          ]
+        },
+        "landUse": {
+          "enum": [
+            "natural",
+            "urban",
+            "farm",
+            "permanent_water",
+            "irrigation",
+            "unknown"
+          ]
+        },
+        "lastRainSource": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "referenceCoordinate": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "latitude",
+            "longitude"
+          ],
+          "properties": {
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        },
+        "previousObservedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastRainAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastRainSourceUpdatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "trend": {
+                "enum": [
+                  "increasing",
+                  "stable",
+                  "decreasing"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "previousObservedAt"
+            ],
+            "properties": {
+              "previousObservedAt": {
+                "$ref": "#/$defs/date"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "lastRainAt"
+            ],
+            "properties": {
+              "lastRainAt": {
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "lastRainSource",
+              "lastRainSourceUpdatedAt"
+            ],
+            "properties": {
+              "lastRainSource": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "lastRainSourceUpdatedAt": {
+                "$ref": "#/$defs/date"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "feature": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "geometry",
+        "properties"
+      ],
+      "properties": {
+        "type": {
+          "const": "Feature"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "geometry": {
+          "$ref": "#/$defs/geometry"
+        },
+        "properties": {
+          "$ref": "#/$defs/properties"
+        }
+      }
+    }
+  },
+  "$comment": "The app decoder/ValidateObservationFeed is authoritative for ring closure, topology reference-point containment, duplicate IDs, cumulative limits, valid date ordering and eligibility masks. JSON Schema alone cannot perform these checks."
+}

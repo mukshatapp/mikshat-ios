@@ -86,12 +86,12 @@ final class MikshatPaywallViewController: UIViewController {
     benefits.textAlignment = .natural
     let freeFeatures = label(text(ar: "تظل ملاحة السيارة والبوصلة العامة والقبلة ونسخ الإحداثيات ومشاركتها متاحة مجانًا. يمكنك الوصول إلى مواقعك المحفوظة سابقًا وتعديلها وحذفها ومشاركتها دون اشتراك.", en: "Car navigation, the general compass, Qibla, and copying and sharing coordinates remain free. You can still access, edit, delete and share your previously saved locations without a subscription."), style: .footnote)
     freeFeatures.textColor = .secondaryLabel
-    priceLabel.font = .preferredFont(forTextStyle: .title2)
+    priceLabel.font = MikshatFont.preferredFont(forTextStyle: .title2)
     priceLabel.adjustsFontForContentSizeCategory = true
     priceLabel.textAlignment = .center
     priceLabel.numberOfLines = 0
     priceLabel.accessibilityIdentifier = "subscription.price"
-    statusLabel.font = .preferredFont(forTextStyle: .footnote)
+    statusLabel.font = MikshatFont.preferredFont(forTextStyle: .footnote)
     statusLabel.adjustsFontForContentSizeCategory = true
     statusLabel.numberOfLines = 0
     statusLabel.textAlignment = .center
@@ -245,7 +245,7 @@ final class MikshatPaywallViewController: UIViewController {
   private func label(_ value: String, style: UIFont.TextStyle) -> UILabel {
     let label = UILabel()
     label.text = value
-    label.font = .preferredFont(forTextStyle: style)
+    label.font = MikshatFont.preferredFont(forTextStyle: style)
     label.adjustsFontForContentSizeCategory = true
     label.numberOfLines = 0
     label.textAlignment = .center

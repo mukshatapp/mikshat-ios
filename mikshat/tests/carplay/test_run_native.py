@@ -21,6 +21,25 @@ PASS = f"Test Case '{IDENTITY}' passed (0.002 seconds).\n"
 SUMMARY = "Executed 1 test, with 0 failures (0 unexpected).\n** TEST EXECUTE SUCCEEDED **\n"
 
 
+class AppNativeInventoryTests(unittest.TestCase):
+    def test_outdoor_suites_are_included_in_the_exact_native_inventory(self):
+        cases = run_native.required_cases()
+        self.assertEqual(len(cases), 35)
+        self.assertEqual(sum(map(len, cases.values())), 381)
+        expected = {
+            "SearchHistoryOnlyTests": 15,
+            "MikshatMeasurementTests": 5,
+            "MikshatObservationsTests": 14,
+            "MikshatOfflineWeatherTests": 3,
+            "MikshatPrayerTimesViewTests": 6,
+            "MikshatRainImageryTests": 7,
+            "MikshatTypographyTests": 6,
+        }
+        for name, count in expected.items():
+            with self.subTest(suite=name):
+                self.assertEqual(len(cases[name]), count)
+
+
 class CarPlayNativeResultTests(unittest.TestCase):
     cases = {"CarPlayServiceTests": ["testPanDirectionOffset"]}
 

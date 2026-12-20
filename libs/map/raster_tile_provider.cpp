@@ -122,14 +122,15 @@ RasterTileProvider::RasterTileProvider(Params params, TReadyFn onReady, TDownloa
   CHECK(m_onReady != nullptr, ());
 
   m_cacheDir = GetPlatform().WritableDir() + m_params.m_cacheSubdir + "/";
-  if (!Platform::MkDirRecursively(m_cacheDir))
+  if (m_params.m_allowDiskCache && !Platform::MkDirRecursively(m_cacheDir))
     LOG(LWARNING, ("Failed to create cache dir", m_cacheDir));
 
   LogConfig(m_params.m_urlTemplate, m_params.m_maxCacheBytes);
 
   // The scan stats every cached file — run it on the File thread instead of stalling the caller.
   // RequestTile's cache reads are posted to the same (serial) File queue, so they run after it.
-  GetPlatform().RunTask(Platform::Thread::File, [this]() { InitDiskCache(); });
+  if (m_params.m_allowDiskCache)
+    GetPlatform().RunTask(Platform::Thread::File, [this]() { InitDiskCache(); });
 }
 
 std::string RasterTileProvider::SourceTile::GetUid() const
@@ -203,11 +204,13 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
     return false;
 
   std::string urlTemplate;
+  bool allowDiskCache = false;
   uint64_t requestId = 0;
   TCancelFn supersededCancel;
   {
     std::lock_guard lock(m_activeMutex);
     urlTemplate = m_params.m_urlTemplate;  // may be changed live by Reconfigure
+    allowDiskCache = m_params.m_allowDiskCache;
     if (urlTemplate.empty())
       return false;  // not configured
 
@@ -231,7 +234,8 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
 
   // Read/decode the cache on the serial File queue; downloads are asynchronous on a miss.
   // Return true only if posted, so the renderer never awaits a request that cannot complete.
-  auto const posted = GetPlatform().RunTask(Platform::Thread::File, [this, tileKey, mode, url, src, requestId]()
+  auto const posted = GetPlatform().RunTask(Platform::Thread::File, [this, tileKey, mode, url, src, requestId,
+                                                                  allowDiskCache]()
   {
     if (!IsActive(tileKey, requestId))
       return;
@@ -239,7 +243,7 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
     std::vector<uint8_t> rgba;
     uint32_t width = 0, height = 0;
     auto const fileName = src.GetFileName();
-    if (DecodeFileToRGBA(m_cacheDir + fileName, rgba, width, height))  // cache hit
+    if (allowDiskCache && DecodeFileToRGBA(m_cacheDir + fileName, rgba, width, height))  // cache hit
     {
       TouchCacheEntry(fileName);
       if (DropActive(tileKey, requestId))
@@ -248,7 +252,7 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
     }
 
     // Cache miss (file absent or unreadable): start the async download.
-    StartDownload(tileKey, mode, url, src, requestId);
+    StartDownload(tileKey, mode, url, src, requestId, allowDiskCache);
   });
 
   if (!posted.m_isSuccess)
@@ -261,11 +265,13 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
 }
 
 void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & url,
-                                       SourceTile const & src, uint64_t requestId)
+                                       SourceTile const & src, uint64_t requestId, bool allowDiskCache)
 {
   platform::HttpClient::CompletionHandler handler =
-      [this, tileKey, mode, src, requestId](platform::HttpClient::Result result)
+      [this, tileKey, mode, src, requestId, allowDiskCache](platform::HttpClient::Result result)
   {
+    if (!IsActive(tileKey, requestId))
+      return;
     if (!result.m_success || result.m_errorCode != 200)
     {
       if (!DropActive(tileKey, requestId))
@@ -289,13 +295,22 @@ void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::Backgrou
       return;
     }
 
-    auto const fileName = src.GetFileName();
-    if (WriteTileCache(m_cacheDir + fileName, body.data(), body.size()))
-      AddCacheEntry(fileName, body.size());
-
-    // Deliver only if the request was not cancelled while it was in flight.
-    if (DropActive(tileKey, requestId))
+    {
+      // Commit while holding the source lock. Reconfigure takes the same lock before clearing the cache,
+      // so a completion cannot repopulate it with old-source bytes after a source switch.
+      std::lock_guard lock(m_activeMutex);
+      auto const it = m_active.find(CoordinateKey(tileKey));
+      if (it == m_active.end() || it->second.m_id != requestId)
+        return;
+      auto const fileName = src.GetFileName();
+      if (allowDiskCache && m_params.m_allowDiskCache &&
+          WriteTileCache(m_cacheDir + fileName, body.data(), body.size()))
+        AddCacheEntry(fileName, body.size());
+      m_active.erase(it);
+      // The production callback only posts messages. Posting before releasing the source lock keeps it
+      // ordered before a source-switch mode message, which clears the renderer's old images.
       m_onReady(tileKey, mode, src.GetUid(), width, height, src.m_rect, std::move(rgba));
+    }
   };
 
   TCancelFn cancelFn;
@@ -309,7 +324,9 @@ void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::Backgrou
     if (url.starts_with("https://mt0.google.com/vt/"))
       request.SetRawHeader("Referer", "https://www.google.com/maps/");
     request.SetTimeout(kRequestTimeoutSec);
-    request.SetFollowRedirects(true);
+    request.SetFollowRedirects(allowDiskCache);
+    if (!allowDiskCache)
+      request.SetRawHeader("Cache-Control", "no-store, max-age=0");
     auto handle = request.RunHttpRequestAsync(std::move(handler));
     cancelFn = [handle = std::move(handle)]() mutable { handle.Cancel(); };
   }
@@ -436,29 +453,40 @@ void RasterTileProvider::ClearDiskCacheLocked()
 
 void RasterTileProvider::LogConfig(std::string const & urlTemplate, uint64_t maxCacheBytes)
 {
-  LOG(LINFO, ("URL =", urlTemplate.substr(0, urlTemplate.find('?')), "; cache size =", maxCacheBytes / 1024, "KB"));
+  // Credentials may be carried in the path as well as the query. Never log a source URL.
+  LOG(LINFO, ("Raster source configured =", !urlTemplate.empty(), "; cache size =", maxCacheBytes / 1024, "KB"));
 }
 
-void RasterTileProvider::Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes)
+void RasterTileProvider::Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes, bool allowDiskCache)
 {
   LogConfig(urlTemplate, maxCacheBytes);
 
   bool urlChanged = false;
+  std::vector<TCancelFn> cancellations;
   {
     std::lock_guard lock(m_activeMutex);  // guards m_params.m_urlTemplate (also read in RequestTile)
     urlChanged = urlTemplate != m_params.m_urlTemplate;
     m_params.m_urlTemplate = std::move(urlTemplate);
+    bool const cachePolicyChanged = m_params.m_allowDiskCache != allowDiskCache;
+    m_params.m_allowDiskCache = allowDiskCache;
+    if (urlChanged || cachePolicyChanged)
+    {
+      for (auto & [key, request] : m_active)
+        if (request.m_cancelFn)
+          cancellations.push_back(std::move(request.m_cancelFn));
+      m_active.clear();
+    }
+    std::lock_guard cacheLock(m_cacheMutex);
+    m_params.m_maxCacheBytes = maxCacheBytes;
+    if (urlChanged)
+      ClearDiskCacheLocked();
+    else
+      EvictDiskCacheLocked();
+    if (allowDiskCache && !Platform::MkDirRecursively(m_cacheDir))
+      LOG(LWARNING, ("Failed to create raster cache directory"));
   }
-
-  std::lock_guard lock(m_cacheMutex);
-  m_params.m_maxCacheBytes = maxCacheBytes;
-
-  // A different source reuses the same z/x/y file names for different imagery, so drop the cache.
-  // Same source with a smaller cap just needs eviction down to the new limit.
-  if (urlChanged)
-    ClearDiskCacheLocked();
-  else
-    EvictDiskCacheLocked();
+  for (auto & cancel : cancellations)
+    cancel();
 }
 
 bool RasterTileProvider::IsActive(df::TileKey const & tileKey, uint64_t requestId) const

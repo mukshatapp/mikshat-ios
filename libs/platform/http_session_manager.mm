@@ -191,14 +191,27 @@
   }
 }
 
+- (void)URLSession:(NSURLSession *)session
+          dataTask:(NSURLSessionDataTask *)dataTask
+ willCacheResponse:(NSCachedURLResponse *)proposedResponse
+ completionHandler:(void (^)(NSCachedURLResponse * _Nullable))completionHandler
+{
+  // Ephemeral authenticated imagery is display-only, including when the server would otherwise allow caching.
+  NSString * policy = [dataTask.originalRequest valueForHTTPHeaderField:@"Cache-Control"];
+  if ([policy.lowercaseString containsString:@"no-store"])
+    completionHandler(nil);
+  else
+    completionHandler(proposedResponse);
+}
+
 #if DEBUG
 - (void)URLSession:(NSURLSession *)session
     didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
       completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition disposition,
                                   NSURLCredential * _Nullable credential))completionHandler
 {
-  NSURLCredential * credential = [[NSURLCredential alloc] initWithTrust:[challenge protectionSpace].serverTrust];
-  completionHandler(NSURLSessionAuthChallengeUseCredential, credential);
+  // Authenticated map requests must retain normal TLS validation in debug builds too.
+  completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
 }
 #endif
 

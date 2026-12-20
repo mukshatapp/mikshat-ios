@@ -33,6 +33,10 @@ enum RootSettings: String, Hashable {
   case routingOptions
   case searchHistory
   case mikshatAbout
+  case weatherStrip
+  case offlineImagery
+  case offlineWeather
+  case offlineObservations
 }
 
 extension RootSettingsSection {
@@ -59,6 +63,10 @@ extension RootSettings {
   var title: String {
     switch self {
     case .mikshatSubscription: return MikshatSubscriptionText.text(ar: "اشتراك مكشات", en: "Mikshat subscription")
+    case .weatherStrip: return L("mikshat_show_weather_strip")
+    case .offlineImagery: return L("mikshat_offline_google_maps")
+    case .offlineWeather: return L("mikshat_offline_weather_title")
+    case .offlineObservations: return L("mikshat_observation_offline_title")
     case .mikshatAbout: return L("mikshat_about_title")
     case .downloadMaps: return L("download_maps")
     case .mikshatTools: return L("mikshat_compass_settings")
@@ -89,7 +97,7 @@ extension RootSettings {
 extension RootSettings {
   var screen: SettingsScreen? {
     switch self {
-    case .mikshatSubscription, .mikshatAbout: return nil
+    case .mikshatSubscription, .mikshatAbout, .weatherStrip, .offlineImagery, .offlineWeather, .offlineObservations: return nil
     case .downloadMaps: return nil
     case .mikshatTools: return .mikshatTools
     case .profile: return .profile
@@ -180,6 +188,10 @@ extension SettingsSectionViewModel where Section == RootSettingsSection, Item ==
 }
 
 struct RootSettingsState {
+  var weatherStripEnabled: Bool {
+    UserDefaults.standard.object(forKey: "mikshat_show_weather_strip") == nil ||
+      UserDefaults.standard.bool(forKey: "mikshat_show_weather_strip")
+  }
   let osmUserName: String
   let measurementUnits: Units
   let zoomButtonsEnabled: Bool

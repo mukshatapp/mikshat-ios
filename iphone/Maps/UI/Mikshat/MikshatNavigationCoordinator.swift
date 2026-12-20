@@ -375,11 +375,11 @@ final class MikshatDirectGuidanceView: UIStackView, MWMLocationObserver {
     let legendLimit = max(12, min(24, columnWidth * 0.36))
     for label in [distanceValue, speedValue, timeValue] {
       label.adjustsFontForContentSizeCategory = false
-      label.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 38), maximumPointSize: valueLimit, compatibleWith: traitCollection)
+      label.font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 38), maximumPointSize: valueLimit, compatibleWith: traitCollection)
     }
     for label in metricLegends {
       label.adjustsFontForContentSizeCategory = false
-      label.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 18), maximumPointSize: legendLimit, compatibleWith: traitCollection)
+      label.font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 18), maximumPointSize: legendLimit, compatibleWith: traitCollection)
       label.configureSingleLineAutoScaling()
     }
   }

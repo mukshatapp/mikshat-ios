@@ -3,12 +3,12 @@ final class PlacePageDirectionView: UIView {
   @IBOutlet var label: UILabel!
   override func layoutSubviews() {
     super.layoutSubviews()
-    let font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 18.2))
+    let font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 18.2))
     if label.font.pointSize != font.pointSize { label.font = font }
   }
   override func awakeFromNib() {
     super.awakeFromNib()
-    label.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 18.2))
+    label.font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 18.2))
     label.adjustsFontForContentSizeCategory = true
     for constraint in imageView.constraints where constraint.firstAttribute == .width || constraint.firstAttribute == .height {
       if constraint.secondItem == nil { constraint.constant *= 1.3 }
@@ -106,7 +106,7 @@ private final class PlacePageCoordinateFormatRow: UIStackView {
     configuration.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 8, bottom: 10, trailing: 8)
     configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
       var attributes = incoming
-      attributes.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 17), maximumPointSize: 20)
+      attributes.font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 17), maximumPointSize: 20)
       return attributes
     }
     copyButton.configuration = configuration
@@ -124,12 +124,12 @@ private final class PlacePageCoordinateFormatRow: UIStackView {
     values.alignment = .fill
     values.spacing = 3
     let formatLabel = MikshatStyle.label(format, size: 12, color: MikshatStyle.green)
-    formatLabel.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 12), maximumPointSize: 16)
+    formatLabel.font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 12), maximumPointSize: 16)
     formatLabel.textAlignment = .left
     values.addArrangedSubview(formatLabel)
     for (index, line) in text.components(separatedBy: "\n").enumerated() {
       let label = MikshatStyle.label(line, size: 18, color: MikshatStyle.green)
-      label.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 18), maximumPointSize: 24)
+      label.font = UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 18), maximumPointSize: 24)
       label.numberOfLines = 1
       label.textAlignment = .left
       label.semanticContentAttribute = .forceLeftToRight

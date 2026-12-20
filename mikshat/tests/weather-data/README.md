@@ -32,3 +32,22 @@ The UIKit fixture uses 48 available source hours and verifies exactly 24 rendere
 - Network requests, JSON parsing and disk I/O occur outside the main actor; the UIKit screen must apply results on the main actor.
 
 The only configured endpoint is the explicitly requested free public endpoint `https://api.open-meteo.com/v1/forecast`, with no key, account or paid subscription. This source file does not claim commercial-distribution permission. Current terms/licensing and live API checks are recorded separately by the delivery report.
+
+## Five-day forecasts and manual regional downloads
+
+```sh
+./mikshat/tests/weather-data/run-offline.sh
+# A separately installed compiler may be selected with SWIFTC=/path/to/swiftc.
+```
+
+The additional Foundation runner exercises the production five-day parser, precipitation units and previous-hour interval, bounded grid, disk reload, offline area/time lookup, failed atomic replacement, cancellation, deletion during a suspended request, invalid source coordinates, corrupt files and provider-wide Retry-After. Its forecasts and client responses are deterministic synthetic test inputs; it makes no network calls.
+
+`MikshatOpenMeteoForecastClient` requests five calendar days of eight hourly fields from the existing provider. The original three-day/current point API and its 24-hour display contract are unchanged. The new forecast keeps up to 144 absolute hourly slots; coverage dates are taken from the actual returned slots. Precipitation in millimetres covers the preceding hour ending at the displayed timestamp. These values are model forecasts, not radar observations.
+
+`MikshatOfflineWeatherStore.shared` saves explicitly downloaded packs in `Application Support/Mikshat/OfflineWeather`, separately from the automatically evicted point cache. Selection is limited to 100 km per side, with up to 25 sample requests; larger selections must be split. The grid aims for 10 km spacing and adapts to at most five rows and columns. The confirmation screen explains its actual maximum spacing. Weather between samples is represented by the nearest sample, with its distance exposed to the caller, rather than interpolated into invented readings.
+
+Downloads run one sample at a time, stop on failure or cancellation, and never retry automatically. A complete validated pack atomically replaces its prior file only after every sample succeeds. Limits are 20 packs, 8 MiB per pack and 100 MiB total; packs are never silently evicted. A failed update leaves the prior download intact. Deleting a pack during an update invalidates that update so it cannot resurrect the deleted file. Files are excluded from device backup because they can be downloaded again.
+
+`lookup(at:time:)` only returns data inside a saved rectangle and the intersection of its samples' actual forecast periods. The returned match identifies the pack, original grid coordinate, grid distance, full forecast and a bounded legacy snapshot. Expired packs remain visible for review/update/deletion but cannot masquerade as current weather. `MikshatOfflineWeatherViewController` receives a region-picker closure, and its saved-detail screen never performs a network request. The regular point weather screen uses a valid saved regional forecast on network failure and labels it as a saved hourly forecast.
+
+The additional API volume still uses the existing public provider configuration. A suitable commercial Open-Meteo plan and deployment configuration must be arranged before production distribution; this feature neither activates a subscription nor changes providers.

@@ -10,6 +10,8 @@
 
 #include "geometry/mercator.hpp"
 
+#include "coding/file_writer.hpp"
+
 #include "base/file_name_utils.hpp"
 #include "base/math.hpp"
 
@@ -359,4 +361,63 @@ UNIT_TEST(RasterTileProvider_ConcurrentCompletionsDeliverEachRequestOnce)
   TEST_EQUAL(ready.Count(), kRequestCount, ());
   for (auto const & key : keys)
     TEST_EQUAL(ready.Count(key), size_t{1}, (key));
+}
+
+UNIT_TEST(RasterTileProvider_EphemeralSourceNeverReadsOrWritesDisk)
+{
+  std::string const cacheSubdir = "raster_tile_provider_ephemeral_test";
+  std::string const directory = base::JoinPath(GetPlatform().WritableDir(), cacheSubdir);
+  platform::tests_support::ScopedDirCleanup cleanup(directory);
+  ControlledDownloader downloader;
+  ReadyRecorder ready;
+  std::optional<RTP> providerStorage;
+  Platform::ThreadRunner runner;
+  auto params = TestParams(cacheSubdir);
+  params.m_allowDiskCache = false;
+  auto & provider = providerStorage.emplace(params, ready.GetReadyFn(), downloader.GetDownloadFn());
+  auto const key = OmTileAt(24.7, 46.7, 10);
+  TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(1), ());
+  // A valid 1x1 RGBA PNG. A successful response must reach the renderer without creating cache files.
+  unsigned char const png[] = {137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1,
+    0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248,
+    207, 192, 240, 31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130};
+  platform::HttpClient::Result result;
+  result.m_success = true;
+  result.m_errorCode = 200;
+  result.m_serverResponse.assign(reinterpret_cast<char const *>(png), sizeof(png));
+  result.m_headers.emplace("Cache-Control", "no-store");
+  downloader.Complete(0, result);
+  TEST_EQUAL(ready.Count(key), size_t{1}, ());
+  TEST(!Platform::IsFileExistsByFullPath(directory), ("Ephemeral imagery must not create a cache directory"));
+
+  // Even a pre-existing valid tile is not read when the source is ephemeral.
+  TEST(Platform::MkDirRecursively(directory), ());
+  auto const source = RTP::ToSourceTile(key, params.m_minZoom, params.m_maxZoom);
+  {
+    FileWriter writer(base::JoinPath(directory, source.GetFileName()));
+    writer.Write(png, sizeof(png));
+  }
+  TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(2), ("A disk cache hit is forbidden for ephemeral imagery"));
+  downloader.Complete(1, result);
+  TEST_EQUAL(ready.Count(key), size_t{2}, ());
+}
+
+UNIT_TEST(RasterTileProvider_ReconfigureCancelsOldAuthenticatedRequests)
+{
+  ControlledDownloader downloader;
+  ReadyRecorder ready;
+  std::optional<RTP> providerStorage;
+  Platform::ThreadRunner runner;
+  auto params = TestParams("raster_tile_provider_ephemeral_reconfigure_test");
+  params.m_allowDiskCache = false;
+  auto & provider = providerStorage.emplace(params, ready.GetReadyFn(), downloader.GetDownloadFn());
+  auto const key = OmTileAt(24.7, 46.7, 10);
+  TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(1), ());
+  provider.Reconfigure({}, 0, false);
+  TEST(downloader.WaitCancelled(0), ());
+  downloader.Complete(0, FailedDownload());
+  TEST_EQUAL(ready.Count(), size_t{0}, ());
 }

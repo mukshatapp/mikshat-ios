@@ -33,6 +33,31 @@ final class RootSettingsPresenter {
     }
   }
 
+  func presentOutdoorDownload(_ setting: RootSettings) {
+    Task { @MainActor [weak self] in
+      guard let controller = self?.viewController, let navigation = controller.navigationController else { return }
+      let next: UIViewController
+      switch setting {
+      case .offlineWeather:
+        next = MikshatOfflineWeatherViewController(selectRegion: { presenter, done in
+          MikshatRegionPicker.present(from: presenter, title: setting.title) { region in
+            done(.init(south: region.south, north: region.north, west: region.west, east: region.east), region.name)
+          }
+        })
+      case .offlineObservations:
+        next = MikshatOfflineObservationsViewController(selectRegion: { presenter, done in
+          MikshatRegionPicker.present(from: presenter, title: setting.title) { region in
+            done(.init(south: region.south, west: region.west, north: region.north, east: region.east), region.name)
+          }
+        })
+      case .offlineImagery:
+        next = MikshatOfflineMapsViewController()
+      default: return
+      }
+      navigation.pushViewController(next, animated: true)
+    }
+  }
+
   func presentRoutingProfiles() {
     let alert = UIAlertController(title: L("driving_options_title"), message: nil, preferredStyle: .alert)
     for type in MWMRouterType.allCases where !RoutingOptions(routerType: type).supportedOptions.isEmpty {
@@ -145,6 +170,8 @@ final class RootSettingsPresenter {
 
   private func mapItems(_ state: RootSettingsState) -> [RootSettingsItemViewModel] {
     [
+      SettingsItemViewModel(setting: .weatherStrip,
+                            kind: .switcher(isOn: state.weatherStripEnabled, isEnabled: true)),
       SettingsItemViewModel(setting: .zoomButtons,
                             detail: nil,
                             kind: .switcher(isOn: state.zoomButtonsEnabled, isEnabled: true)),
@@ -176,6 +203,9 @@ final class RootSettingsPresenter {
   private func networkItems(_ state: RootSettingsState) -> [RootSettingsItemViewModel] {
     [
       SettingsItemViewModel(setting: .downloadMaps, kind: .link),
+      SettingsItemViewModel(setting: .offlineImagery, kind: .link),
+      SettingsItemViewModel(setting: .offlineWeather, kind: .link),
+      SettingsItemViewModel(setting: .offlineObservations, kind: .link),
       SettingsItemViewModel(setting: .autoDownload,
                             detail: nil,
                             kind: .switcher(isOn: state.autoDownloadEnabled, isEnabled: true)),

@@ -117,6 +117,10 @@
 		EDC4E3512C5D222D009286A2 /* RecentlyDeletedCategory.mm in Sources */ = {isa = PBXBuildFile; fileRef = EDC4E34E2C5D222D009286A2 /* RecentlyDeletedCategory.mm */; };
 		EDC4E3522C5D222D009286A2 /* RecentlyDeletedCategory.h in Headers */ = {isa = PBXBuildFile; fileRef = EDC4E34F2C5D222D009286A2 /* RecentlyDeletedCategory.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		EDC4E3532C5D222D009286A2 /* RecentlyDeletedCategory+Core.h in Headers */ = {isa = PBXBuildFile; fileRef = EDC4E3502C5D222D009286A2 /* RecentlyDeletedCategory+Core.h */; };
+		9CCAD94EFB58570990FE7768 /* MWMMapImageryBridge.h in Headers */ = {isa = PBXBuildFile; fileRef = 3196BF7370585745B073507F /* MWMMapImageryBridge.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		FBD6CB0AECB45360B419BA54 /* MWMMapImageryBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0D2920745DAB5BE5A66BA454 /* MWMMapImageryBridge.mm */; };
+		EFF7B5279CB45016ACD97669 /* MikshatMapToolsBridge.h in Headers */ = {isa = PBXBuildFile; fileRef = C5F91D8A2AC95A0197EDB348 /* MikshatMapToolsBridge.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		FF95706004FF5186AAF99DC7 /* MikshatMapToolsBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = D22CB735D6415902A67708C6 /* MikshatMapToolsBridge.mm */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -236,6 +240,10 @@
 		EDC4E34E2C5D222D009286A2 /* RecentlyDeletedCategory.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = RecentlyDeletedCategory.mm; sourceTree = "<group>"; };
 		EDC4E34F2C5D222D009286A2 /* RecentlyDeletedCategory.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = RecentlyDeletedCategory.h; sourceTree = "<group>"; };
 		EDC4E3502C5D222D009286A2 /* RecentlyDeletedCategory+Core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "RecentlyDeletedCategory+Core.h"; sourceTree = "<group>"; };
+		3196BF7370585745B073507F /* MWMMapImageryBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMMapImageryBridge.h; sourceTree = "<group>"; };
+		0D2920745DAB5BE5A66BA454 /* MWMMapImageryBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMMapImageryBridge.mm; sourceTree = "<group>"; };
+		C5F91D8A2AC95A0197EDB348 /* MikshatMapToolsBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MikshatMapToolsBridge.h; sourceTree = "<group>"; };
+		D22CB735D6415902A67708C6 /* MikshatMapToolsBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MikshatMapToolsBridge.mm; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -317,6 +325,10 @@
 		477C775523435B69001C5B4E /* Framework */ = {
 			isa = PBXGroup;
 			children = (
+				D22CB735D6415902A67708C6 /* MikshatMapToolsBridge.mm */,
+				C5F91D8A2AC95A0197EDB348 /* MikshatMapToolsBridge.h */,
+				0D2920745DAB5BE5A66BA454 /* MWMMapImageryBridge.mm */,
+				3196BF7370585745B073507F /* MWMMapImageryBridge.h */,
 				475784C12344B422008291A4 /* Framework.cpp */,
 				475784C02344B421008291A4 /* Framework.h */,
 				479F7045234F774000011E2E /* MWMFrameworkHelper.h */,
@@ -522,6 +534,8 @@
 			isa = PBXHeadersBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EFF7B5279CB45016ACD97669 /* MikshatMapToolsBridge.h in Headers */,
+				9CCAD94EFB58570990FE7768 /* MWMMapImageryBridge.h in Headers */,
 				9957FAE8237AE5B000855F48 /* Logger.h in Headers */,
 				470015F42342509C00EBF03D /* CoreApi.h in Headers */,
 				479F705F234FBB8F00011E2E /* MWMBookmarkGroup.h in Headers */,
@@ -660,6 +674,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FF95706004FF5186AAF99DC7 /* MikshatMapToolsBridge.mm in Sources */,
+				FBD6CB0AECB45360B419BA54 /* MWMMapImageryBridge.mm in Sources */,
 				9957FADC237ACB1100855F48 /* DeepLinkSearchData.mm in Sources */,
 				ED0B1FF52CAAE3FF006E31A4 /* DeepLinkInAppFeatureHighlightData.mm in Sources */,
 				9957FACF237AB01400855F48 /* DeepLinkParser.mm in Sources */,

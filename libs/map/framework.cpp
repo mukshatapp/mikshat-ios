@@ -24,6 +24,7 @@
 #include "drape_frontend/color_constants.hpp"
 #include "drape_frontend/gps_track_point.hpp"
 #include "drape_frontend/relations_draw_info.hpp"
+#include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/tile_key.hpp"
 #include "drape_frontend/visual_params.hpp"
 
@@ -72,6 +73,7 @@
 #include "std/target_os.hpp"
 
 #include <algorithm>
+#include <limits>
 
 using namespace location;
 using namespace routing;
@@ -1916,6 +1918,14 @@ m2::PointD Framework::P3dtoG(m2::PointD const & p) const
   return pt;
 }
 
+m2::PointD Framework::GtoP3d(m2::PointD const & p) const
+{
+  auto const point = df::GtoPWrap(p, m_currentModelView);
+  if (m_currentModelView.IsReverseProjection3d(point))
+    return {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
+  return m_currentModelView.PtoP3d(point);
+}
+
 namespace
 {
 // The synthetic null-mwm FeatureID index space of the downloaded regions highlight: the
@@ -2004,7 +2014,7 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
   settings::TryGet(kBgTilesUrlKey, bgTilesUrl);
   bool bgTilesEnabled = false;
   settings::TryGet(kBgTilesEnabledKey, bgTilesEnabled);
-  bool const bgTilesActive = bgTilesEnabled && !bgTilesUrl.empty();
+  bool const bgTilesActive = m_ephemeralBackgroundTiles || (bgTilesEnabled && !bgTilesUrl.empty());
 
   if (bgTilesActive && !m_rasterTileProvider)
     CreateBackgroundTilesProvider(bgTilesUrl, GetBackgroundTilesCacheSize());
@@ -3082,12 +3092,15 @@ void Framework::SetMapLanguageCode(std::string const & langCode)
     m_searchAPI->SetLocale(langCode);
 }
 
-void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB)
+void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB, bool allowDiskCache)
 {
   RasterTileProvider::Params rp;
   rp.m_urlTemplate = url;
-  rp.m_maxZoom = url.find("https://mt0.google.com/vt/") == 0 ? 20 : 19;
+  bool const isGoogleSource = url.starts_with("https://mt0.google.com/vt/") ||
+                              url.starts_with("https://tile.googleapis.com/v1/2dtiles/");
+  rp.m_maxZoom = isGoogleSource ? 20 : 19;
   rp.m_maxCacheBytes = static_cast<uint64_t>(cacheSizeMB) * 1024 * 1024;
+  rp.m_allowDiskCache = allowDiskCache;
   // Global coverage (whole world) — min zoom and the lat/lon box keep their defaults.
 
   m_rasterTileProvider = std::make_unique<RasterTileProvider>(
@@ -3118,6 +3131,7 @@ void Framework::SetBackgroundTiles(bool enabled, std::string url, uint32_t cache
     SetBackgroundTilesEnabled(false);
     return;
   }
+  m_ephemeralBackgroundTiles = false;
 
   cacheSizeMB = math::Clamp(cacheSizeMB, kBackgroundTilesMinCacheSizeMB, kBackgroundTilesMaxCacheSizeMB);
   areaOpacityPct = math::Clamp(areaOpacityPct, kBackgroundTilesMinAreaOpacityPct, kBackgroundTilesMaxAreaOpacityPct);
@@ -3152,6 +3166,8 @@ uint32_t Framework::GetBackgroundTilesCacheSize()
 
 void Framework::SetBackgroundTilesEnabled(bool enabled)
 {
+  bool const wasEphemeral = m_ephemeralBackgroundTiles;
+  m_ephemeralBackgroundTiles = false;
   // Toggle the layer on/off without touching the persisted URL / cache size / area opacity.
   settings::Set(kBgTilesEnabledKey, enabled);
 
@@ -3161,12 +3177,43 @@ void Framework::SetBackgroundTilesEnabled(bool enabled)
 
   // The provider is created lazily at startup only when the layer was already on; create it here on
   // the first enable so SetTileBackgroundMode(Satellite) has tiles to render.
-  if (active && !m_rasterTileProvider)
-    CreateBackgroundTilesProvider(url, GetBackgroundTilesCacheSize());
+  if (active)
+  {
+    if (m_rasterTileProvider)
+      m_rasterTileProvider->Reconfigure(url, static_cast<uint64_t>(GetBackgroundTilesCacheSize()) * 1024 * 1024);
+    else
+      CreateBackgroundTilesProvider(url, GetBackgroundTilesCacheSize());
+  }
+  else if (wasEphemeral && m_rasterTileProvider)
+    m_rasterTileProvider->Reconfigure({}, 0, false);
 
   if (m_drapeEngine)
     m_drapeEngine->SetTileBackgroundMode(active ? dp::BackgroundMode::Satellite : dp::BackgroundMode::Default,
                                          GetBackgroundTilesAreaOpacity() / 100.0f);
+}
+
+bool Framework::SetEphemeralBackgroundTiles(std::string const & url)
+{
+  // Only the official HTTPS Map Tiles route is accepted by the session-specific entry point.
+  if (!url.starts_with("https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?") ||
+      url.find("session=") == std::string::npos || url.find("key=") == std::string::npos)
+    return false;
+  m_ephemeralBackgroundTiles = true;
+  if (m_rasterTileProvider)
+    m_rasterTileProvider->Reconfigure(url, 0, false);
+  else
+    CreateBackgroundTilesProvider(url, 0, false);
+  if (m_drapeEngine)
+    m_drapeEngine->SetTileBackgroundMode(dp::BackgroundMode::Satellite, 0.0f);
+  return true;
+}
+
+void Framework::ClearEphemeralBackgroundTiles()
+{
+  if (!m_ephemeralBackgroundTiles)
+    return;
+  // Restores the user's previous source. Neither method persists a session URL.
+  SetBackgroundTilesEnabled(IsBackgroundTilesEnabled());
 }
 
 std::string Framework::GetBackgroundTilesURL()

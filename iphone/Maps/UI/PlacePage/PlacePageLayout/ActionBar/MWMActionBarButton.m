@@ -51,7 +51,7 @@ typedef NS_ENUM(NSInteger, MWMBookmarksButtonState) {
   [super layoutSubviews];
   if (self.type == MWMActionBarButtonTypeBookmark || self.type == MWMActionBarButtonTypeRouteTo)
   {
-    UIFont * font = [UIFontMetrics.defaultMetrics scaledFontForFont:[UIFont systemFontOfSize:14.4]];
+    UIFont * font = [UIFontMetrics.defaultMetrics scaledFontForFont:[MikshatFont fontOfSize:14.4 weight:UIFontWeightRegular]];
     if (self.label.font.pointSize != font.pointSize)
       self.label.font = font;
   }
@@ -61,7 +61,7 @@ typedef NS_ENUM(NSInteger, MWMBookmarksButtonState) {
 {
   [super applyTheme];
   if (self.type == MWMActionBarButtonTypeBookmark || self.type == MWMActionBarButtonTypeRouteTo)
-    self.label.font = [UIFontMetrics.defaultMetrics scaledFontForFont:[UIFont systemFontOfSize:14.4]];
+    self.label.font = [UIFontMetrics.defaultMetrics scaledFontForFont:[MikshatFont fontOfSize:14.4 weight:UIFontWeightRegular]];
 }
 
 - (void)configButton:(BOOL)isSelected primary:(BOOL)isPrimary
@@ -69,7 +69,7 @@ typedef NS_ENUM(NSInteger, MWMBookmarksButtonState) {
   self.label.text = titleForButton(self.type, isSelected);
   if (self.type == MWMActionBarButtonTypeBookmark || self.type == MWMActionBarButtonTypeRouteTo)
   {
-    self.label.font = [UIFontMetrics.defaultMetrics scaledFontForFont:[UIFont systemFontOfSize:14.4]];
+    self.label.font = [UIFontMetrics.defaultMetrics scaledFontForFont:[MikshatFont fontOfSize:14.4 weight:UIFontWeightRegular]];
     self.label.adjustsFontForContentSizeCategory = YES;
     self.button.imageView.transform = CGAffineTransformMakeScale(1.2, 1.2);
   }

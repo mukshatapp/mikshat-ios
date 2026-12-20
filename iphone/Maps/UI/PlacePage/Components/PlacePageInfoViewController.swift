@@ -200,7 +200,7 @@ class PlacePageInfoViewController: UIViewController {
     weatherView.isAccessibilityElement = true
     weatherView.accessibilityLabel = L("mikshat_weather_title")
     weatherView.accessibilityTraits = .button
-    weatherView.textLabel.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .systemFont(ofSize: 20, weight: .medium))
+    weatherView.textLabel.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: MikshatFont.font(ofSize: 20, weight: .medium))
     weatherView.textLabel.adjustsFontForContentSizeCategory = true
     weatherView.iconButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: 25), forImageIn: .normal)
     weatherView.heightAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true
@@ -267,9 +267,9 @@ class PlacePageInfoViewController: UIViewController {
   /// Routes that share a ref are collapsed (the popup still shows all entries).
   private func updateRouteRefsLabel() {
     guard let label = routeRefsView?.textLabel, let routes = placePageInfoData.routes else { return }
-    let baseFont = label.font ?? UIFont.systemFont(ofSize: 16)
+    let baseFont = label.font ?? MikshatFont.font(ofSize: 16)
     let baseColor = label.textColor ?? UIColor.black
-    let boldFont = UIFont.boldSystemFont(ofSize: baseFont.pointSize)
+    let boldFont = MikshatFont.font(ofSize: baseFont.pointSize, weight: .bold)
     let baseAttrs: [NSAttributedString.Key: Any] = [.font: baseFont, .foregroundColor: baseColor]
     let selectedRouteRef = selectedRouteRelId.flatMap { selectedRelId in
       routes.first { $0.relId == selectedRelId }?.ref

@@ -30,6 +30,11 @@ HOST_BUNDLE_ID = "com.mikshat.weather-ui-probe"
 TEST_CLASS = "MikshatWeatherViewTests"
 CONTROLLER = ROOT / "iphone/Maps/UI/Mikshat/Weather/MikshatWeatherViewController.swift"
 DATA = CONTROLLER.with_name("MikshatWeatherData.swift")
+FORECAST = CONTROLLER.with_name("MikshatWeatherForecast.swift")
+OFFLINE = CONTROLLER.with_name("MikshatOfflineWeather.swift")
+FONT = ROOT / "iphone/Maps/Extensions/Fonts/MikshatFont.swift"
+FONT_FILES = tuple(ROOT / "data/fonts" / (name + ".ttf") for name in (
+    "Zain-ExtraLight", "Zain-Light", "Zain-Regular", "00_NotoNaskhArabic-Regular", "Zain-ExtraBold", "Zain-Black"))
 TEST_SOURCE = ROOT / "iphone/Maps/Tests/UI/Weather/MikshatWeatherViewTests.swift"
 VIEWPORT_SOURCE = ROOT / "iphone/Maps/Tests/UI/SearchOnMapTests/MikshatResponsiveUITests.swift"
 STYLE_SOURCE = ROOT / "iphone/Maps/UI/Mikshat/MikshatInterface.swift"
@@ -94,10 +99,15 @@ def prepare_project(directory, language, controller_ref=None):
             "sha256": hashlib.sha256(data).hexdigest(), **details,
         }
 
-    for path in (CONTROLLER, DATA):
+    for path in (CONTROLLER, DATA, FORECAST, OFFLINE, FONT):
         data = source_bytes(path, controller_ref if path == CONTROLLER else None)
         (production / path.name).write_bytes(data)
         record(path, data, revision=(controller_ref or "working-tree") if path == CONTROLLER else "working-tree")
+    fonts = production / "Resources" / "fonts"
+    fonts.mkdir(parents=True)
+    for path in FONT_FILES:
+        shutil.copy2(path, fonts / path.name)
+        record(path, path.read_bytes())
     record(TEST_SOURCE, TEST_SOURCE.read_bytes())
     (tests / TEST_SOURCE.name).write_text(source.replace(marker, f"@testable import {MODULE}\n"))
 
