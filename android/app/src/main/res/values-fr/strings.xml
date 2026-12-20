@@ -742,6 +742,8 @@
     <string name="select_list">Sélectionner une liste</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Terrain</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Pour activer et utiliser la couche topographique, mettez à jour ou téléchargez la carte de l\'endroit désiré</string>
     <string name="isolines_location_error_dialog">Mettez à jour cette région pour voir les courbes de niveau</string>
     <string name="elevation_profile_ascent">Montée</string>
     <string name="elevation_profile_descent">Descente</string>

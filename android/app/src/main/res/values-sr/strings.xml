@@ -741,6 +741,8 @@
     <string name="select_list">Изаберите листу</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Изолиније</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Приказивање изолинија захтева преузмање података са мапе за ову област</string>
     <string name="isolines_location_error_dialog">Ажурирајте ову област да бисте видели изолиније</string>
     <string name="elevation_profile_ascent">Успон</string>
     <string name="elevation_profile_descent">Спуст</string>

@@ -746,6 +746,8 @@
     <string name="select_list">Выбрать список</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Высоты</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Чтобы воспользоваться линиями высот, обновите или загрузите карту нужной местности</string>
     <string name="isolines_location_error_dialog">Обновите этот регион, чтобы увидеть линии высот</string>
     <string name="elevation_profile_ascent">Подъём</string>
     <string name="elevation_profile_descent">Спуск</string>

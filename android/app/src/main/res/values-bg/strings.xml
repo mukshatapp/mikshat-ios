@@ -736,6 +736,8 @@
     <string name="select_list">Избор на списък</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Терен</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">За да активирате и използвате топографския слой, моля, актуализирайте или изтеглете картата на района</string>
     <string name="isolines_location_error_dialog">Актуализирайте този регион, за да видите хоризонталите</string>
     <string name="elevation_profile_ascent">Изкачване</string>
     <string name="elevation_profile_descent">Спускане</string>

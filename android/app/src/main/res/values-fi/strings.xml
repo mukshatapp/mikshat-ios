@@ -737,6 +737,8 @@
     <string name="select_list">Valitse luettelo</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Maasto</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Päivitä tai lataa haluamasi alueen kartta käyttääksesi korkeuskäyriä</string>
     <string name="isolines_location_error_dialog">Päivitä tämä alue nähdäksesi korkeuskäyrät</string>
     <string name="elevation_profile_ascent">Nousua</string>
     <string name="elevation_profile_descent">Laskua</string>

@@ -743,6 +743,8 @@
     <string name="select_list">Seleziona lista</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Curve di livello</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Per attivare le curve di livello devi aggiornare o scaricare la mappa dell\'area interessata</string>
     <string name="isolines_location_error_dialog">Aggiorna questa regione per vedere le curve di livello</string>
     <string name="elevation_profile_ascent">Salita</string>
     <string name="elevation_profile_descent">Discesa</string>

@@ -736,6 +736,8 @@
     <string name="select_list">Odaberi popis</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Izohipse</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Aktiviranje izohipsa zahtijeva preuzimanje podataka karte za ovo područje</string>
     <string name="isolines_location_error_dialog">Ažurirajte ovo područje da biste vidjeli izohipse</string>
     <string name="elevation_profile_ascent">Uzbrdo</string>
     <string name="elevation_profile_descent">Nizbrdo</string>

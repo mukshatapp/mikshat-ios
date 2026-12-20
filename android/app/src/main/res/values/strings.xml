@@ -737,6 +737,8 @@
     <string name="select_list">Select list</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Contour Lines</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Activating contour lines requires downloading map data for this area</string>
     <string name="isolines_location_error_dialog">Update this region to see contour lines</string>
     <string name="elevation_profile_ascent">Ascent</string>
     <string name="elevation_profile_descent">Descent</string>

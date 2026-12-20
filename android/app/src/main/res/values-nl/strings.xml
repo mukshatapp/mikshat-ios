@@ -740,6 +740,8 @@
     <string name="select_list">Kies een lijst</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Contourlijnen</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Als u gebruik wilt maken van hoogtelijnen, moet u de kaart van het gewenste gebied bijwerken of downloaden</string>
     <string name="isolines_location_error_dialog">Werk deze regio bij om hoogtelijnen te zien</string>
     <string name="elevation_profile_ascent">Stijging</string>
     <string name="elevation_profile_descent">Daling</string>

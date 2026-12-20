@@ -734,6 +734,8 @@
     <string name="select_list">Chọn danh sách</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Độ cao</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Để sử dụng các đường chỉ độ cao, hãy cập nhật hoặc tải xuống bản đồ của khu vực bạn mong muốn</string>
     <string name="isolines_location_error_dialog">Cập nhật khu vực này để xem các đường đồng mức</string>
     <string name="elevation_profile_ascent">Đi lên</string>
     <string name="elevation_profile_descent">Đi xuống</string>

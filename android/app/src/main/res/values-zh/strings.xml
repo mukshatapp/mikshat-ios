@@ -737,6 +737,8 @@
     <string name="select_list">选择列表</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">等高线</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">如需使用等高线，请更新或下载所需区域的地图</string>
     <string name="isolines_location_error_dialog">更新该地区以查看等高线</string>
     <string name="elevation_profile_ascent">上坡</string>
     <string name="elevation_profile_descent">下坡</string>

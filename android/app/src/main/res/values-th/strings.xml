@@ -735,6 +735,8 @@
     <string name="select_list">เลือกรายการ</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">ความสูง</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">ในการเปิดใช้งานเลเยอร์แผนที่ภูมิประเทศโปรดอัปเดตหรือดาวน์โหลดแผนที่ของบริเวณนั้น</string>
     <string name="isolines_location_error_dialog">อัปเดตพื้นที่นี้เพื่อดูเส้นชั้นความสูง</string>
     <string name="elevation_profile_ascent">การขึ้น</string>
     <string name="elevation_profile_descent">การลง</string>

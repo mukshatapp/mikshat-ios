@@ -737,6 +737,8 @@
     <string name="select_list">यादी निवडा</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">भूप्रदेश</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">भूस्वरूप स्तर वापरण्यासाठी कृपया नकाशा डाउनलोड किंवा अद्ययावत करा</string>
     <string name="isolines_location_error_dialog">समोच्च रेषा पाहण्यासाठी हा भाग अपडेट करा</string>
     <string name="elevation_profile_ascent">चढण</string>
     <string name="elevation_profile_descent">उतरण</string>

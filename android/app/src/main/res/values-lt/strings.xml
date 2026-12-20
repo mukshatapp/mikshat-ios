@@ -742,6 +742,8 @@
     <string name="select_list">Pasirinkite sąrašą</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Reljefas</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Atsisiųskite vietovės žemėlapį, jei norite aktyvinti ir naudoti reljefo sluoksnį</string>
     <string name="isolines_location_error_dialog">Atnaujinkite šią vietovę, kad matytumėte izolinijas</string>
     <string name="elevation_profile_ascent">Pakilimas</string>
     <string name="elevation_profile_descent">Nusileidimas</string>

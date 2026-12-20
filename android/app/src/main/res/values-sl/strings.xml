@@ -745,6 +745,8 @@
     <string name="select_list">Izberite seznam</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Plastnice</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Aktiviranje plastnic zahteva prenos podatkov zemljevida za to območje</string>
     <string name="isolines_location_error_dialog">Posodobite to območje, da vidite plastnice</string>
     <string name="elevation_profile_ascent">Vzpon</string>
     <string name="elevation_profile_descent">Spust</string>

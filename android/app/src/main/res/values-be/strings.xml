@@ -748,6 +748,8 @@
     <string name="select_list">Выбраць спіс</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Рэльеф</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Каб задзейнічаць лініі рэльефу, трэба абнавіць мапу гэтага рэгіёна</string>
     <string name="isolines_location_error_dialog">Абнавіце гэты рэгіён, каб убачыць лініі вышынь</string>
     <string name="elevation_profile_ascent">Пад\'ём</string>
     <string name="elevation_profile_descent">Спуск</string>

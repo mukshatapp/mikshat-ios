@@ -734,6 +734,8 @@
     <string name="select_list">Pilih daftar</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Isometrik</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Untuk mengaktifkan dan menggunakan lapisan topografi, silakan perbarui atau unduh peta area</string>
     <string name="isolines_location_error_dialog">Perbarui wilayah ini untuk melihat garis kontur</string>
     <string name="elevation_profile_ascent">Menanjak</string>
     <string name="elevation_profile_descent">Menurun</string>

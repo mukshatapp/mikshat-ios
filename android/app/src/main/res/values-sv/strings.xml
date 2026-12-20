@@ -737,6 +737,8 @@
     <string name="select_list">Välj lista</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Terräng</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Om du vill använda höjdlinjer, uppdatera eller ladda ner en karta över önskat område</string>
     <string name="isolines_location_error_dialog">Uppdatera det här området för att se höjdkurvor</string>
     <string name="elevation_profile_ascent">Stigning</string>
     <string name="elevation_profile_descent">Backe</string>

@@ -753,6 +753,8 @@
     <string name="select_list">اختر القائمة</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">تضاريس</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">لتفعيل الطبقة الطبوغرافية واستخدامها ، يرجى تحديث أو تنزيل خريطة المنطقة</string>
     <string name="isolines_location_error_dialog">حدِّث هذه المنطقة لرؤية خطوط الكفاف</string>
     <string name="elevation_profile_ascent">تصاعدي</string>
     <string name="elevation_profile_descent">تنازلي</string>

@@ -381,6 +381,8 @@
     <string name="religious_places">Sitios religiosos</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Líneas de contorno</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Para usar la altitud de relieve, actualice o descargue el mapa del área deseada</string>
     <string name="elevation_profile_min_elevation">Elevación mínima</string>
     <string name="elevation_profile_max_elevation">Elevación máxima</string>
     <string name="isolines_toast_zooms_1_10">Zoom para explorar isolíneas</string>

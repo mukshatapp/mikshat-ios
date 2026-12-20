@@ -744,6 +744,8 @@
     <string name="select_list">Trieu una llista</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Corbes de nivell</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Per a activar i usar la capa topogràfica, actualitzeu o baixeu el mapa de l’àrea</string>
     <string name="isolines_location_error_dialog">Actualitzeu aquesta regió per veure les corbes de nivell</string>
     <string name="elevation_profile_ascent">Ascens</string>
     <string name="elevation_profile_descent">Descens</string>

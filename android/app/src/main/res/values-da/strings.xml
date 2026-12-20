@@ -737,6 +737,8 @@
     <string name="select_list">Væg liste</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Konturlinjer</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Aktivering af konturlinjer kræver download af kortdata for dette område</string>
     <string name="isolines_location_error_dialog">Opdater dette område for at se konturlinjer</string>
     <string name="elevation_profile_ascent">Stigning</string>
     <string name="elevation_profile_descent">Nedstigning</string>

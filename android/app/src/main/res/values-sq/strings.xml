@@ -725,6 +725,8 @@
     <string name="select_list">Zgjidh listën</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Vija Konture</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Aktivizimi i vijave të konturit kërkon shkarkimin e të dhënave të hartës për këtë zonë</string>
     <string name="isolines_location_error_dialog">Përditësoni këtë zonë për të parë vijat e konturit</string>
     <string name="elevation_profile_ascent">Ngjitje</string>
     <string name="elevation_profile_descent">Zbritje</string>

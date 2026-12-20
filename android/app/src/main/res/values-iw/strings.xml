@@ -738,6 +738,8 @@
     <string name="select_list">בחר רשימה</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">קווי מתאר</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">כדי להפעיל קווי מתאר יש להוריד את המפה לאזור זה</string>
     <string name="isolines_location_error_dialog">עדכן את האזור הזה כדי לראות קווי מתאר</string>
     <string name="elevation_profile_ascent">עלייה</string>
     <string name="elevation_profile_descent">ירידה</string>

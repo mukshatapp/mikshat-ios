@@ -734,6 +734,8 @@
     <string name="select_list">Kies lys</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Kontoerlyne</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Om kontoerlyne te aktiveer moet u kaartdata vir hierdie area aflaai</string>
     <string name="isolines_location_error_dialog">Werk hierdie area by om kontoerlyne te sien</string>
     <string name="elevation_profile_ascent">Styging</string>
     <string name="elevation_profile_descent">Daling</string>

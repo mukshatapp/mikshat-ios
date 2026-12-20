@@ -728,6 +728,8 @@
     <string name="select_list">Chagua orodha</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Topografia</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Kuamilisha na kutumia tabaka la nchi tafadhali sasisha au pakua ramani ya eneo hilo</string>
     <string name="isolines_location_error_dialog">Sasisha eneo hili ili kuona mistari ya mwinuko</string>
     <string name="elevation_profile_ascent">Upandaji</string>
     <string name="elevation_profile_descent">Ushukaji</string>

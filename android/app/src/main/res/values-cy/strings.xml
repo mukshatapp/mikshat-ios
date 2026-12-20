@@ -753,6 +753,8 @@
     <string name="select_list">Dewis rhestr</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Llinellau cyfuchlin</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Mae actifadu llinellau cyfuchlin yn gofyn am lawrlwytho data map ar gyfer yr ardal hon</string>
     <string name="isolines_location_error_dialog">Diweddarwch y rhanbarth hwn i weld llinellau cyfuchlin</string>
     <string name="elevation_profile_ascent">Esgyniad</string>
     <string name="elevation_profile_descent">Disgyniad</string>

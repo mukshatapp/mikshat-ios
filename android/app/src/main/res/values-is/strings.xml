@@ -740,6 +740,8 @@
     <string name="select_list">Veldu lista</string>
     <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Hæðarlínur</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
+    <string name="isolines_activation_error_dialog">Til að virkja hæðarlínur þarf að sækja kortagögn fyrir þetta svæði</string>
     <string name="isolines_location_error_dialog">Uppfærðu þetta svæði til að sjá hæðarlínur</string>
     <string name="elevation_profile_ascent">Hækkun</string>
     <string name="elevation_profile_descent">Lækkun</string>
