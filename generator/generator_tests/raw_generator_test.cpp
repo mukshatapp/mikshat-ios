@@ -16,6 +16,9 @@
 
 #include "geometry/triangle2d.hpp"
 
+#include <set>
+#include <string>
+
 namespace raw_generator_tests
 {
 using TestRawGenerator = generator::tests_support::TestRawGenerator;
@@ -42,10 +45,14 @@ UNIT_CLASS_TEST(TestRawGenerator, Towns)
   std::string const mwmWorld = WORLD_FILE_NAME;
   BuildFB("./data/test_data/osm/towns.osm", mwmName, true /* makeWorld */);
 
+  // Mikshat labels villages from zoom 9, so these three villages also belong in World.
+  std::multiset<std::string> const expectedNames = {"El Dorado", "Junction City", "Junction City", "Taylor"};
+  std::multiset<std::string> names;
   size_t count = 0;
   ForEachFB(mwmName, [&](feature::FeatureBuilder const & fb)
   {
     ++count;
+    names.emplace(fb.GetName());
     // LOG(LINFO, (fb));
 
     TEST(!fb.HasType(cityType), ());
@@ -57,17 +64,24 @@ UNIT_CLASS_TEST(TestRawGenerator, Towns)
     TEST(fb.GetRank() > 0, ());
   });
   TEST_EQUAL(count, 4, ());
+  TEST_EQUAL(names, expectedNames, ());
 
   count = 0;
+  names.clear();
   ForEachFB(mwmWorld, [&](feature::FeatureBuilder const & fb)
   {
     ++count;
-    TEST(!fb.HasType(villageType), ());
+    names.emplace(fb.GetName());
+    TEST_EQUAL(fb.GetGeomType(), feature::GeomType::Point, ());
+    TEST(!fb.HasType(cityType), ());
 
     bool const isTown = (fb.GetName() == "El Dorado");
-    TEST(fb.HasType(isTown ? townType : cityType), ());
+    TEST_EQUAL(isTown, fb.HasType(townType), ());
+    TEST_NOT_EQUAL(isTown, fb.HasType(villageType), ());
+    TEST(fb.GetRank() > 0, ());
   });
-  TEST_EQUAL(count, 1, ());
+  TEST_EQUAL(count, 4, ());
+  TEST_EQUAL(names, expectedNames, ());
 
   // Prepare features data source.
   FrozenDataSource dataSource;
@@ -89,6 +103,7 @@ UNIT_CLASS_TEST(TestRawGenerator, Towns)
 
   // Iterate for features in World.
   count = 0;
+  names.clear();
   FeaturesLoaderGuard guard(dataSource, mwmIDs[1]);
   size_t const numFeatures = guard.GetNumFeatures();
   for (size_t id = 0; id < numFeatures; ++id)
@@ -98,20 +113,25 @@ UNIT_CLASS_TEST(TestRawGenerator, Towns)
     std::string_view const name = ft->GetDefaultName();
     if (!name.empty())
     {
+      names.emplace(name);
       TEST_EQUAL(ft->GetGeomType(), feature::GeomType::Point, ());
 
-      search::CitiesBoundariesTable::Boundaries boundary;
-      TEST(table.Get(id, boundary), ());
-      TEST(boundary.HasPoint(ft->GetCenter()), ());
-
       bool const isTown = (name == "El Dorado");
-      TEST_EQUAL(GetFeatureType(*ft), isTown ? townType : cityType, ());
+      // The cities-boundaries section indexes cities and towns, not villages.
+      search::CitiesBoundariesTable::Boundaries boundary;
+      TEST_EQUAL(table.Get(id, boundary), isTown, (name));
+      if (isTown)
+        TEST(boundary.HasPoint(ft->GetCenter()), ());
+
+      TEST_EQUAL(GetFeatureType(*ft), isTown ? townType : villageType, ());
+      TEST(ft->GetRank() > 0, ());
 
       ++count;
     }
   }
 
-  TEST_EQUAL(count, 1, ());
+  TEST_EQUAL(count, 4, ());
+  TEST_EQUAL(names, expectedNames, ());
 }
 
 // https://github.com/organicmaps/organicmaps/issues/2475
@@ -808,20 +828,24 @@ UNIT_CLASS_TEST(TestRawGenerator, Place_NoCityBoundaries)
 {
   std::string const mwmName = "Cities";
   std::string const worldMwmName = WORLD_FILE_NAME;
+  uint32_t const townType = classif().GetTypeByPath({"place", "town"});
+  uint32_t const villageType = classif().GetTypeByPath({"place", "village"});
 
   struct TestDataSample
   {
     std::string m_osmInput;
     size_t m_inWorld = 0;
     size_t m_inCountry = 0;
+    std::multiset<std::string> m_names;
+    uint32_t m_type;
   };
 
   TestDataSample const arrInput[] = {
       // Check that we have only 2 cities without duplicates (Pargas, Қордай).
       // Boundaries are removed because of "very big".
-      {"./data/test_data/osm/no_boundary_towns.osm", 2, 2},
-      // 3 villages in country and 0 in World.
-      {"./data/test_data/osm/us_villages_like_towns.osm", 0, 3},
+      {"./data/test_data/osm/no_boundary_towns.osm", 2, 2, {"Pargas", "Қордай"}, townType},
+      // Mikshat's zoom-9 village labels require all three villages in World as well as the country.
+      {"./data/test_data/osm/us_villages_like_towns.osm", 3, 3, {"Saint Mary's", "Lexington", "Anderson"}, villageType},
   };
 
   for (size_t i = 0; i < std::size(arrInput); ++i)
@@ -831,28 +855,36 @@ UNIT_CLASS_TEST(TestRawGenerator, Place_NoCityBoundaries)
 
     auto const & checker = ftypes::IsCityTownOrVillageChecker::Instance();
 
+    std::multiset<std::string> names;
     size_t count = 0;
     generator.ForEachFB(worldMwmName, [&](feature::FeatureBuilder const & fb)
     {
       if (fb.GetGeomType() == feature::GeomType::Point)
       {
         ++count;
+        names.emplace(fb.GetName());
         TEST_GREATER(fb.GetRank(), 10, (i));
         TEST(checker(fb.GetTypes()), (i));
+        TEST(fb.HasType(arrInput[i].m_type), (i, fb.GetName()));
       }
     });
     TEST_EQUAL(count, arrInput[i].m_inWorld, (i));
+    TEST_EQUAL(names, arrInput[i].m_names, (i));
 
     count = 0;
+    names.clear();
     generator.ForEachFB(mwmName, [&](feature::FeatureBuilder const & fb)
     {
       if (fb.GetGeomType() == feature::GeomType::Point && checker(fb.GetTypes()))
       {
         ++count;
+        names.emplace(fb.GetName());
         TEST_GREATER(fb.GetRank(), 10, (i));
+        TEST(fb.HasType(arrInput[i].m_type), (i, fb.GetName()));
       }
     });
     TEST_EQUAL(count, arrInput[i].m_inCountry, (i));
+    TEST_EQUAL(names, arrInput[i].m_names, (i));
 
     // Build boundaries table.
     generator.BuildFeatures(worldMwmName);
