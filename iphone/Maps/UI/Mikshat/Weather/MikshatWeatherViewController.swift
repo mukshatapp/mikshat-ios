@@ -108,6 +108,7 @@ final class MikshatWeatherViewController: UIViewController {
       lastLayoutWidth = availableWidth
       if let snapshot { rebuildHourly(snapshot) }
     }
+    updateSectionSpacing()
     updateSheetPresentation()
   }
 
@@ -409,6 +410,27 @@ final class MikshatWeatherViewController: UIViewController {
     // that sheet's own aspect ratio, so fitting the content cannot flip the layout policy.
     let viewport = view.window?.bounds.size ?? parent?.view.bounds.size ?? view.bounds.size
     return traitCollection.userInterfaceIdiom == .phone && viewport.height >= viewport.width
+  }
+
+  private func updateSectionSpacing() {
+    var spacing: CGFloat = usesColumns ? 14 : 8
+    let accessibility = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+    let width = content.bounds.width
+    let viewportHeight = scrollView.bounds.height
+      - scrollView.adjustedContentInset.top - scrollView.adjustedContentInset.bottom
+    if isPortraitPhone, !usesColumns, !accessibility, width > 0, viewportHeight > 0 {
+      let bodyHeight = ceil([currentColumn, forecastColumn].reduce(CGFloat.zero) { height, column in
+        height + column.systemLayoutSizeFitting(
+          CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+          withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+      })
+      // Preserve natural text and card heights; use the inter-section gap to absorb
+      // a small viewport shortfall before requiring vertical scrolling. The canvas
+      // retains its four-point top and bottom insets.
+      spacing = max(0, min(8, viewportHeight - 8 - bodyHeight))
+    }
+    guard abs(content.spacing - spacing) > 0.01 else { return }
+    content.spacing = spacing
   }
 
   private func updateSheetPresentation() {
