@@ -252,8 +252,11 @@ final class CarPlayTripInfoView: UIView {
     NSLayoutConstraint.activate([
       stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
       stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-      stack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-      stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
+      // Center natural font heights inside the compact HUD instead of adding
+      // fixed vertical padding that can make the 56-point card grow.
+      stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+      stack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor),
+      stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
     ])
     update(.empty)
     updateAppearance()

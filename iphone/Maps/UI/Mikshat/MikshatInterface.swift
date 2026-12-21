@@ -64,6 +64,8 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
   private var qiblaHeightConstraint: NSLayoutConstraint?
   private var compassHeightConstraint: NSLayoutConstraint?
   private var speedHeightConstraint: NSLayoutConstraint?
+  private var speedMinimumHeightConstraint: NSLayoutConstraint?
+  private var unitMinimumHeightConstraint: NSLayoutConstraint?
   private var horizontalControlConstraints: [NSLayoutConstraint] = []
   private var viewportObserver: UIView?
   private var layoutMode = 0
@@ -269,6 +271,8 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     controls.qiblaHeightConstraint = qibla.heightAnchor.constraint(equalToConstant: 64)
     controls.compassHeightConstraint = compass.heightAnchor.constraint(equalToConstant: 64)
     controls.speedHeightConstraint = speedCard.heightAnchor.constraint(equalToConstant: 76)
+    controls.speedMinimumHeightConstraint = controls.speed.heightAnchor.constraint(greaterThanOrEqualToConstant: 0)
+    controls.unitMinimumHeightConstraint = controls.units.heightAnchor.constraint(greaterThanOrEqualToConstant: 0)
     controls.horizontalControlConstraints = [
       speedCard.widthAnchor.constraint(equalToConstant: 76),
       compass.widthAnchor.constraint(equalToConstant: 44), qibla.widthAnchor.constraint(equalToConstant: 44),
@@ -278,6 +282,7 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     qibla.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
     NSLayoutConstraint.activate([
       controls.rightConstraint!, controls.topConstraint!, controls.widthConstraint!, controls.qiblaHeightConstraint!, controls.compassHeightConstraint!, controls.speedHeightConstraint!,
+      controls.speedMinimumHeightConstraint!, controls.unitMinimumHeightConstraint!,
       kaaba.centerXAnchor.constraint(equalTo: qibla.centerXAnchor), kaaba.centerYAnchor.constraint(equalTo: qibla.centerYAnchor),
       kaaba.widthAnchor.constraint(equalToConstant: 36), kaaba.heightAnchor.constraint(equalTo: kaaba.widthAnchor),
     ])
@@ -341,6 +346,14 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     units.adjustsFontForContentSizeCategory = false
     speed.font = mode == 3 ? MikshatFont.font(ofSize: 18) : UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: landscape ? 28 : 32), maximumPointSize: 32, compatibleWith: traitCollection)
     units.font = mode == 3 ? MikshatFont.font(ofSize: 10) : UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: landscape ? 14 : 17), maximumPointSize: 17, compatibleWith: traitCollection)
+    // Reserve the speed's permitted minimum line box and the full unit line before
+    // distributing the fixed card height. Compact cards use the remaining padding.
+    let minimumSpeedHeight = ceil(speed.font.withSize(speed.font.pointSize * speed.minimumScaleFactor).lineHeight)
+    let minimumUnitHeight = ceil(units.font.lineHeight)
+    speedMinimumHeightConstraint?.constant = minimumSpeedHeight
+    unitMinimumHeightConstraint?.constant = minimumUnitHeight
+    let verticalInset = min(6, max(0, (speedHeight - minimumSpeedHeight - minimumUnitHeight) / 2))
+    (speed.superview as? UIStackView)?.layoutMargins = UIEdgeInsets(top: verticalInset, left: 6, bottom: verticalInset, right: 6)
     if previousMode != mode { Self.bindMapControls() }
     Self.navigationInformationCard?.setNeedsLayout()
     Self.mapControls?.setNeedsLayout()
@@ -477,6 +490,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
   private var cards: [UIStackView] = []
   private var metricRows: [UIStackView] = []
   private var coordinateActions: UIStackView?
+  private var coordinateMinimumHeight: NSLayoutConstraint?
   private var qiblaHint: UILabel?
   private var prayerTimes: MikshatPrayerTimesView?
   private var viewportHeight: NSLayoutConstraint!
@@ -596,6 +610,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     dial.accessibilityLabel = L(qibla ? "mikshat_qibla" : "mikshat_heading")
     dial.accessibilityIdentifier = "mikshat.compass.dial"
     status.accessibilityIdentifier = "mikshat.compass.status"
+    status.setContentCompressionResistancePriority(UILayoutPriority(751), for: .vertical)
     speedValue.accessibilityIdentifier = "mikshat.compass.speed"
     speedValue.numberOfLines = 1
     speedValue.adjustsFontSizeToFitWidth = true
@@ -651,6 +666,10 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
       coordinates.adjustsFontForContentSizeCategory = false
       coordinates.lineBreakMode = .byClipping
       coordinates.textAlignment = .left
+      let minimumHeight = coordinates.heightAnchor.constraint(greaterThanOrEqualToConstant: 0)
+      minimumHeight.priority = UILayoutPriority(751)
+      minimumHeight.isActive = true
+      coordinateMinimumHeight = minimumHeight
       let locationTitle = MikshatStyle.label(L("mikshat_current_location"), size: 14, color: MikshatStyle.green)
       cardTitles.append(locationTitle)
       let locationHeading = UIStackView(arrangedSubviews: [locationTitle])
@@ -768,6 +787,12 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
       font = font.withSize(font.pointSize * availableWidth / measuredWidth * 0.99)
     }
     if abs(coordinates.font.pointSize - font.pointSize) > 0.01 { coordinates.font = font }
+    // The coordinate pair has explicit lines; reserve their full fitted font boxes
+    // before the flexible dial receives the remaining viewport height.
+    let height = ceil(coordinates.font.lineHeight * CGFloat(max(1, lines.count)))
+    if let minimumHeight = coordinateMinimumHeight, abs(minimumHeight.constant - height) > 0.01 {
+      minimumHeight.constant = height
+    }
   }
 
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
