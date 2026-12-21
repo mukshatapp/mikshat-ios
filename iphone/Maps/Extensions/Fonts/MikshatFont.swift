@@ -32,18 +32,20 @@ final class MikshatFont: NSObject {
     return UIFont(descriptor: descriptor, size: pointSize)
   }
 
-  /// Keeps UIKit's preferred size and Dynamic Type metadata for the requested
-  /// category while replacing the face with the map's font family.
+  /// Keeps the map family and custom-font Dynamic Type metadata, using UIKit's
+  /// exact preferred point size for the requested category.
   static func preferredFont(forTextStyle textStyle: UIFont.TextStyle,
                             compatibleWith traitCollection: UITraitCollection? = nil) -> UIFont {
     let template = UIFont.preferredFont(forTextStyle: textStyle, compatibleWith: traitCollection)
     let traits = template.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
     let weight = (traits?[.weight] as? NSNumber).map { UIFont.Weight(rawValue: CGFloat($0.doubleValue)) } ?? .regular
-    let base = font(ofSize: template.pointSize, weight: weight)
-    var attributes = base.fontDescriptor.fontAttributes
-    attributes[.textStyle] = textStyle.rawValue
-    let descriptor = template.fontDescriptor.addingAttributes(attributes)
-    return UIFont(descriptor: descriptor, size: template.pointSize)
+    let defaultTraits = UITraitCollection(preferredContentSizeCategory: .large)
+    let defaultSize = UIFont.preferredFont(forTextStyle: textStyle, compatibleWith: defaultTraits).pointSize
+    let base = font(ofSize: defaultSize, weight: weight)
+    let scaled = UIFontMetrics(forTextStyle: textStyle).scaledFont(for: base, compatibleWith: traitCollection)
+    // A preferred system descriptor can override the custom face. Keep the
+    // scaled Zain descriptor and change only its size to match the text style.
+    return scaled.withSize(template.pointSize)
   }
 
   static func monospacedDigits(ofSize pointSize: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
