@@ -117,7 +117,14 @@ final class MikshatWeatherStrip: UIStackView, MWMLocationObserver {
 
   func onLocationUpdate(_ location: CLLocation) { tick() }
 
-  @objc private func preferencesChanged() { tick() }
+  @objc private func preferencesChanged() {
+    // Defaults notifications can arrive on a StoreKit worker queue.
+    guard Thread.isMainThread else {
+      DispatchQueue.main.async { [weak self] in self?.tick() }
+      return
+    }
+    tick()
+  }
 
   @objc private func suspend() {
     requestGeneration += 1
@@ -150,7 +157,7 @@ final class MikshatWeatherStrip: UIStackView, MWMLocationObserver {
     nextRequestDate = now.addingTimeInterval(60)
     requestGeneration += 1
     let generation = requestGeneration
-    refreshTask = Task { [weak self] in
+    refreshTask = Task { @MainActor [weak self] in
       let cached = await MikshatWeatherRepository.shared.cached(for: coordinate)
       let offline = await MikshatOfflineWeatherStore.shared.lookup(at: coordinate, time: now)
       guard let self, !Task.isCancelled, generation == self.requestGeneration else { return }

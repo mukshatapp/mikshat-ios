@@ -89,7 +89,7 @@ final class MikshatPrayerTimesViewTests: XCTestCase {
   }
 
   @MainActor
-  func testWeatherStripPreferencePersistsAndPhysicalArrowDoesNotMirrorInRTL() throws {
+  func testWeatherStripPreferencePersistsAndPhysicalArrowDoesNotMirrorInRTL() async throws {
     let key = MikshatWeatherStrip.visibilityPreference
     let previous = UserDefaults.standard.object(forKey: key)
     defer {
@@ -109,6 +109,28 @@ final class MikshatPrayerTimesViewTests: XCTestCase {
     XCTAssertEqual(strip.effectiveUserInterfaceLayoutDirection, .leftToRight)
     XCTAssertEqual(strip.arrangedSubviews.count, 3, "Only temperature, wind speed, and direction belong in the thin strip")
     XCTAssertEqual(parent.subviews.filter { $0 is MikshatWeatherStrip }.count, 1, "Reinstallation must not duplicate the strip")
+
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    let window = try XCTUnwrap(MapsAppDelegate.theApp().window)
+    window.makeKeyAndVisible()
+    let attachedStrip = try XCTUnwrap(find("mikshat.weatherStrip", in: map.view))
+    XCTAssertTrue(attachedStrip.window === window)
+    XCTAssertEqual(UIApplication.shared.applicationState, .active)
+    UserDefaults.standard.set(false, forKey: key)
+    NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: UserDefaults.standard)
+    XCTAssertTrue(attachedStrip.isHidden, "Main-thread preferences must still apply synchronously")
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        XCTAssertFalse(Thread.isMainThread)
+        UserDefaults.standard.set(true, forKey: key)
+        NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: UserDefaults.standard)
+        // Run after the notification's main-queue update without blocking UIKit.
+        DispatchQueue.main.async { continuation.resume() }
+      }
+    }
+    XCTAssertFalse(attachedStrip.isHidden, "Background defaults changes must update the real map strip")
+    XCTAssertTrue(attachedStrip.window === window)
   }
 
   @MainActor

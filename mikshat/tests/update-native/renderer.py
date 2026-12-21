@@ -282,21 +282,36 @@ def native_result(log):
 
 def verify(options):
     output = options.output_dir.resolve()
+    missing_evidence = []
+
+    def read_evidence(path, **kwargs):
+        try:
+            return path.read_text(**kwargs)
+        except FileNotFoundError:
+            missing_evidence.append(str(path))
+            return ""
+
+    native = native_result(read_evidence(output / "xcodebuild-renderer.log", errors="replace"))
+    print("Renderer native execution: " + json.dumps(native), flush=True)
     container = Path(simctl("get_app_container", options.udid, BUNDLE, "data").stdout.strip())
     source = container / "Documents/mikshat-renderer-rotation.jsonl"
-    shutil.copy2(source, output / "coverage.jsonl")
-    records = [json.loads(line) for line in source.read_text().splitlines() if line.strip()]
-    captures = [json.loads(line) for line in (output / "screenshots/captures.jsonl").read_text().splitlines() if line.strip()]
+    records = [json.loads(line) for line in read_evidence(source).splitlines() if line.strip()]
+    if source.is_file():
+        shutil.copy2(source, output / "coverage.jsonl")
+    captures = [json.loads(line) for line in read_evidence(output / "screenshots/captures.jsonl").splitlines() if line.strip()]
     captures = [entry for entry in captures if Path(entry.get("file", "")).is_file()
                 and Path(entry["file"]).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"]
     report = verify_records(records, captures)
-    report["nativeExecution"] = native_result((output / "xcodebuild-renderer.log").read_text(errors="replace"))
+    report["nativeExecution"] = native
+    report["missingEvidence"] = missing_evidence
     report["testStepOutcome"] = options.test_outcome
-    report["passed"] = report["passed"] and report["nativeExecution"]["passed"] and options.test_outcome == "success"
+    report["passed"] = (report["passed"] and native["passed"] and not missing_evidence
+                        and options.test_outcome == "success")
     (output / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report), flush=True)
     if not report["passed"]:
-        raise SystemExit("Active Metal, the exact twelve rotations, screenshots, and all three native cases must pass")
+        missing = " Missing evidence: " + ", ".join(missing_evidence) if missing_evidence else ""
+        raise SystemExit("Active Metal, the exact twelve rotations, screenshots, and all three native cases must pass." + missing)
 
 
 def main():
