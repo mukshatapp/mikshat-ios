@@ -87,6 +87,13 @@ public:
 
   bool IsRectInside(AnyRect<T> const & r) const
   {
+    if (m_angle.sin() == r.m_angle.sin() && m_angle.cos() == r.m_angle.cos())
+    {
+      auto rect = r.m_rect;
+      rect.Offset(r.m_zero - m_zero);
+      return m_rect.IsRectInside(rect);
+    }
+
     Corners pts;
     r.GetGlobalPoints(pts);
     ConvertTo(pts);

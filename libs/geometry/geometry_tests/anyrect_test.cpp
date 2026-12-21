@@ -99,6 +99,9 @@ UNIT_TEST(AnyRect_IsIntersect_TranslatedCopies)
     TEST(rect.IsIntersect(rect), (angle));
     TEST(rect.IsIntersect(copy), (angle));
     TEST(copy.IsIntersect(rect), (angle));
+    TEST(rect.IsRectInside(rect), (angle));
+    TEST(rect.IsRectInside(copy), (angle));
+    TEST(copy.IsRectInside(rect), (angle));
   }
 }
 
