@@ -93,7 +93,9 @@ final class SearchTabViewController: MWMViewController {
   private func showSelectedTab() {
     if let kind = selectedKind {
       MikshatOutdoorCoordinator.shared.setObservationLayerEnabled(kind, enabled: true)
-      showChild(observationController(kind))
+      let controller = observationController(kind)
+      controller.updateQuery("")
+      showChild(controller)
     } else {
       showChild(historyViewController)
     }

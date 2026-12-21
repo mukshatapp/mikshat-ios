@@ -221,6 +221,8 @@ final class SearchOnMapViewController: UIViewController {
   private func setupHistoryView() {
     historyViewController.delegate = self
     historyViewController.onSelectedTabChanged = { [weak self] in
+      // Outdoor queries do not change the presenter's last rendered search text.
+      self?.headerView.setSearchText("")
       self?.interactor?.handle(.clearButtonDidTap)
       self?.setContent(.historyAndCategory)
     }
@@ -432,6 +434,7 @@ final class SearchOnMapViewController: UIViewController {
 
 extension SearchOnMapViewController: SearchOnMapView {
   func selectOutdoorSearch(_ kind: MikshatObservationKind) {
+    headerView.setSearchText("")
     interactor?.handle(.clearButtonDidTap)
     historyViewController.selectOutdoor(kind)
     setContent(.historyAndCategory)
