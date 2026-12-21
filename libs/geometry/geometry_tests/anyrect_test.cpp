@@ -4,6 +4,8 @@
 
 #include <array>
 #include <cmath>
+#include <limits>
+#include <utility>
 
 namespace m2
 {
@@ -84,6 +86,67 @@ UNIT_TEST(AnyRect_IsIntersect_PreservesEdges)
 
   TEST(a.IsIntersect(b), ());
   TEST(b.IsIntersect(a), ());
+}
+
+UNIT_TEST(AnyRect_IsIntersect_TranslatedCopies)
+{
+  PointD const origin(45.0, 25.83325349280172);
+  double constexpr h = 0.3155893042114560898;
+  for (double const angle : {0.0, 0.37, math::pi / 6})
+  {
+    AnyRectD const rect(origin, ang::AngleD(angle), RectD(-h, -h, h, h));
+    AnyRectD const copy = rect;
+    TEST(rect.IsIntersect(rect), (angle));
+    TEST(rect.IsIntersect(copy), (angle));
+    TEST(copy.IsIntersect(rect), (angle));
+  }
+}
+
+UNIT_TEST(AnyRect_IsIntersect_ParallelEdges)
+{
+  PointD const origin(45.0, 25.83325349280172);
+  double constexpr h = 0.3155893042114560898;
+  double const gap = std::nextafter(h, std::numeric_limits<double>::infinity());
+  double const overlap = std::nextafter(h, 0.0);
+  for (double const angle : {0.0, 0.37})
+  {
+    AnyRectD const rect(origin, ang::AngleD(angle), RectD(-h, -h, h, h));
+    for (auto const [left, intersects] : {std::pair{overlap, true}, {h, true}, {gap, false}, {2 * h, false}})
+    {
+      AnyRectD const other(origin, ang::AngleD(angle), RectD(left, -h, 3 * h, h));
+      TEST_EQUAL(rect.IsIntersect(other), intersects, (angle, left));
+      TEST_EQUAL(other.IsIntersect(rect), intersects, (angle, left));
+    }
+  }
+}
+
+UNIT_TEST(AnyRect_IsIntersect_ParallelOrigins)
+{
+  PointD const origin(45.0, 25.83325349280172);
+  RectD const bounds(-0.3, -0.3, 0.3, 0.3);
+  for (double const angle : {0.0, 0.37})
+  {
+    AnyRectD const rect(origin, ang::AngleD(angle), bounds);
+    AnyRectD const overlapping(origin + PointD(0.2, 0.1), ang::AngleD(angle), bounds);
+    AnyRectD const disjoint(origin + PointD(2.0, 0.1), ang::AngleD(angle), bounds);
+    TEST(rect.IsIntersect(overlapping), (angle));
+    TEST(overlapping.IsIntersect(rect), (angle));
+    TEST(!rect.IsIntersect(disjoint), (angle));
+    TEST(!disjoint.IsIntersect(rect), (angle));
+  }
+}
+
+UNIT_TEST(AnyRect_IsIntersect_DifferentAngles)
+{
+  PointD const origin(45.0, 25.83325349280172);
+  RectD const bounds(-0.3, -0.3, 0.3, 0.3);
+  AnyRectD const rect(origin, ang::AngleD(0.37), bounds);
+  AnyRectD const overlapping(origin + PointD(0.2, 0.1), ang::AngleD(-0.53), bounds);
+  AnyRectD const disjoint(origin + PointD(2.0, 0.1), ang::AngleD(-0.53), bounds);
+  TEST(rect.IsIntersect(overlapping), ());
+  TEST(overlapping.IsIntersect(rect), ());
+  TEST(!rect.IsIntersect(disjoint), ());
+  TEST(!disjoint.IsIntersect(rect), ());
 }
 
 UNIT_TEST(AnyRect_SetSizesToIncludePoint)

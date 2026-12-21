@@ -98,6 +98,14 @@ public:
   {
     ASSERT(!m_rect.IsEmptyInterior() && !r.m_rect.IsEmptyInterior(), ());
 
+    if (m_angle.sin() == r.m_angle.sin() && m_angle.cos() == r.m_angle.cos())
+    {
+      // Shared axes need no global-coordinate roundtrip, which can move coincident edges apart.
+      auto rect = r.m_rect;
+      rect.Offset(r.m_zero - m_zero);
+      return m_rect.IsIntersect(rect);
+    }
+
     Corners pts;
     r.GetGlobalPoints(pts);
     ConvertTo(pts);

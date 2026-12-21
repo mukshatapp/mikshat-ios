@@ -14,8 +14,6 @@
 
 #include "geometry/mercator.hpp"
 
-#include "base/logging.hpp"
-
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -257,7 +255,6 @@ public:
     , m_reader(make_ref(&m_commutator), m_model, false, false, false, dp::BackgroundMode::Default, 0.5f)
   {
     df::VisualParams::Init(1.0, 1024);
-    m_reader.SetCoverageObserverForTesting([this](df::ReadManager::CoverageTrace const & trace) { m_trace = trace; });
     m_screen.OnSize(0, 0, 256, 256);
     m_screen.SetFromRect(m2::AnyRectD(m_a.GetGlobalRect()));
   }
@@ -273,19 +270,6 @@ public:
   void Update(df::TTilesCollection const & tiles)
   {
     m_reader.UpdateCoverage(m_screen, false, false, false, tiles, nullptr, make_ref(&m_metalines));
-  }
-  void TraceRevisionMismatch(uint64_t expected) const
-  {
-    if (m_reader.GetCancellationRevision() == expected)
-      return;
-    LOG(LERROR,
-        ("Coverage revision trace", "actual/expected", m_reader.GetCancellationRevision(), expected, "fullReset",
-         m_trace.m_fullReset, "old/new modeChanged", m_trace.m_previousModeChanged, m_trace.m_modeChanged,
-         "forceUpdate", m_trace.m_forceUpdate, "old/new draw scale", m_trace.m_previousDrawScale, m_trace.m_drawScale,
-         "viewportsIntersect", m_trace.m_viewportsIntersect, "old/new visibility",
-         static_cast<unsigned>(m_trace.m_previousVisibility), static_cast<unsigned>(m_trace.m_visibility),
-         "old/new viewport", m_trace.m_previousViewport, m_trace.m_viewport, "old/requested/outdated keys",
-         m_trace.m_previousTiles, m_trace.m_requestedTiles, m_trace.m_outdatedTiles));
   }
   bool WaitForReads(size_t count)
   {
@@ -331,7 +315,6 @@ public:
   df::MetalineManager m_metalines;
   df::ReadManager m_reader;
   ScreenBase m_screen;
-  df::ReadManager::CoverageTrace m_trace;
 };
 
 UNIT_CLASS_TEST(ReadCoverageFixture, ReadCancellation_ReentryKeepsNeighborAndAdvancesRevision)
@@ -399,7 +382,6 @@ UNIT_CLASS_TEST(ReadCoverageFixture, OutdoorVisibility_RulerTierRereadsOnceWitho
   TEST(WaitForReads(1), ());
   auto const revision = m_reader.GetCancellationRevision();
   Update({m_a});
-  TraceRevisionMismatch(revision);
   TEST_EQUAL(m_reader.GetCancellationRevision(), revision, ());
 
   m_screen = screenAt(15100.0);
@@ -407,13 +389,11 @@ UNIT_CLASS_TEST(ReadCoverageFixture, OutdoorVisibility_RulerTierRereadsOnceWitho
   TEST_EQUAL(gui::RulerHelper::GetMetricRulerDistance(m_screen), 20000.0, ());
   Update({m_a});
   TEST(WaitForReads(2), ());
-  TraceRevisionMismatch(revision + 1);
   TEST_EQUAL(m_reader.GetCancellationRevision(), revision + 1, ("The category transition retires the old tile"));
 
   m_screen = screenAt(15200.0);
   TEST_EQUAL(df::GetDrawTileScale(m_screen), originalScale, ());
   Update({m_a});
-  TraceRevisionMismatch(revision + 1);
   TEST_EQUAL(m_reader.GetCancellationRevision(), revision + 1,
              ("The same ruler tier must not repeat registration or reads"));
   Stop();
@@ -443,7 +423,6 @@ UNIT_CLASS_TEST(ReadCoverageFixture, AllDetailsVisibility_TwoKilometreTierReread
   TEST(WaitForReads(1), ());
   auto const revision = m_reader.GetCancellationRevision();
   Update({m_a});
-  TraceRevisionMismatch(revision);
   TEST_EQUAL(m_reader.GetCancellationRevision(), revision, ());
 
   m_screen = screenAt(2010.0);
@@ -451,13 +430,11 @@ UNIT_CLASS_TEST(ReadCoverageFixture, AllDetailsVisibility_TwoKilometreTierReread
   TEST_EQUAL(gui::RulerHelper::GetMetricRulerDistance(m_screen), 5000.0, ());
   Update({m_a});
   TEST(WaitForReads(2), ());
-  TraceRevisionMismatch(revision + 1);
   TEST_EQUAL(m_reader.GetCancellationRevision(), revision + 1, ("The category transition retires the old tile"));
 
   m_screen = screenAt(2020.0);
   TEST_EQUAL(df::GetDrawTileScale(m_screen), originalScale, ());
   Update({m_a});
-  TraceRevisionMismatch(revision + 1);
   TEST_EQUAL(m_reader.GetCancellationRevision(), revision + 1,
              ("The same ruler tier must not repeat registration or reads"));
   Stop();

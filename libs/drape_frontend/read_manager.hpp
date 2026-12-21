@@ -12,11 +12,9 @@
 
 #include "base/thread_pool.hpp"
 
-#include <functional>
 #include <memory>
 #include <mutex>
 #include <set>
-#include <utility>
 #include <vector>
 
 namespace dp
@@ -34,29 +32,6 @@ uint8_t GetReadingThreadsCount();
 class ReadManager
 {
 public:
-  struct CoverageTrace
-  {
-    bool m_fullReset = false;
-    bool m_previousModeChanged = false;
-    bool m_modeChanged = false;
-    bool m_forceUpdate = false;
-    bool m_viewportsIntersect = false;
-    int m_previousDrawScale = 0;
-    int m_drawScale = 0;
-    uint8_t m_previousVisibility = 0;
-    uint8_t m_visibility = 0;
-    m2::AnyRectD m_previousViewport;
-    m2::AnyRectD m_viewport;
-    TTilesCollection m_previousTiles;
-    TTilesCollection m_requestedTiles;
-    TTilesCollection m_outdatedTiles;
-  };
-
-  void SetCoverageObserverForTesting(std::function<void(CoverageTrace const &)> observer)
-  {
-    m_coverageObserverForTesting = std::move(observer);
-  }
-
   ReadManager(ref_ptr<ThreadsCommutator> commutator, MapDataProvider & model, bool allow3dBuildings,
               bool trafficEnabled, bool isolinesEnabled, dp::BackgroundMode backgroundMode, float areaOpacity);
 
@@ -134,7 +109,6 @@ private:
   uint64_t m_generationCounter;
   uint64_t m_userMarksGenerationCounter;
   uint64_t m_cancellationRevision = 0;
-  std::function<void(CoverageTrace const &)> m_coverageObserverForTesting;
 
   using TTileInfoCollection = buffer_vector<std::shared_ptr<TileInfo>, 8>;
   TTilesCollection m_activeTiles;

@@ -131,38 +131,14 @@ void ReadManager::UpdateCoverage(ScreenBase const & screen, bool have3dBuildings
                                  bool forceUpdateUserMarks, TTilesCollection const & tiles,
                                  ref_ptr<dp::TextureManager> texMng, ref_ptr<MetalineManager> metalineMng)
 {
-  std::unique_ptr<CoverageTrace> trace;
-  if (m_coverageObserverForTesting)
-  {
-    trace = std::make_unique<CoverageTrace>();
-    trace->m_previousModeChanged = m_modeChanged;
-    trace->m_previousVisibility = m_outdoorVisibility;
-  }
   m_modeChanged |= (m_have3dBuildings != have3dBuildings);
   m_have3dBuildings = have3dBuildings;
   auto const outdoorVisibility = feature::GetMikshatOutdoorVisibility(gui::RulerHelper::GetMetricRulerDistance(screen));
   m_modeChanged |= m_outdoorVisibility != outdoorVisibility;
   m_outdoorVisibility = outdoorVisibility;
 
-  if (trace)
-  {
-    trace->m_modeChanged = m_modeChanged;
-    trace->m_forceUpdate = forceUpdate;
-    trace->m_visibility = m_outdoorVisibility;
-    trace->m_previousDrawScale = df::GetDrawTileScale(m_currentViewport);
-    trace->m_drawScale = df::GetDrawTileScale(screen);
-    trace->m_previousViewport = m_currentViewport.GlobalRect();
-    trace->m_viewport = screen.GlobalRect();
-    trace->m_viewportsIntersect = trace->m_previousViewport.IsIntersect(trace->m_viewport);
-    for (auto const & info : m_tileInfos)
-      trace->m_previousTiles.insert(info->GetTileKey());
-    trace->m_requestedTiles = tiles;
-  }
-
   if (m_modeChanged || forceUpdate || MustDropAllTiles(screen))
   {
-    if (trace)
-      trace->m_fullReset = true;
     m_modeChanged = false;
 
     for (auto const & info : m_tileInfos)
@@ -183,9 +159,6 @@ void ReadManager::UpdateCoverage(ScreenBase const & screen, bool have3dBuildings
     std::set_difference(m_tileInfos.begin(), m_tileInfos.end(), tiles.begin(), tiles.end(),
                         std::back_inserter(outdatedTiles), LessCoverageCell());
 
-    if (trace)
-      for (auto const & info : outdatedTiles)
-        trace->m_outdatedTiles.insert(info->GetTileKey());
     for (auto const & info : outdatedTiles)
       ClearTileInfo(info);
 
@@ -209,8 +182,6 @@ void ReadManager::UpdateCoverage(ScreenBase const & screen, bool have3dBuildings
       PushTaskBackForTileKey(tileKey, texMng, metalineMng);
   }
 
-  if (trace)
-    m_coverageObserverForTesting(*trace);
   m_currentViewport = screen;
 }
 
