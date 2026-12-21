@@ -610,7 +610,9 @@ final class MikshatWeatherViewController: UIViewController {
 
   private func rebuildCurrentWind(_ sample: MikshatWeatherSample) {
     removeArrangedViews(from: windStack)
-    windStack.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
+    let accessibility = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+    windStack.axis = accessibility ? .vertical : .horizontal
+    windStack.distribution = accessibility ? .fillEqually : .fill
     windStack.addArrangedSubview(metric(title: L("mikshat_weather_wind_speed"), value: windSpeed(sample.windSpeedKmh)))
     windStack.addArrangedSubview(windSource(sample))
     windStack.addArrangedSubview(metric(title: L("mikshat_weather_gusts"), value: windSpeed(sample.windGustsKmh)))
@@ -736,6 +738,13 @@ final class MikshatWeatherViewController: UIViewController {
     titleLabel.text = title
     let valueLabel = forecastLabel(style: .subheadline)
     valueLabel.text = value
+    if !traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+      // Reserve the short metrics' natural widths so a localized direction can use the
+      // remaining row instead of wrapping inside an unnecessarily narrow equal third.
+      for label in [titleLabel, valueLabel] {
+        label.setContentCompressionResistancePriority(UILayoutPriority(751), for: .horizontal)
+      }
+    }
     let stack = verticalStack([titleLabel, valueLabel], spacing: 2)
     stack.isAccessibilityElement = true
     stack.accessibilityLabel = title + ", " + value
