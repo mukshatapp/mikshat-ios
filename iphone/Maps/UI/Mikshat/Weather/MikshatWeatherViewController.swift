@@ -11,6 +11,7 @@ final class MikshatWeatherViewController: UIViewController {
   private let content = UIStackView()
   private let currentColumn = UIStackView()
   private let forecastColumn = UIStackView()
+  private let locationHeader = UIStackView()
   private let currentSummary = UIStackView()
   private let statusStack = UIStackView()
   private let spinner = UIActivityIndicatorView(style: .medium)
@@ -205,7 +206,11 @@ final class MikshatWeatherViewController: UIViewController {
     coordinates.accessibilityIdentifier = "weather.coordinates"
     coordinates.semanticContentAttribute = .forceLeftToRight
     coordinates.accessibilityLabel = String(format: L("mikshat_weather_coordinates"), coordinateText)
-    currentColumn.addArrangedSubview(verticalStack([location, coordinates], spacing: 2))
+    locationHeader.axis = .vertical
+    locationHeader.spacing = 2
+    locationHeader.addArrangedSubview(location)
+    locationHeader.addArrangedSubview(coordinates)
+    currentColumn.addArrangedSubview(locationHeader)
     statusStack.axis = .horizontal
     statusStack.alignment = .center
     statusStack.spacing = 10
@@ -352,6 +357,18 @@ final class MikshatWeatherViewController: UIViewController {
     let available = view.safeAreaLayoutGuide.layoutFrame.size
     let accessibility = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
     let columns = available.width > available.height && available.width >= 480 && !accessibility
+    let bodyWidth = min(columns ? 1000 : 560, max(1, available.width - 24))
+    let columnWidth = columns ? (bodyWidth - 14) / 2 : bodyWidth
+    let locationWidth = locationHeader.arrangedSubviews.reduce(CGFloat(8)) {
+      $0 + $1.sizeThatFits(UIView.layoutFittingExpandedSize).width
+    }
+    // Share one row only when both complete labels fit at their natural font sizes.
+    // Long place names and accessibility text retain the vertical layout.
+    let inlineLocation = !accessibility && locationWidth <= columnWidth
+    locationHeader.axis = inlineLocation ? .horizontal : .vertical
+    locationHeader.alignment = inlineLocation ? .center : .fill
+    locationHeader.spacing = inlineLocation ? 8 : 2
+    forecastColumn.spacing = accessibility ? 4 : 2
     currentHeading.axis = accessibility ? .vertical : .horizontal
     currentSummary.axis = accessibility ? .vertical : .horizontal
     currentSummary.alignment = accessibility ? .fill : .center
@@ -686,7 +703,7 @@ final class MikshatWeatherViewController: UIViewController {
         windRow.spacing = 4
         items = itemsHeader + [windRow, windSource(sample, compact: true)]
       }
-      let body = verticalStack(items, spacing: 3)
+      let body = verticalStack(items, spacing: accessibility ? 3 : 2)
       card.install(body, inset: cardInset, verticalInset: verticalInset)
       card.widthAnchor.constraint(equalToConstant: cardWidth).isActive = true
       card.isAccessibilityElement = true
