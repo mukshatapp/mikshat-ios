@@ -36,9 +36,45 @@ final class MikshatTypographyTests: XCTestCase {
         let reference = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
         XCTAssertEqual(font.familyName, "Zain")
         XCTAssertEqual(font.pointSize, reference.pointSize, accuracy: 0.01)
-        XCTAssertEqual(font.fontDescriptor.object(forKey: .textStyle) as? String, style.rawValue,
-                       "Custom preferred fonts must retain their Dynamic Type text style")
       }
+    }
+
+    let originalCategory = UIApplication.shared.preferredContentSizeCategory
+    let host = TypographyDynamicTypeHost()
+    defer { host.close(restoring: originalCategory) }
+    for style in styles {
+      host.setCategory(.large)
+      let custom = host.customLabel
+      let reference = host.referenceLabel
+      custom.font = MikshatFont.preferredFont(forTextStyle: style, compatibleWith: custom.traitCollection)
+      reference.font = UIFont.preferredFont(forTextStyle: style, compatibleWith: reference.traitCollection)
+      custom.adjustsFontForContentSizeCategory = true
+      reference.adjustsFontForContentSizeCategory = true
+      host.layout()
+      let customBaseline = custom.font.pointSize
+      let referenceBaseline = reference.font.pointSize
+      XCTAssertEqual(custom.font.familyName, "Zain", style.rawValue)
+      XCTAssertEqual(customBaseline, referenceBaseline, accuracy: 0.01, style.rawValue)
+
+      // Verify the labels respond automatically, without assigning either font again.
+      host.setCategory(.accessibilityExtraExtraExtraLarge)
+      XCTAssertEqual(host.category, .accessibilityExtraExtraExtraLarge, style.rawValue)
+      for label in [custom, reference] {
+        XCTAssertEqual(label.traitCollection.preferredContentSizeCategory, .accessibilityExtraExtraExtraLarge,
+                       style.rawValue)
+      }
+      XCTAssertGreaterThan(reference.font.pointSize, referenceBaseline, "Native control must grow: \(style.rawValue)")
+      XCTAssertGreaterThan(custom.font.pointSize, customBaseline, "Custom font must grow: \(style.rawValue)")
+      XCTAssertEqual(custom.font.familyName, "Zain", style.rawValue)
+
+      host.setCategory(.large)
+      XCTAssertEqual(host.category, .large, style.rawValue)
+      for label in [custom, reference] {
+        XCTAssertEqual(label.traitCollection.preferredContentSizeCategory, .large, style.rawValue)
+      }
+      XCTAssertEqual(reference.font.pointSize, referenceBaseline, accuracy: 0.01, style.rawValue)
+      XCTAssertEqual(custom.font.pointSize, customBaseline, accuracy: 0.01, style.rawValue)
+      XCTAssertEqual(custom.font.familyName, "Zain", style.rawValue)
     }
   }
 
@@ -90,5 +126,75 @@ final class MikshatTypographyTests: XCTestCase {
     }
     XCTAssertEqual(MapFontScaleFactor.value(for: UIContentSizeCategory(rawValue: "future-category")),
                    1.10, accuracy: 0.000001)
+  }
+}
+
+@MainActor
+private final class TypographyDynamicTypeHost {
+  let customLabel = UILabel()
+  let referenceLabel = UILabel()
+  private let container = UIViewController()
+  private let controller = UIViewController()
+  private let window: UIWindow
+  var category: UIContentSizeCategory { controller.traitCollection.preferredContentSizeCategory }
+
+  init() {
+    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first {
+      $0.session.role == .windowApplication &&
+        ($0.activationState == .foregroundActive || $0.activationState == .foregroundInactive)
+    }
+    let frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+    if let scene { window = UIWindow(windowScene: scene) }
+    else { window = UIWindow(frame: frame) }
+    window.frame = frame
+    window.rootViewController = container
+    container.loadViewIfNeeded()
+    container.addChild(controller)
+    controller.view.frame = container.view.bounds
+    controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    container.view.addSubview(controller.view)
+    controller.didMove(toParent: container)
+    for (index, label) in [customLabel, referenceLabel].enumerated() {
+      label.text = "مكشات 123"
+      label.numberOfLines = 0
+      label.frame = CGRect(x: 16, y: 16 + CGFloat(index) * 220, width: 358, height: 200)
+      label.autoresizingMask = [.flexibleWidth]
+      controller.view.addSubview(label)
+    }
+    window.isHidden = false
+    layout()
+  }
+
+  func setCategory(_ category: UIContentSizeCategory) {
+    container.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory: category), forChild: controller)
+    layout()
+    notify(category)
+    layout()
+  }
+
+  func layout() {
+    for _ in 0..<4 {
+      window.setNeedsLayout()
+      container.view.setNeedsLayout()
+      controller.view.setNeedsLayout()
+      window.layoutIfNeeded()
+      container.view.layoutIfNeeded()
+      controller.view.layoutIfNeeded()
+    }
+  }
+
+  func close(restoring category: UIContentSizeCategory) {
+    container.setOverrideTraitCollection(nil, forChild: controller)
+    layout()
+    notify(category)
+    layout()
+    window.isHidden = true
+    window.rootViewController = nil
+  }
+
+  private func notify(_ category: UIContentSizeCategory) {
+    // UIKit documents this notification as the trigger for automatic font adjustment.
+    NotificationCenter.default.post(name: UIContentSizeCategory.didChangeNotification, object: nil,
+                                    userInfo: [UIContentSizeCategory.newValueUserInfoKey: category.rawValue])
   }
 }
