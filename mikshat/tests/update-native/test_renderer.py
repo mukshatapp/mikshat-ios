@@ -210,6 +210,7 @@ class RendererNativeInventoryTests(unittest.TestCase):
 
 class RendererVerificationTests(unittest.TestCase):
     def prepare_evidence(self, root):
+        root = root.resolve()
         output = root / "evidence"
         screenshots = output / "screenshots"
         screenshots.mkdir(parents=True)
