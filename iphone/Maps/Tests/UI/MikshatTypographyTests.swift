@@ -36,6 +36,8 @@ final class MikshatTypographyTests: XCTestCase {
         let reference = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
         XCTAssertEqual(font.familyName, "Zain")
         XCTAssertEqual(font.pointSize, reference.pointSize, accuracy: 0.01)
+        XCTAssertEqual(font.fontDescriptor.object(forKey: .textStyle) as? String, style.rawValue,
+                       "Custom preferred fonts must retain their Dynamic Type text style")
       }
     }
   }

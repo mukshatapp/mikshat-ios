@@ -32,23 +32,28 @@ final class MikshatFont: NSObject {
     return UIFont(descriptor: descriptor, size: pointSize)
   }
 
-  /// Starts from the default-size text style, then applies accessibility
-  /// scaling exactly once. This preserves the app's existing text hierarchy.
+  /// Keeps UIKit's preferred size and Dynamic Type metadata for the requested
+  /// category while replacing the face with the map's font family.
   static func preferredFont(forTextStyle textStyle: UIFont.TextStyle,
                             compatibleWith traitCollection: UITraitCollection? = nil) -> UIFont {
-    let defaultSizeTraits = UITraitCollection(preferredContentSizeCategory: .large)
-    let template = UIFont.preferredFont(forTextStyle: textStyle, compatibleWith: defaultSizeTraits)
+    let template = UIFont.preferredFont(forTextStyle: textStyle, compatibleWith: traitCollection)
     let traits = template.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
     let weight = (traits?[.weight] as? NSNumber).map { UIFont.Weight(rawValue: CGFloat($0.doubleValue)) } ?? .regular
     let base = font(ofSize: template.pointSize, weight: weight)
-    return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: base, compatibleWith: traitCollection)
+    var attributes = base.fontDescriptor.fontAttributes
+    attributes[.textStyle] = textStyle.rawValue
+    let descriptor = template.fontDescriptor.addingAttributes(attributes)
+    return UIFont(descriptor: descriptor, size: template.pointSize)
   }
 
   static func monospacedDigits(ofSize pointSize: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
     let base = font(ofSize: pointSize, weight: weight)
     let descriptor = base.fontDescriptor.addingAttributes([
       .featureSettings: [[UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
-                          UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector]],
+                          UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector],
+                         // Zain's tabular Arabic glyphs are reached through ss01.
+                         [UIFontDescriptor.FeatureKey.type: kStylisticAlternativesType,
+                          UIFontDescriptor.FeatureKey.selector: kStylisticAltOneOnSelector]],
     ])
     return UIFont(descriptor: descriptor, size: pointSize)
   }
