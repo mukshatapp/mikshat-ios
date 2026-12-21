@@ -16,6 +16,7 @@ import sys
 JSON_LIMIT = 1024 * 1024
 JOURNAL_TAIL_LIMIT = 64 * 1024
 LOG_TAIL_LIMIT = 8000
+TERMINAL_RESULT_LIMIT = 2500
 
 
 def read_tail(path, limit):
@@ -58,6 +59,67 @@ def fenced(text):
     longest = max((len(match.group()) for match in re.finditer(r"`+", text)), default=0)
     fence = "`" * max(3, longest + 1)
     return fence + "text\n" + text + "\n" + fence
+
+
+def stdout_line(line):
+    return "Weather evidence | " + line.replace("##[", "##\\[")
+
+
+def short_bytes(value, limit):
+    text = str(value).replace("\r", "\\r").replace("\n", "\\n")
+    data = text.encode("utf-8")
+    suffix = " [truncated]"
+    return (data[:limit - len(suffix)].decode("utf-8", errors="ignore") + suffix
+            if len(data) > limit else text)
+
+
+def terminal_result(summary, source_head, issue):
+    # The enclosing process retains only its final 3500 output bytes. Keep the
+    # real outcome after the log tails, including their stdout prefix overhead.
+    lines = ["Workflow source: " + short_bytes(source_head or "UNKNOWN", 80)]
+    failures = []
+    if summary is None:
+        lines += ["Probe outcome: UNKNOWN (final summary unavailable)",
+                  "Classification: UNKNOWN", "Native cases started/expected: UNKNOWN / UNKNOWN", issue]
+    else:
+        lines += ["Probe reported passed: " + str(summary["passed"]).lower(),
+                  "Probe source: " + short_bytes(summary.get("sourceHead", "UNKNOWN"), 80),
+                  "Classification: " + short_bytes(summary.get("classification", "UNKNOWN"), 80),
+                  "Failure/final phase: " + short_bytes(summary.get("lastPhase", "UNKNOWN"), 80)]
+        native = summary.get("nativeExecution")
+        native = native if isinstance(native, dict) else {}
+        lines.append("Native cases started/expected: " + short_bytes(count(native.get("casesStarted")), 24)
+                     + " / " + short_bytes(count(native.get("expectedTotal")), 24))
+        executions = native.get("executionCounts")
+        if isinstance(executions, list) and executions and isinstance(executions[-1], dict):
+            lines.append("Last XCTest totals (executed/skipped/failures): "
+                         + " / ".join(short_bytes(count(executions[-1].get(key)), 24)
+                                      for key in ("executed", "skipped", "failures")))
+        if summary.get("error"):
+            lines.append("Primary error: " + short_bytes(summary["error"], 160))
+        value = native.get("testFailures")
+        failures = value if isinstance(value, list) else []
+
+    def render(items):
+        return "### Final weather UIKit result\n\n" + fenced("\n".join(items))
+
+    def fits(items):
+        output = "\n".join(stdout_line(line) for line in render(items).splitlines()) + "\n"
+        return len(output.encode("utf-8")) <= TERMINAL_RESULT_LIMIT
+
+    for index, failure in enumerate(failures):
+        # Generated temporary paths and repeated test identities can consume
+        # the entire tail. Retain the actual assertion and its viewport data.
+        text = str(failure)
+        assertion = re.search(r"\bXCTAssert\w+ failed\b[^\r\n]*", text)
+        detail = short_bytes(assertion.group() if assertion else text, 360)
+        remaining = len(failures) - index - 1
+        omitted = [f"Additional failure records omitted: {remaining}"] if remaining else []
+        if not fits(lines + ["Failure: " + detail] + omitted):
+            lines.append(f"Additional failure records omitted: {len(failures) - index}")
+            break
+        lines.append("Failure: " + detail)
+    return render(lines)
 
 
 def build_report(directory, source_head=None):
@@ -131,6 +193,7 @@ def build_report(directory, source_head=None):
         shown += 1
         if shown == 2:
             break
+    sections.append(terminal_result(summary, source_head, issue))
     return "\n\n".join(sections) + "\n", summary is not None
 
 
@@ -144,7 +207,7 @@ def main(argv=None):
     # Modern commands require a line prefix, but the runner also recognizes the
     # legacy ##[ syntax anywhere in a line. Keep both forms inert in stdout.
     for line in report.splitlines():
-        print("Weather evidence | " + line.replace("##[", "##\\["), flush=True)
+        print(stdout_line(line), flush=True)
     step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if step_summary:
         with Path(step_summary).open("a", encoding="utf-8") as stream:
