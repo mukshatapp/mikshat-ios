@@ -28,21 +28,35 @@ final class MikshatTypographyTests: XCTestCase {
   func testPreferredFontsScaleExactlyOnceAndKeepTheCustomFamily() {
     let categories: [UIContentSizeCategory] = [.small, .large, .extraExtraExtraLarge,
                                                .accessibilityExtraExtraExtraLarge]
-    let styles: [UIFont.TextStyle] = [.caption1, .body, .headline, .title1]
+    let styles: [(UIFont.TextStyle, String)] = [
+      (.caption1, "Zain-Regular"), (.body, "Zain-Regular"),
+      (.headline, "Zain-Bold"), (.title1, "Zain-Regular"),
+    ]
+    let defaultTraits = UITraitCollection(preferredContentSizeCategory: .large)
     for category in categories {
       let traits = UITraitCollection(preferredContentSizeCategory: category)
-      for style in styles {
+      for (style, expectedFace) in styles {
         let font = MikshatFont.preferredFont(forTextStyle: style, compatibleWith: traits)
-        let reference = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
+        let defaultSize = UIFont.preferredFont(forTextStyle: style, compatibleWith: defaultTraits).pointSize
+        guard let referenceBase = UIFont(name: expectedFace, size: defaultSize) else {
+          XCTFail("Missing bundled reference font: \(expectedFace)")
+          continue
+        }
+        // Custom-font metrics need not use the native system font's size curve.
+        let reference = UIFontMetrics(forTextStyle: style).scaledFont(for: referenceBase, compatibleWith: traits)
         XCTAssertEqual(font.familyName, "Zain")
+        XCTAssertEqual(font.fontName, expectedFace)
         XCTAssertEqual(font.pointSize, reference.pointSize, accuracy: 0.01)
+        if category == .large {
+          XCTAssertEqual(font.pointSize, defaultSize, accuracy: 0.01)
+        }
       }
     }
 
     let originalCategory = UIApplication.shared.preferredContentSizeCategory
     let host = TypographyDynamicTypeHost()
     defer { host.close(restoring: originalCategory) }
-    for style in styles {
+    for (style, _) in styles {
       host.setCategory(.large)
       let custom = host.customLabel
       let reference = host.referenceLabel
@@ -66,6 +80,9 @@ final class MikshatTypographyTests: XCTestCase {
       XCTAssertGreaterThan(reference.font.pointSize, referenceBaseline, "Native control must grow: \(style.rawValue)")
       XCTAssertGreaterThan(custom.font.pointSize, customBaseline, "Custom font must grow: \(style.rawValue)")
       XCTAssertEqual(custom.font.familyName, "Zain", style.rawValue)
+      let fresh = MikshatFont.preferredFont(forTextStyle: style, compatibleWith: custom.traitCollection)
+      XCTAssertEqual(custom.font.pointSize, fresh.pointSize, accuracy: 0.01,
+                     "Changing category and opening at that category must agree: \(style.rawValue)")
 
       host.setCategory(.large)
       XCTAssertEqual(host.category, .large, style.rawValue)
