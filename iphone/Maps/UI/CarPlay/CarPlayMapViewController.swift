@@ -246,7 +246,9 @@ final class CarPlayTripInfoView: UIView {
     let stack = UIStackView(arrangedSubviews: fields)
     stack.axis = .horizontal
     stack.distribution = .fillEqually
-    stack.spacing = 12
+    // Keep localized arrival times within their existing minimum text scale
+    // when the adjacent speed card leaves the smallest available HUD width.
+    stack.spacing = 8
     stack.translatesAutoresizingMaskIntoConstraints = false
     addSubview(stack)
     NSLayoutConstraint.activate([
