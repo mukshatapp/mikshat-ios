@@ -36,6 +36,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -75,17 +76,17 @@ public:
     return feature;
   }
 
-  uint32_t FindNamed(std::string_view name, ms::LatLon const & location, uint32_t type,
-                     feature::GeomType geometry) const
+  uint32_t FindNamed(std::string_view name, ms::LatLon const & location, uint32_t type, feature::GeomType geometry,
+                     std::optional<uint32_t> auditedIndex = std::nullopt) const
   {
-    // Releases renumber features; retain the audited example's identity and location.
     double constexpr radiusMeters = 1000.0;
     auto const center = mercator::FromLatLon(location);
     auto const rect = mercator::RectByCenterXYAndSizeInMeters(center, radiusMeters);
     std::vector<uint32_t> matches;
     m_source.ForEachInRectForMWM([&](FeatureType & candidate)
     {
-      if (candidate.GetGeomType() != geometry || !feature::TypesHolder(candidate).Has(type) ||
+      if ((auditedIndex && candidate.GetID().m_index != *auditedIndex) || candidate.GetGeomType() != geometry ||
+          !feature::TypesHolder(candidate).Has(type) ||
           mercator::DistanceOnEarth(feature::GetCenter(candidate), center) > radiusMeters)
         return;
       bool named = false;
@@ -276,10 +277,12 @@ void CheckSolidPath(QImage const & image, FeatureType & feature, ScreenBase cons
   feature.ForEachPoint([&](auto const & point) { points.push_back(screen.GtoP(point)); }, FeatureType::BEST_GEOMETRY);
   size_t samples = 0;
   size_t covered = 0;
+  double pathLengthPixels = 0.0;
   for (size_t i = 1; i < points.size(); ++i)
   {
     auto const & a = points[i - 1];
     auto const & b = points[i];
+    pathLengthPixels += a.Length(b);
     int const steps = std::max(1, static_cast<int>(std::ceil(a.Length(b) * 2.0)));
     for (int step = 0; step < steps; ++step)
     {
@@ -295,6 +298,7 @@ void CheckSolidPath(QImage const & image, FeatureType & feature, ScreenBase cons
       covered += found;
     }
   }
+  TEST_GREATER(pathLengthPixels, 30.0, ("The authentic path must be long enough to expose dashed gaps"));
   TEST_GREATER(samples, 10, ("The authentic path must occupy enough pixels to test continuity"));
   TEST_GREATER_OR_EQUAL(covered * 100, samples * 90, ("Visible gaps in the supposedly solid path", samples, covered));
 }
@@ -303,17 +307,21 @@ void CheckSolidPath(QImage const & image, FeatureType & feature, ScreenBase cons
 UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualLocalityCaptions15km)
 {
   ActualMap const north(RequiredEnvironment("MIKSHAT_SUPPLEMENTARY_MAPS_DIR") + "/desert-ksa-north.mwm");
+  // This bundle has four byte-identical representations of each locality. Pin audited identities,
+  // and still require their names, types, point geometry and positions instead of taking the first match.
+  std::array<uint32_t, 4> constexpr indices = {57369, 57504, 57540, 57576};
   std::array<std::string_view, 4> const names = {"خب أبو خصام", "طعس مشرف", "الأمغر", "خب حشمة"};
   std::array<ms::LatLon, 4> const locations = {{{28.584313472118733, 41.27581880447133},
-                                              {28.617680212840796, 41.287438134010415},
-                                              {28.629343944018682, 41.3393791119708},
-                                              {28.71767682167527, 41.37493983935519}}};
+                                                {28.617680212840796, 41.287438134010415},
+                                                {28.629343944018682, 41.3393791119708},
+                                                {28.71767682167527, 41.37493983935519}}};
   for (size_t named = 0; named < names.size(); ++named)
   {
     auto const index = north.FindNamed(names[named], locations[named], classif().GetTypeByPath({"place", "locality"}),
-                                       feature::GeomType::Point);
+                                       feature::GeomType::Point, indices[named]);
     auto feature = north.Get(index);
     TEST(feature::TypesHolder(*feature).Has(classif().GetTypeByPath({"place", "locality"})), (index));
+    TEST_LESS(mercator::DistanceOnEarth(feature->GetCenter(), mercator::FromLatLon(locations[named])), 1.0, (index));
     auto const screen = ScreenFor(feature->GetCenter(), 15000.0);
     auto const style = StyleFor(*feature, screen);
     TEST(style.m_captionRule && style.m_captionRule->primary, (index));
@@ -331,18 +339,23 @@ UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualLocalityCaptions15km)
 UNIT_CLASS_TEST(OutdoorGpuFixture, MikshatOutdoorGPU_ActualDirtAndWadi20km)
 {
   ActualMap const south(RequiredEnvironment("MIKSHAT_SUPPLEMENTARY_MAPS_DIR") + "/desert-ksa-south.mwm");
+  // Bundle revisions changed the previous named example. This audited unpaved path spans 4.4 km
+  // (about 40 pixels at the 20 km ruler), enough to expose dashed gaps in its genuine geometry.
+  ms::LatLon const dirtLocation{24.589390113695245, 42.95798955207068};
   for (bool const dirt : {true, false})
   {
-    auto const index = dirt
-                           ? south.FindNamed("ردمية عسعس - مشرفة عسعس", {25.04631318420357, 43.22231230420924},
-                                             classif().GetTypeByPath({"highway", "track"}), feature::GeomType::Line)
-                           : south.FindNamed("شعيب الأمغر", {24.283456319894686, 46.481163824200095},
-                                             classif().GetTypeByPath({"waterway", "river"}), feature::GeomType::Line);
+    auto const index = dirt ? south.FindNamed("ردمية عسعس", dirtLocation, classif().GetTypeByPath({"highway", "track"}),
+                                              feature::GeomType::Line, 149778)
+                            : south.FindNamed("شعيب الأمغر", {24.283456319894686, 46.481163824200095},
+                                              classif().GetTypeByPath({"waterway", "river"}), feature::GeomType::Line);
     auto feature = south.Get(index);
     TEST_EQUAL(feature->GetGeomType(), feature::GeomType::Line, (index));
     TEST(dirt ? ftypes::IsUnpavedRoad(feature::TypesHolder(*feature))
               : feature::TypesHolder(*feature).Has(classif().GetTypeByPath({"waterway", "river"})),
          (index));
+    if (dirt)
+      TEST_LESS(mercator::DistanceOnEarth(feature::GetCenter(*feature), mercator::FromLatLon(dirtLocation)), 1.0,
+                (index));
     auto const screen = ScreenFor(feature::GetCenter(*feature), 20000.0);
     auto const style = StyleFor(*feature, screen);
     TEST(!style.m_lineRules.empty(), (index));
