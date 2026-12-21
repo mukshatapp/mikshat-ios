@@ -4,7 +4,6 @@
 
 #include <array>
 #include <cmath>
-#include <limits>
 #include <utility>
 
 namespace m2
@@ -109,8 +108,11 @@ UNIT_TEST(AnyRect_IsIntersect_ParallelEdges)
 {
   PointD const origin(45.0, 25.83325349280172);
   double constexpr h = 0.3155893042114560898;
-  double const gap = std::nextafter(h, std::numeric_limits<double>::infinity());
+  // A finite direction also supports the -ffast-math test configurations.
+  double const gap = std::nextafter(h, 1.0);
   double const overlap = std::nextafter(h, 0.0);
+  TEST_GREATER(gap, h, ());
+  TEST_LESS(overlap, h, ());
   for (double const angle : {0.0, 0.37})
   {
     AnyRectD const rect(origin, ang::AngleD(angle), RectD(-h, -h, h, h));
