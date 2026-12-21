@@ -106,7 +106,7 @@ final class MikshatAboutViewController: UIViewController {
     let preferredWidth = scrollView.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor, constant: -32)
     preferredWidth.priority = .defaultHigh
     let preferredLogoHeight = logoView.heightAnchor.constraint(equalTo: logoView.widthAnchor, multiplier: 0.9)
-    preferredLogoHeight.priority = .defaultHigh
+    preferredLogoHeight.priority = UILayoutPriority(751)
     NSLayoutConstraint.activate([
       preferredWidth,
       scrollView.widthAnchor.constraint(lessThanOrEqualToConstant: 640),
