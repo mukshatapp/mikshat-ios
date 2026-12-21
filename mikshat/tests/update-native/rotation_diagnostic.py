@@ -72,7 +72,7 @@ PRODUCTION_CASES = {
     "MainSceneDelegateTests": (
         "testHomeScreenMenuDoesNotPublishCustomQuickActions",),
     "SearchHistoryOnlyTests": (
-        "test_LegacyCategoryAndInvalidIndicesOpenDirectHistoryWithoutPager",
+        "test_LegacyCategoryAndInvalidIndicesOpenHistoryWithOutdoorTabsWithoutPager",
         "test_HistorySelectionAndCoordinateDirectionTargetRemainIntact",
         "test_SameNameLocationsKeepTheirOwnCoordinatesAndSurviveReload",
         "test_LegacyNameShowsResolutionHintWhileKnownCoordinatesOpenDirectly",
