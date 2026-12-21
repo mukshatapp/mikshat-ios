@@ -279,3 +279,197 @@ workflows:
     artifacts:
       - build/rotation-diagnostic/rotation-diagnostics.zip
       - build/rotation-diagnostic/summary.json
+
+
+  # Manual QA only: select the exact branch/commit in Codemagic. No publishing.
+  mikshat-ios-native-validation:
+    name: Mikshat iOS - Arabic and English native UI validation (manual)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: "27.0"
+      vars:
+        LANG: en_US.UTF-8
+        LC_ALL: en_US.UTF-8
+        PYTHONUNBUFFERED: "1"
+    scripts:
+      - name: Validate exact-source SDK checks and actual Arabic and English UIKit
+        script: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import importlib.util
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+          import time
+
+          root = Path.cwd()
+          evidence = root / "build/codemagic-native-qa"
+          evidence.mkdir(parents=True, exist_ok=True)
+          sys.path.insert(0, str(root / "mikshat/tests/weather-data"))
+          from probe_process import ProbeStages
+
+          # Leave time for bounded final reporting and artifact collection.
+          # Cold builds that exhaust this budget remain incomplete, never passed.
+          stages = ProbeStages(evidence, total_seconds=108 * 60)
+          stages.install_signal_handlers()
+          summary = {"passed": False, "sourceHead": None, "commands": {},
+                     "languages": {}, "executionBudgetSeconds": 108 * 60,
+                     "scope": "Unsigned simulator validation only; no TestFlight upload, physical CarPlay, live weather or StoreKit transaction assertion"}
+
+          def run(label, arguments, timeout, *, check=True):
+              result = stages.run(label, arguments, timeout, check=False)
+              summary["commands"][label] = result.returncode
+              if check and result.returncode != 0:
+                  raise RuntimeError(label + " failed; see the preserved command log")
+              return result.returncode
+
+          def read_summary(directory):
+              path = directory / "summary.json"
+              if not path.is_file():
+                  return {"passed": False, "error": "Final runner summary unavailable"}
+              value = json.loads(path.read_text())
+              if not isinstance(value, dict):
+                  raise ValueError("Invalid runner summary: " + str(path))
+              return value
+
+          try:
+              head = stages.output("checked-out-head", ["git", "rev-parse", "HEAD"]).strip()
+              if not re.fullmatch(r"[0-9a-f]{40}", head) or os.environ.get("CM_COMMIT") != head:
+                  raise RuntimeError("CM_COMMIT must match the full checked-out Git HEAD")
+              summary["sourceHead"] = head
+              # The existing diagnostic reporter uses this name for its source
+              # header; this sets no GitHub check or workflow status.
+              os.environ["GITHUB_SHA"] = head
+              run("clean-source-check", ["git", "diff", "--quiet", "HEAD", "--"], 30)
+              tree = stages.output("tracked-source-tree", ["git", "ls-tree", "-r", "HEAD", "--",
+                                   "iphone", "libs", "xcode", "mikshat", "data", "shaders", "cmake",
+                                   "CMakeLists.txt", "CMakePresets.json", "codemagic.yaml"], 60)
+              records = []
+              for line in tree.splitlines():
+                  entry, path = line.split("\t", 1)
+                  if Path(path).name == "private.h" or path.startswith("private/"):
+                      continue
+                  mode, kind, object_id = entry.split()
+                  records.append({"path": path, "mode": mode, "type": kind, "gitObject": object_id})
+              (evidence / "source-manifest.json").write_text(json.dumps({
+                  "sourceHead": head, "sourceTree": records,
+                  "scope": "Tracked source object identities before existing resource preparation; dedicated UIKit probes also record exact copied production source hashes"}, indent=2) + "\n")
+              toolchain = stages.output("toolchain", ["xcodebuild", "-version"])
+              if "Xcode 27.0" not in toolchain.splitlines():
+                  raise RuntimeError("This workflow requires Xcode 27.0")
+              stages.output("swift-toolchain", ["swiftc", "--version"])
+              runtimes = json.loads(stages.output("runtimes", ["xcrun", "simctl", "list", "--json", "runtimes"]))
+              matching = [item for item in runtimes["runtimes"] if item.get("isAvailable")
+                          and item.get("version") == "27.0" and "iOS" in item.get("identifier", "")]
+              if len(matching) != 1:
+                  raise RuntimeError("Exactly one available iOS 27.0 simulator runtime is required")
+              (evidence / "runtime.json").write_text(json.dumps(matching[0], indent=2) + "\n")
+              spec = importlib.util.spec_from_file_location("native_qa_runner", root / "mikshat/tests/carplay/run_native.py")
+              native = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(native)
+              cases = native.required_cases()
+              if len(cases) != 36 or sum(map(len, cases.values())) != 389:
+                  raise RuntimeError("Expected exactly 36 app-native classes and 389 cases per language")
+              (evidence / "required-cases.json").write_text(json.dumps(cases, indent=2) + "\n")
+              run("pinned-dependencies", ["git", "submodule", "update", "--init", "--recursive", "--depth", "1", "--jobs", "8"], 900)
+              run("prepare-branding", [sys.executable, "mikshat/prepare_branding.py"], 180)
+              run("prepare-satellite", [sys.executable, "mikshat/prepare_satellite.py"], 180)
+              run("metal-preflight", [sys.executable, "mikshat/tests/update-native/prepare_metal.py",
+                                     str(evidence / "metal")], 1200)
+              commands = [
+                  ("weather-data", ["bash", "mikshat/tests/weather-data/run.sh"], 300),
+                  ("prayer-times", ["bash", "mikshat/tests/prayer-times/run.sh"], 180),
+                  ("measurement", ["bash", "mikshat/tests/run-measurement.sh"], 180),
+                  ("offline-weather", ["bash", "mikshat/tests/weather-data/run-offline.sh"], 300),
+                  ("fonts", [sys.executable, "-m", "unittest", "discover", "-s", "mikshat/tests/fonts", "-p", "test_*.py"], 120),
+                  ("subscriptions", ["bash", "mikshat/tests/subscriptions/run.sh"], 300),
+                  ("localization-catalogs", [sys.executable, "tools/python/generate_ios_localizations.py", "--check"], 120),
+                  ("carplay-sdk-actions", ["bash", "mikshat/tests/carplay/typecheck_panels.sh"], 900),
+                  ("native-runner-tests", [sys.executable, "-m", "unittest", "discover", "-s", "mikshat/tests/carplay", "-p", "test_*.py"], 180),
+                  ("weather-runner-tests", [sys.executable, "-m", "unittest", "discover", "-s", "mikshat/tests/weather-data", "-p", "test_*.py"], 180),
+                  ("build-number-tests", [sys.executable, "-m", "unittest", "discover", "-s", "mikshat/tests/build-number", "-p", "test_*.py"], 180),
+              ]
+              preflight_passed = True
+              for label, arguments, timeout in commands:
+                  preflight_passed = run(label, arguments, timeout, check=False) == 0 and preflight_passed
+
+              # Diagnose both weather languages, then require the same green
+              # preflight gate before spending time on the full app build.
+              for language in ("ar", "en"):
+                  directory = evidence / "weather-ui" / language
+                  run("weather-ui-" + language, [sys.executable, "-u", "mikshat/tests/weather-data/probe_ui.py",
+                      "--language", language, "--output-dir", str(directory)], 840, check=False)
+              for language in ("ar", "en"):
+                  weather = read_summary(evidence / "weather-ui" / language)
+                  execution = weather.get("nativeExecution", {})
+                  preflight_passed = (weather.get("passed") is True
+                                      and weather.get("sourceHead") == head
+                                      and weather.get("language") == language
+                                      and execution.get("passed") is True
+                                      and execution.get("expectedTotal") == 7
+                                      and weather.get("nativeImages", {}).get("passed") is True
+                                      and preflight_passed)
+              if not preflight_passed or any(code != 0 for code in summary["commands"].values()):
+                  raise RuntimeError("SDK and both weather UIKit preflights must pass before full native builds")
+              # Full native languages remain independent; never allow parallel
+              # writers to the shared incremental build tree.
+              for language in ("ar", "en"):
+                  directory = evidence / "native" / language
+                  run("native-" + language, [sys.executable, "-u", "mikshat/tests/carplay/run_native.py",
+                      "--language", language, "--output-dir", str(directory),
+                      "--derived-data", str(root / "build/SearchDerivedData")], 4800, check=False)
+                  weather = read_summary(evidence / "weather-ui" / language)
+                  app = read_summary(directory)
+                  weather_execution = weather.get("nativeExecution", {})
+                  app_execution = app.get("nativeExecution", {})
+                  valid = (weather.get("passed") is True and app.get("passed") is True
+                           and weather.get("sourceHead") == app.get("sourceHead") == head
+                           and weather.get("language") == app.get("language") == language
+                           and weather_execution.get("passed") is True and weather_execution.get("expectedTotal") == 7
+                           and app_execution.get("passed") is True and app_execution.get("expectedTotal") == 389
+                           and len(app_execution.get("classCounts", {})) == 36
+                           and app.get("nativeWeatherImagesVerified") is True
+                           and app.get("nativeCarPlayImagesVerified") is True
+                           and bool(app.get("nativeSettingsImages"))
+                           and app.get("nativeOutdoorImages", {}).get("passed") is True
+                           and len(app.get("nativeOutdoorImages", {}).get("images", [])) == 6)
+                  summary["languages"][language] = {"passed": valid, "weather": weather, "native": app}
+              summary["passed"] = (preflight_passed and all(code == 0 for code in summary["commands"].values())
+                                   and set(summary["languages"]) == {"ar", "en"}
+                                   and all(item["passed"] for item in summary["languages"].values()))
+          except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+              summary["error"] = str(error)
+              stages.record("validation-failed", reason=type(error).__name__, message=str(error))
+          finally:
+              # Reports missing/partial evidence as UNKNOWN. Reports never turn
+              # absent test execution into a passing result.
+              for language in ("ar", "en"):
+                  try:
+                      stages.run("weather-report-" + language, [sys.executable,
+                          "mikshat/tests/weather-data/report_ui_evidence.py", "--output-dir",
+                          str(evidence / "weather-ui" / language)], 15, check=False, cleanup=True)
+                  except (OSError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+                      summary.setdefault("reportErrors", []).append(str(error))
+              summary["elapsedSeconds"] = round(time.monotonic() - stages.started, 3)
+              (evidence / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+              stages.record("validation-finished", passed=summary["passed"])
+              stages.close()
+              print(json.dumps(summary), flush=True)
+          if not summary["passed"]:
+              raise SystemExit("Exact-source Arabic and English native/UI validation is incomplete or failed")
+          PY
+    artifacts:
+      - build/codemagic-native-qa/**/*.log
+      - build/codemagic-native-qa/**/*.json
+      - build/codemagic-native-qa/**/*.jsonl
+      - build/codemagic-native-qa/**/*.txt
+      - build/codemagic-native-qa/**/*.png
+      - build/carplay-sdk-preflight/**/*.log
+      - build/carplay-sdk-preflight/**/*.json
+      - build/carplay-sdk-preflight/**/*.jsonl
+      - build/carplay-sdk-preflight/**/*.txt
+      - build/carplay-sdk-preflight/**/*.png
