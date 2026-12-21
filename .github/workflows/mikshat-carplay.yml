@@ -77,7 +77,9 @@ jobs:
   weather-ui:
     name: Actual compact weather UIKit preflight
     runs-on: xcode-27
-    timeout-minutes: 20
+    # Keep execution at 14 minutes; reserve bounded reporting/uploads plus
+    # checkout, cancellation grace and teardown inside the outer job.
+    timeout-minutes: 25
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
@@ -87,25 +89,40 @@ jobs:
         timeout-minutes: 14
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         # A 780-second command budget plus 30 seconds for cleanup fits inside
-        # this step. The outer job also reserves time for cancellation grace and
-        # a small evidence upload before any potentially large result bundle.
+        # this step. Evidence work has separate limits and cannot consume an
+        # unbounded remainder of the job after the execution step fails.
         env:
           PYTHONUNBUFFERED: '1'
         run: >-
           python3 -u mikshat/tests/weather-data/probe_ui.py --language en
           --output-dir build/weather-ui-preflight/current-en
-      - name: Preserve weather UIKit logs, summaries and images first
+      - name: Report weather UIKit execution before uploading evidence
+        if: ${{ always() && steps.checkout.outcome == 'success' }}
+        timeout-minutes: 1
+        run: >-
+          python3 mikshat/tests/weather-data/report_ui_evidence.py
+          --output-dir build/weather-ui-preflight/current-en
+      - name: Preserve weather UIKit logs and summaries first
         if: always()
+        timeout-minutes: 2
         uses: actions/upload-artifact@v4
         with:
-          name: mikshat-weather-ui-preflight
+          name: mikshat-weather-ui-preflight-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             build/weather-ui-preflight/**/*.log
             build/weather-ui-preflight/**/*.json
             build/weather-ui-preflight/**/*.jsonl
             build/weather-ui-preflight/**/*.txt
-            build/weather-ui-preflight/**/*.png
             !build/weather-ui-preflight/**/*.xcresult/**
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Preserve weather UIKit images separately
+        if: always()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: mikshat-weather-ui-images-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/weather-ui-preflight/**/images/*.png
           retention-days: 7
           if-no-files-found: warn
       - name: Preserve failed weather UIKit result bundle separately
@@ -113,7 +130,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/upload-artifact@v4
         with:
-          name: mikshat-weather-ui-results
+          name: mikshat-weather-ui-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/weather-ui-preflight/**/*.xcresult/
           retention-days: 7
           if-no-files-found: warn

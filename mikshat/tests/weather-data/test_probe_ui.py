@@ -106,23 +106,41 @@ class WeatherUIProbeTests(unittest.TestCase):
     def test_command_cleanup_and_upload_budgets_fit_the_actual_workflow(self):
         workflow = (PROBE.ROOT / ".github/workflows/mikshat-carplay.yml").read_text()
         section = workflow.split("  weather-ui:\n", 1)[1].split("  native:\n", 1)[0]
-        limits = [int(value) for value in re.findall(r"timeout-minutes:\s*(\d+)", section)]
-        self.assertEqual(len(limits), 3)
-        job_minutes, execute_minutes, result_upload_minutes = limits
+        job_minutes = int(re.search(r"^    timeout-minutes:\s*(\d+)", section, re.MULTILINE)[1])
+        steps = {block.splitlines()[0]: block for block in section.split("      - name: ")[1:]}
+        execution = steps["Execute actual current English weather UIKit regressions"]
+        execute_minutes = int(re.search(r"timeout-minutes:\s*(\d+)", execution)[1])
+        step_minutes = [int(value) for value in re.findall(r"^        timeout-minutes:\s*(\d+)",
+                                                          section, re.MULTILINE)]
         # Allow bounded group termination in addition to the cleanup budget.
         self.assertLess(PROBE.PREFLIGHT_BUDGET_SECONDS + 2 * PROBE.CLEANUP_COMMAND_SECONDS + 7,
                         execute_minutes * 60)
-        self.assertLessEqual(execute_minutes + 3 + result_upload_minutes, job_minutes)
+        # Every report/upload phase is bounded, with setup and cancellation reserve.
+        self.assertLessEqual(sum(step_minutes) + 3, job_minutes)
+        for name, block in steps.items():
+            with self.subTest(step=name):
+                self.assertRegex(block, r"timeout-minutes:\s*[1-9]\d*")
         startup = PROBE.STARTUP_LIMITS
         recovery_budget = (2 * (2 * startup["command_timeout"] + startup["boot_timeout"])
                            + 3 * startup["diagnostic_timeout"] + 2 * startup["cleanup_timeout"])
         self.assertLessEqual(recovery_budget, PROBE.STARTUP_BUDGET_SECONDS)
-        lightweight = section.index("name: Preserve weather UIKit logs, summaries and images first")
+        report = section.index("name: Report weather UIKit execution before uploading evidence")
+        lightweight = section.index("name: Preserve weather UIKit logs and summaries first")
+        images = section.index("name: Preserve weather UIKit images separately")
         results = section.index("name: Preserve failed weather UIKit result bundle separately")
-        self.assertLess(lightweight, results)
-        self.assertIn("!build/weather-ui-preflight/**/*.xcresult/**", section[lightweight:results])
-        for extension in ("log", "json", "jsonl", "txt", "png"):
-            self.assertIn("build/weather-ui-preflight/**/*." + extension, section[lightweight:results])
+        self.assertLess(report, lightweight)
+        self.assertLess(lightweight, images)
+        self.assertLess(images, results)
+        self.assertIn("!build/weather-ui-preflight/**/*.xcresult/**", section[lightweight:images])
+        for extension in ("log", "json", "jsonl", "txt"):
+            self.assertIn("build/weather-ui-preflight/**/*." + extension, section[lightweight:images])
+        self.assertNotIn("**/*.png", section[lightweight:images])
+        self.assertIn("*.png", section[images:results])
+        names = re.findall(r"^\s+name:\s*(mikshat-weather[^\n]+)", section, re.MULTILINE)
+        rendered = [name.replace("${{ github.run_id }}", "123").replace("${{ github.run_attempt }}", str(attempt))
+                    for attempt in (1, 2) for name in names]
+        self.assertEqual(len(rendered), 6)
+        self.assertEqual(len(set(rendered)), len(rendered), "Retries must not collide with immutable earlier artifacts")
         self.assertEqual(len(self.cases), 7)
 
     def test_xcode_receives_the_remaining_budget_after_startup_without_extending_the_deadline(self):
