@@ -8,6 +8,7 @@ is localization through the actual strings resource and exact shared colors.
 
 import argparse
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 import hashlib
 import importlib.util
 import json
@@ -52,6 +53,26 @@ STARTUP_LIMITS = {"boot_timeout": 120, "command_timeout": 15,
                   "diagnostic_timeout": 5, "cleanup_timeout": 10}
 XCODEBUILD_BUDGET_SECONDS = 480
 CLEANUP_COMMAND_SECONDS = 15
+
+
+@contextmanager
+def temporary_project_directory(summary):
+    directory = tempfile.TemporaryDirectory(prefix="mikshat-weather-ui-")
+    body_failed = False
+    try:
+        yield directory.name
+    except BaseException:
+        body_failed = True
+        raise
+    finally:
+        try:
+            directory.cleanup()
+        except OSError as error:
+            summary.setdefault("cleanupErrors", []).append(str(error))
+            # Keep a timeout or interruption as the primary failure, while a
+            # cleanup failure alone must still prevent a successful preflight.
+            if not body_failed:
+                raise
 
 
 def output(arguments, *, cwd=None, timeout=60):
@@ -269,7 +290,7 @@ def main():
                     and runtime.get("version") == "27.0" and "iOS" in runtime.get("identifier", "")]
         if len(matching) != 1:
             raise RuntimeError("Exactly one available iOS 27.0 runtime is required")
-        with tempfile.TemporaryDirectory(prefix="mikshat-weather-ui-") as temporary:
+        with temporary_project_directory(summary) as temporary:
             project_directory = Path(temporary)
             cases, manifest, host = prepare_project(project_directory, options.language, options.controller_ref, stages)
             project = Path(host["project"])
@@ -331,6 +352,7 @@ def main():
                 summary["passed"] = (result.returncode == 0 and summary["nativeExecution"]["passed"]
                                      and summary["nativeImages"]["passed"])
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+        summary["passed"] = False
         summary["error"] = str(error)
         if summary.get("classification") == "nativeTestsPassed":
             summary["classification"] = "nativeEvidenceFailed"
