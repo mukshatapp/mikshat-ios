@@ -318,12 +318,14 @@ def main():
                     print(line, flush=True)
             collector = ROOT / "mikshat/tests/carplay/collect_native_images.py"
             with (directory / "carplay-native-images.log").open("w") as images_log:
-                native.command([sys.executable, str(collector), udid, str(directory / "images/carplay")],
+                native.command([sys.executable, str(collector), udid, str(directory / "images/carplay"),
+                                "--language", options.language],
                                stdout=images_log, stderr=subprocess.STDOUT, timeout=120)
             image_lines = (directory / "carplay-native-images.log").read_text().splitlines()
             prefix = "MIKSHAT_CARPLAY_IMAGE_MANIFEST "
             manifests = [json.loads(line[len(prefix):]) for line in image_lines if line.startswith(prefix)]
-            if len(manifests) != 1 or not manifests[0].get("passed"):
+            if (len(manifests) != 1 or not manifests[0].get("passed")
+                    or manifests[0].get("language") != options.language):
                 raise RuntimeError("Missing exact native CarPlay component image manifest")
             summary["nativeCarPlayImages"] = manifests[0]
             summary["nativeCarPlayImagesVerified"] = True

@@ -1,9 +1,11 @@
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 import io
 import json
 from pathlib import Path
+import plistlib
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -39,6 +41,87 @@ class AppNativeInventoryTests(unittest.TestCase):
         for name, count in expected.items():
             with self.subTest(suite=name):
                 self.assertEqual(len(cases[name]), count)
+
+
+class CarPlayNativeImageLanguageTests(unittest.TestCase):
+    def run_collection(self, language, manifests):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            directory = root / "evidence"
+            derived = root / "derived"
+            products = derived / "Build/Products"
+            products.mkdir(parents=True)
+            plan = {"CommandLineArguments": []}
+            (products / "OMaps.xctestrun").write_bytes(plistlib.dumps(plan))
+            runtime = {"isAvailable": True, "version": "27.0",
+                       "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-0"}
+            collector_commands = []
+
+            def output(arguments):
+                return "Xcode 27.0" if arguments == ["xcodebuild", "-version"] else json.dumps({"runtimes": [runtime]})
+
+            def command(arguments, **kwargs):
+                if arguments[:2] == ["xcodebuild", "build-for-testing"]:
+                    return
+                if arguments[1].endswith("weather-data/collect-native-images.py"):
+                    kwargs["stdout"].write(json.dumps({"nativeWeatherImages": 51, "passed": True}) + "\n")
+                elif arguments[1].endswith("carplay/collect_native_images.py"):
+                    collector_commands.append(arguments)
+                    for manifest in manifests:
+                        kwargs["stdout"].write("MIKSHAT_CARPLAY_IMAGE_MANIFEST " + json.dumps(manifest) + "\n")
+                else:
+                    self.fail("Unexpected native command: " + str(arguments))
+
+            with ExitStack() as stack:
+                stack.enter_context(patch.object(sys, "argv", ["run_native.py", "--language", language,
+                                                                  "--output-dir", str(directory),
+                                                                  "--derived-data", str(derived)]))
+                stack.enter_context(patch.object(run_native, "required_cases", return_value={"FixtureTests": ["testPass"]}))
+                stack.enter_context(patch.object(run_native.native, "output", side_effect=output))
+                stack.enter_context(patch.object(run_native.native, "command", side_effect=command))
+                stack.enter_context(patch.object(run_native, "create_booted_simulator", return_value="test-udid"))
+                stack.enter_context(patch.object(run_native, "native_target", return_value=plan))
+                stack.enter_context(patch.object(run_native, "localized_plan", return_value=plan))
+                stack.enter_context(patch.object(run_native.subprocess, "run", return_value=SimpleNamespace(returncode=0)))
+                stack.enter_context(patch.object(run_native, "analyze", return_value={"passed": True}))
+                settings = stack.enter_context(patch.object(run_native, "collect_settings_images", return_value=["settings"]))
+                outdoor = stack.enter_context(patch.object(run_native, "collect_outdoor_images", return_value={"passed": True}))
+                stack.enter_context(redirect_stdout(io.StringIO()))
+                try:
+                    run_native.main()
+                except SystemExit as error:
+                    self.assertIn("did not establish", str(error))
+                report = json.loads((directory / "summary.json").read_text())
+            self.assertEqual(len(collector_commands), 1)
+            self.assertEqual(collector_commands[0][-2:], ["--language", language])
+            return report, settings.called, outdoor.called
+
+    def test_collector_receives_requested_language_and_matching_manifest_passes(self):
+        for language in ("ar", "en"):
+            with self.subTest(language=language):
+                manifest = {"passed": True, "language": language}
+                report, settings, outdoor = self.run_collection(language, [manifest])
+                self.assertTrue(report["passed"], report)
+                self.assertTrue(report["nativeCarPlayImagesVerified"])
+                self.assertEqual(report["nativeCarPlayImages"], manifest)
+                self.assertTrue(settings)
+                self.assertTrue(outdoor)
+
+    def test_wrong_missing_duplicate_and_failed_language_manifests_block_evidence(self):
+        for language, other in (("ar", "en"), ("en", "ar")):
+            valid = {"passed": True, "language": language}
+            cases = ([{"passed": True, "language": other}], [{"passed": True}], [],
+                     [valid, valid], [{"passed": False, "language": language}])
+            for manifests in cases:
+                with self.subTest(language=language, manifests=manifests):
+                    report, settings, outdoor = self.run_collection(language, manifests)
+                    self.assertFalse(report["passed"], report)
+                    self.assertTrue(report["nativeExecution"]["passed"])
+                    self.assertEqual(report["classification"], "nativeEvidenceFailed")
+                    self.assertIn("native CarPlay component image manifest", report["error"])
+                    self.assertNotIn("nativeCarPlayImagesVerified", report)
+                    self.assertFalse(settings)
+                    self.assertFalse(outdoor)
 
 
 class CarPlayNativeResultTests(unittest.TestCase):
