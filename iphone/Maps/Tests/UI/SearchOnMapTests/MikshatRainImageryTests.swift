@@ -121,50 +121,78 @@ final class MikshatRainImageryTests: XCTestCase {
     XCTAssertThrowsError(try MikshatGoogleTileClient.decodeAttribution(Data("not JSON".utf8)))
   }
 
-  func testArchiveKeepsOnlyRealPast24HourFramesAndDoesNotFillGaps() throws {
-    let archive = try MikshatRainArchive.parse(archiveData([
-      frame(id: "old", end: now.addingTimeInterval(-90_000)),
-      frame(id: "recent", end: now.addingTimeInterval(-600)),
-      frame(id: "future", end: now.addingTimeInterval(600)),
-      frame(id: "earlier", end: now.addingTimeInterval(-7200))
-    ]), now: now)
-    XCTAssertEqual(archive.frames.map(\.id), ["earlier", "recent"])
-    XCTAssertEqual(archive.frames.last?.intervalEnd, now.addingTimeInterval(-600))
-    XCTAssertEqual(archive.frames.first?.product.unit, "mm/h")
+  func testForecastKeepsOnly120CompleteFutureHoursWithoutFillingGaps() {
+    let source = forecast(firstEnd: now, count: 144) { $0 == 4 ? nil : Double($0) }
+    let requestedAt = now.addingTimeInterval(900)
+    let frames = MikshatRainTimeline.forecast([source], now: requestedAt).frames
+    XCTAssertEqual(frames.count, 119, "One missing amount must remain a gap inside the fixed 120-hour window")
+    XCTAssertEqual(frames.first?.intervalStart, now.addingTimeInterval(3600))
+    XCTAssertEqual(frames.last?.intervalEnd, now.addingTimeInterval(121 * 3600))
+    XCTAssertTrue(frames.allSatisfy { $0.intervalStart >= requestedAt && $0.intervalEnd <= now.addingTimeInterval(121 * 3600) })
+    XCTAssertFalse(frames.contains { $0.intervalEnd == now.addingTimeInterval(4 * 3600) })
+    XCTAssertEqual(Set(frames.map(\.id)).count, frames.count)
+    let atBoundary = MikshatRainTimeline.forecast([source], now: now).frames
+    XCTAssertEqual(atBoundary.first?.intervalStart, now)
+    XCTAssertEqual(atBoundary.last?.intervalEnd, now.addingTimeInterval(120 * 3600))
+    XCTAssertEqual(atBoundary.count, 119, "A gap must not pull an extra future interval into the horizon")
+    let nodeA = forecast(firstEnd: now, count: 144)
+    let nodeB = forecast(firstEnd: now.addingTimeInterval(3600), count: 143,
+                         coordinate: .init(latitude: 24.8, longitude: 46.7))
+    let aligned = MikshatRainTimeline.forecast([nodeA, nodeB], now: requestedAt).frames
+    XCTAssertEqual(aligned.count, 120)
+    XCTAssertTrue(aligned.allSatisfy { $0.cells.count == 2 })
+    XCTAssertEqual(aligned.first?.intervalStart, now.addingTimeInterval(3600))
+    XCTAssertEqual(aligned.last?.intervalEnd, now.addingTimeInterval(121 * 3600))
+    let shifted = forecast(firstEnd: now.addingTimeInterval(1800), count: 144,
+                            coordinate: .init(latitude: 24.8, longitude: 46.7))
+    XCTAssertTrue(shifted.isValid)
+    XCTAssertTrue(MikshatRainTimeline.forecast([nodeA, shifted], now: requestedAt).frames.isEmpty,
+                  "Mixed phases must not turn 120 overlapping frames into only about 60 hours")
+    XCTAssertTrue(MikshatRainTimeline.forecast([self.forecast(firstEnd: now.addingTimeInterval(-200 * 3600), count: 120)],
+                                              now: now).frames.isEmpty)
+    XCTAssertTrue(MikshatRainTimeline.forecast([self.forecast(firstEnd: now.addingTimeInterval(200 * 3600), count: 12)],
+                                              now: now).frames.isEmpty, "Data beyond the upcoming window must not shift that window")
   }
 
-  func testArchiveRejectsDuplicateIDsForecastMasqueradingAsRadarAndInvalidValues() throws {
-    let item = frame(id: "duplicate", end: now.addingTimeInterval(-600))
-    XCTAssertThrowsError(try MikshatRainArchive.parse(archiveData([item, item]), now: now))
-    var forecast = item
-    forecast["product"] = "forecastHourlyAmount"
-    XCTAssertThrowsError(try MikshatRainArchive.parse(archiveData([forecast]), now: now))
-    var negative = item
-    negative["cells"] = [["coordinate": ["latitude": 24.7, "longitude": 46.7], "value": -1, "halfSizeMeters": 5000]]
-    XCTAssertThrowsError(try MikshatRainArchive.parse(archiveData([negative]), now: now))
-    XCTAssertThrowsError(try MikshatRainArchive.parse(archiveData([]), now: now))
+  func testForecastKeepsSavedCoveragePartialAndRejectsInvalidCells() throws {
+    let legacy = forecast(firstEnd: now.addingTimeInterval(-5 * 3600), count: 12)
+    let restored = try JSONDecoder().decode(MikshatWeatherForecast.self, from: JSONEncoder().encode(legacy))
+    XCTAssertTrue(restored.isValid)
+    let saved = MikshatRainTimeline.forecast([restored], now: now).frames
+    XCTAssertEqual(saved.count, 6, "Shorter saved weather must not be extended to 120 hours")
+    XCTAssertEqual(saved.first?.intervalStart, now)
+    XCTAssertEqual(saved.last?.intervalEnd, now.addingTimeInterval(6 * 3600))
+    let outlier = forecast(firstEnd: now.addingTimeInterval(3600), count: 3) { $0 == 1 ? 2500 : Double($0 + 1) }
+    let frames = MikshatRainTimeline.forecast([outlier], now: now).frames
+    XCTAssertEqual(frames.count, 2)
+    XCTAssertTrue(frames.allSatisfy(\.isValid))
+    XCTAssertTrue(frames.allSatisfy { $0.product == .forecastHourlyAmount && $0.product.unit == "mm" })
+    for size in [0.0, Double.infinity] {
+      XCTAssertTrue(MikshatRainTimeline.forecast([legacy], now: now, halfSizeMeters: size).frames.isEmpty)
+    }
+    XCTAssertTrue(MikshatRainTimeline.forecast([legacy], now: Date(timeIntervalSince1970: .nan)).frames.isEmpty)
   }
 
   func testForecastPreservesPreviousHourAmountAndDoesNotCreateMissingRainValues() {
-    let sample = MikshatWeatherSample(time: now, temperatureC: 22, windSpeedKmh: 10,
+    let sample = MikshatWeatherSample(time: now.addingTimeInterval(3600), temperatureC: 22, windSpeedKmh: 10,
                                        windDirectionDegrees: 0, windGustsKmh: 15, weatherCode: 0, isDay: true)
-    let missing = MikshatWeatherSample(time: now.addingTimeInterval(3600), temperatureC: 23, windSpeedKmh: 11,
+    let missing = MikshatWeatherSample(time: now.addingTimeInterval(7200), temperatureC: 23, windSpeedKmh: 11,
                                         windDirectionDegrees: 0, windGustsKmh: 15, weatherCode: 0, isDay: true)
     let forecast = MikshatWeatherForecast(coordinate: .init(latitude: 24.7, longitude: 46.7), fetchedAt: now,
                                           timeZoneIdentifier: "Asia/Riyadh", hours: [
       .init(sample: sample, precipitationMm: 2.5, precipitationProbabilityPercent: 80),
       .init(sample: missing, precipitationMm: nil, precipitationProbabilityPercent: nil)
     ])
-    let frames = MikshatRainTimeline.forecast([forecast]).frames
+    let frames = MikshatRainTimeline.forecast([forecast], now: now).frames
     XCTAssertEqual(frames.count, 1)
-    XCTAssertEqual(frames.first?.intervalStart, now.addingTimeInterval(-3600))
-    XCTAssertEqual(frames.first?.intervalEnd, now)
+    XCTAssertEqual(frames.first?.intervalStart, now)
+    XCTAssertEqual(frames.first?.intervalEnd, now.addingTimeInterval(3600))
     XCTAssertEqual(frames.first?.product.unit, "mm")
     XCTAssertEqual(frames.first?.cells.first?.value, 2.5)
     XCTAssertEqual(frames.first?.cells.first?.probabilityPercent, 80)
   }
 
-  func testForecastDaySelectionUsesIntervalStartInLocalTime() {
+  func testForecastDaySelectionUsesIntervalStartInLocalTime() throws {
     let midnightUTC = Date(timeIntervalSince1970: 1_798_502_400)
     let frame = MikshatRainFrame(id: "one", intervalStart: midnightUTC.addingTimeInterval(-3600),
                                  intervalEnd: midnightUTC, source: "fixture", product: .forecastHourlyAmount,
@@ -174,17 +202,26 @@ final class MikshatRainImageryTests: XCTestCase {
     let zone = TimeZone(secondsFromGMT: 3 * 3600)!
     XCTAssertEqual(timeline.frames(on: frame.intervalStart, timeZone: zone), [frame])
     XCTAssertTrue(timeline.frames(on: frame.intervalStart.addingTimeInterval(86_400), timeZone: zone).isEmpty)
+    let transition = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-10-31T04:00:00Z"))
+    let fallBack = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-01T04:00:00Z"))
+    let daylightZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+    let future = MikshatRainTimeline.forecast([forecast(firstEnd: transition, count: 144)], now: transition)
+    XCTAssertEqual(future.frames.count, 120)
+    XCTAssertEqual(future.frames(on: fallBack, timeZone: daylightZone).count, 25,
+                   "The repeated local hour remains two distinct absolute source intervals")
+    XCTAssertEqual(future.frames.last?.intervalEnd.timeIntervalSince(transition), 120 * 3600)
+    XCTAssertEqual(Set(future.frames.map(\.id)).count, 120)
   }
 
-  private func archiveData(_ frames: [[String: Any]]) throws -> Data {
-    try JSONSerialization.data(withJSONObject: ["version": 1, "attribution": "Fixture provider", "frames": frames])
-  }
-
-  private func frame(id: String, end: Date) -> [String: Any] {
-    let formatter = ISO8601DateFormatter()
-    return ["id": id, "intervalStart": formatter.string(from: end.addingTimeInterval(-300)),
-            "intervalEnd": formatter.string(from: end), "source": "fixture", "product": "observedRate",
-            "cells": [["coordinate": ["latitude": 24.7, "longitude": 46.7], "value": 2.5,
-                         "probabilityPercent": NSNull(), "halfSizeMeters": 5000]]]
+  private func forecast(firstEnd: Date, count: Int,
+                        coordinate: MikshatWeatherCoordinate = .init(latitude: 24.7, longitude: 46.7),
+                        amount: (Int) -> Double? = { _ in 1 }) -> MikshatWeatherForecast {
+    let hours = (0..<count).map { index -> MikshatForecastHour in
+      let sample = MikshatWeatherSample(time: firstEnd.addingTimeInterval(Double(index) * 3600), temperatureC: 22,
+        windSpeedKmh: 10, windDirectionDegrees: 0, windGustsKmh: 15, weatherCode: 3, isDay: true)
+      return .init(sample: sample, precipitationMm: amount(index), precipitationProbabilityPercent: 80)
+    }
+    return .init(coordinate: coordinate, fetchedAt: firstEnd,
+                 timeZoneIdentifier: "Asia/Riyadh", hours: hours)
   }
 }

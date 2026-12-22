@@ -12,8 +12,8 @@ and Debug. Linux retains the direct compiler/XCTMain path and its temporary writ
 set `SWIFT_MODULE_CACHE_PATH` to reuse a selected writable cache. Neither path substitutes model logic.
 
 The cases cover official Google endpoint/request fields, session expiry and redacted descriptions, viewport
-validity and attribution coverage reuse, observed history cutoff and missing periods, invalid/duplicate feed
-frames, refusal to present model data as observed radar, and forecast amount/interval/day semantics.
+validity and attribution coverage reuse, the next 120 complete future source-hour intervals, missing
+amounts, incompatible source-hour phases, saved partial coverage, and forecast units/local dates.
 They also verify packaged mobile configuration, actual app identity headers, invalid configuration
 rejection and the DEBUG-only runtime environment fallback. Codemagic's signed and native-validation
 workflows run this portable check.
@@ -41,16 +41,13 @@ to UserDefaults or tracked source files.
 The official session API is `/v1/createSession`; actual viewport attribution uses `/tile/v1/viewport`.
 The unmodified bundled Google Maps logo's source is recorded alongside the resource.
 
-Observed radar is unavailable until a provider with the required Saudi coverage/archive is configured.
-Set the optional `MikshatRainManifestURL` configuration to an HTTPS version-1 feed. The feed has an
-`attribution` string and `frames`; each frame contains `id`, ISO-8601 `intervalStart`/`intervalEnd`, `source`,
-`product: "observedRate"`, and actual `cells`. Each cell supplies `coordinate` (`latitude`, `longitude`),
-`value` in mm/h, optional `probabilityPercent`, and `halfSizeMeters`. No missing frame is synthesized.
-The current renderer supports actual cells, not an unconfigured third-party raster-tile feed.
-
-The five-day forecast uses Open-Meteo hourly model amounts, in mm over the preceding hour ending at the
-timestamp. It prefers valid manually saved weather-region forecasts when available; live mode samples a
-small local grid. These points do not claim detailed radar coverage between them.
+The owner selected future rainfall forecasts only. There is no observed-history selector, archive client
+or `MikshatRainManifestURL` requirement. Open-Meteo supplies 122 hourly slots; the timeline keeps the next
+120 complete future source-hour intervals. Amounts remain in mm over the preceding hour ending at each
+source timestamp. Missing amounts remain gaps, and mixed source-hour phases are rejected. Local dates
+can span six calendar days or a DST boundary. Valid saved weather packs remain usable and may supply
+shorter remaining coverage. Live mode samples a small local grid; these points do not claim detailed
+national radar coverage between them.
 
 Google offline-region downloading remains unavailable: an online Map Tiles session does not grant an
 offline download licence. The four bundled offline MWM resources and legacy source resource are preserved.

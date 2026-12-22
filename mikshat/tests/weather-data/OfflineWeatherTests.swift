@@ -50,13 +50,14 @@ private enum OfflineWeatherTests {
     print("PASS: five-day hourly forecasts, precipitation units/intervals, bounded region grid, persistent manual packs, offline coverage/expiry, atomic failed updates, cancellation, safe deletion and retry limits")
   }
 
-  static func fixture() throws -> Data {
+  static func fixture(hourCount: Int = 120) throws -> Data {
     let sample = forecast(coordinate: coordinate, now: now)
-    let count = sample.hours.count
+    let count = hourCount
     let object: [String: Any] = ["timezone": "Asia/Riyadh", "hourly_units": [
       "time": "unixtime", "temperature_2m": "°C", "wind_speed_10m": "km/h", "wind_direction_10m": "°",
       "wind_gusts_10m": "km/h", "weather_code": "wmo code", "is_day": "", "precipitation": "mm", "precipitation_probability": "%"],
-      "hourly": ["time": sample.hours.map { $0.time.timeIntervalSince1970 }, "temperature_2m": Array(repeating: 20, count: count),
+      "hourly": ["time": (0..<count).map { sample.hours[0].time.addingTimeInterval(Double($0) * 3600).timeIntervalSince1970 },
+        "temperature_2m": Array(repeating: 20, count: count),
         "wind_speed_10m": Array(repeating: 10, count: count), "wind_direction_10m": Array(repeating: 90, count: count),
         "wind_gusts_10m": Array(repeating: 15, count: count), "weather_code": Array(repeating: 3, count: count),
         "is_day": Array(repeating: 1, count: count), "precipitation": Array(repeating: 0.5, count: count),
@@ -67,13 +68,22 @@ private enum OfflineWeatherTests {
   static func parserAndRequestTests() throws {
     let data = try fixture()
     let parsed = try MikshatWeatherForecastParser.parse(data, coordinate: coordinate, fetchedAt: now)
-    try expect(parsed.hours.count == 120, "Keep all five days")
+    try expect(parsed.hours.count == 120, "Keep previously saved 120-slot forecasts compatible")
+    let upcoming = try MikshatWeatherForecastParser.parse(fixture(hourCount: 122), coordinate: coordinate, fetchedAt: now)
+    try expect(upcoming.isValid && upcoming.hours.count == 122, "Accept all requested current/upcoming source slots")
+    let maximum = try MikshatWeatherForecastParser.parse(fixture(hourCount: 144), coordinate: coordinate, fetchedAt: now)
+    try expect(maximum.isValid && maximum.hours.count == 144, "Keep the existing saved-data slot limit")
+    do {
+      _ = try MikshatWeatherForecastParser.parse(fixture(hourCount: 145), coordinate: coordinate, fetchedAt: now)
+      throw Failure.assertion("Excessive forecast slot count accepted")
+    } catch MikshatWeatherError.inconsistentHours { }
     try expect(parsed.hours[0].precipitationMm == 0.5 && parsed.hours[0].precipitationProbabilityPercent == 25, "Rain values")
     try expect(parsed.hours[0].precipitationInterval.end == parsed.hours[0].time &&
       parsed.hours[0].precipitationInterval.duration == 3600, "Rain is the previous hour, not instantaneous radar")
     let request = try MikshatOpenMeteoForecastClient().request(for: coordinate)
     let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems!
-    try expect(query.first { $0.name == "forecast_days" }?.value == "5", "Five-day request")
+    try expect(query.first { $0.name == "forecast_hours" }?.value == "122", "Current source hour plus 120 complete upcoming rain intervals")
+    try expect(query.first { $0.name == "forecast_days" } == nil, "Do not shorten the upcoming horizon to five calendar dates")
     try expect(query.first { $0.name == "hourly" }?.value?.split(separator: ",").count == 8, "Eight hourly fields")
     let legacy = try MikshatOpenMeteoClient().request(for: coordinate)
     try expect(URLComponents(url: legacy.url!, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "forecast_days" }?.value == "3", "Legacy request unchanged")

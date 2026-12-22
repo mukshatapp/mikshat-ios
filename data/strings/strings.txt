@@ -47762,8 +47762,8 @@ ar = الخرائط الحالية التي نزلتها والخرائط الإ
 [mikshat_rain_title]
 comment = Mikshat outdoor tools, observations and offline regional data
 tags = apple-maps
-en = Rain radar and forecast
-ar = رادار الأمطار والتوقعات
+en = Rainfall forecast
+ar = توقعات الأمطار
 
 [mikshat_rain_past24]
 comment = Mikshat outdoor tools, observations and offline regional data
@@ -47775,7 +47775,7 @@ ar = آخر 24 ساعة
 comment = Mikshat outdoor tools, observations and offline regional data
 tags = apple-maps
 en = Next 5 days
-ar = التوقعات 5 أيام
+ar = الأيام الخمسة القادمة
 
 [mikshat_rain_timeline]
 comment = Mikshat outdoor tools, observations and offline regional data
@@ -47810,8 +47810,8 @@ ar = بيانات أمطار مرصودة. يعرض التشغيل الأوقا�
 [mikshat_rain_forecast_note]
 comment = Mikshat outdoor tools, observations and offline regional data
 tags = apple-maps
-en = Hourly model samples for this area, not observed radar. Each amount belongs to the interval shown; points do not imply detailed coverage between them.
-ar = عينات توقعات ساعية للمنطقة وليست رادارًا مرصودًا. الكمية للفترة المعروضة، والنقاط لا تعني تغطية تفصيلية بينها.
+en = Hourly forecasts for this area. Amounts apply to the displayed interval; available points do not imply detailed coverage between them.
+ar = توقعات ساعية للمنطقة. الكمية للفترة المعروضة، والنقاط المتاحة لا تعني تغطية تفصيلية بينها.
 
 [mikshat_rain_location_needed]
 comment = Mikshat outdoor tools, observations and offline regional data

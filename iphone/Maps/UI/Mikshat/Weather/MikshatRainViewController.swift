@@ -11,8 +11,10 @@ private final class MikshatRainPanelView: UIView {
 final class MikshatRainViewController: UIViewController {
   var onClose: (() -> Void)?
   private let onFrame: (MikshatRainFrame?) -> Void
-  private let archiveClient: MikshatRainArchiveClient
   private let forecastClient: any MikshatWeatherForecastClient
+  private let offlineStore: MikshatOfflineWeatherStore
+  private let coordinate: () -> MikshatWeatherCoordinate?
+  private let now: () -> Date
   private var work: Task<Void, Never>?
   private var playback: Timer?
   private var forecast = MikshatRainTimeline(frames: [])
@@ -22,7 +24,6 @@ final class MikshatRainViewController: UIViewController {
   private var selectedDay = 0
   private var timeZone = TimeZone.current
   private var forecastSourceText = "Open-Meteo"
-  private let mode = UISegmentedControl(items: [L("mikshat_rain_past24"), L("mikshat_rain_next5")])
   private let dayStack = UIStackView()
   private let dayScroll = UIScrollView()
   private let status = UILabel()
@@ -32,11 +33,18 @@ final class MikshatRainViewController: UIViewController {
   private let slider = UISlider()
   private let play = UIButton(type: .system)
 
-  init(archiveClient: MikshatRainArchiveClient = .init(),
-       forecastClient: any MikshatWeatherForecastClient = MikshatOpenMeteoForecastClient(),
+  init(forecastClient: any MikshatWeatherForecastClient = MikshatOpenMeteoForecastClient(),
+       offlineStore: MikshatOfflineWeatherStore = .shared,
+       coordinate: @escaping () -> MikshatWeatherCoordinate? = {
+         guard let position = MikshatHeading.locationForSaving else { return nil }
+         return .init(latitude: position.coordinate.latitude, longitude: position.coordinate.longitude)
+       },
+       now: @escaping () -> Date = { Date() },
        onFrame: @escaping (MikshatRainFrame?) -> Void) {
-    self.archiveClient = archiveClient
     self.forecastClient = forecastClient
+    self.offlineStore = offlineStore
+    self.coordinate = coordinate
+    self.now = now
     self.onFrame = onFrame
     super.init(nibName: nil, bundle: nil)
     modalPresentationStyle = .overFullScreen
@@ -74,12 +82,6 @@ final class MikshatRainViewController: UIViewController {
     header.axis = .horizontal
     header.alignment = .center
     stack.addArrangedSubview(header)
-    mode.selectedSegmentIndex = 0
-    mode.setTitleTextAttributes([.font: MikshatFont.preferredFont(forTextStyle: .caption1)], for: .normal)
-    mode.setTitleTextAttributes([.font: MikshatFont.preferredFont(forTextStyle: .caption1)], for: .selected)
-    mode.accessibilityIdentifier = "mikshat.rain.mode"
-    mode.addTarget(self, action: #selector(modeChanged), for: .valueChanged)
-    stack.addArrangedSubview(mode)
     dayStack.axis = .horizontal
     dayStack.spacing = 8
     dayStack.translatesAutoresizingMaskIntoConstraints = false
@@ -105,10 +107,13 @@ final class MikshatRainViewController: UIViewController {
     }
     status.accessibilityIdentifier = "mikshat.rain.status"
     timestamp.accessibilityIdentifier = "mikshat.rain.timestamp"
+    legend.accessibilityIdentifier = "mikshat.rain.legend"
+    source.accessibilityIdentifier = "mikshat.rain.source"
     slider.minimumValue = 0
     slider.maximumValue = 1
     slider.accessibilityIdentifier = "mikshat.rain.timeline"
     slider.accessibilityLabel = L("mikshat_rain_timeline")
+    slider.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
     slider.addTarget(self, action: #selector(scrubbed), for: .valueChanged)
     play.setImage(UIImage(systemName: "play.fill"), for: .normal)
     play.accessibilityIdentifier = "mikshat.rain.play"
@@ -152,8 +157,6 @@ final class MikshatRainViewController: UIViewController {
     return label
   }
 
-  @objc private func modeChanged() { loadFrames() }
-
   private func loadFrames() {
     work?.cancel()
     stopPlayback()
@@ -164,61 +167,52 @@ final class MikshatRainViewController: UIViewController {
     timestamp.text = nil
     legend.text = nil
     source.text = nil
-    dayScroll.isHidden = mode.selectedSegmentIndex == 0
+    dayScroll.isHidden = true
     onFrame(nil)
-    let wantsHistory = mode.selectedSegmentIndex == 0
+    let requestedAt = now()
     work = Task { [weak self] in
       guard let self else { return }
       do {
-        if wantsHistory {
-          let archive = try await self.archiveClient.fetch()
-          try Task.checkCancellation()
-          self.visibleFrames = archive.frames
-          self.source.text = archive.attribution
-          self.status.text = L("mikshat_rain_observed_note")
-          self.index = max(0, self.visibleFrames.count - 1)
-          self.showFrame()
-        } else {
-          guard let position = MikshatHeading.locationForSaving else { throw MikshatRainError.locationUnavailable }
-          let coordinate = MikshatWeatherCoordinate(latitude: position.coordinate.latitude,
-                                                     longitude: position.coordinate.longitude)
-          var forecasts: [MikshatWeatherForecast] = []
-          if let saved = await MikshatOfflineWeatherStore.shared.lookup(at: coordinate, time: Date()) {
-            forecasts = saved.pack.nodes
-            let formatter = DateFormatter()
-            formatter.dateStyle = .medium
-            formatter.timeStyle = .short
-            self.forecastSourceText = "Open-Meteo · \(L("mikshat_rain_saved")) \(formatter.string(from: saved.pack.updatedAt))"
-          } else {
-            self.forecastSourceText = "Open-Meteo"
-            let longitudeStep = 0.09 / max(0.2, cos(coordinate.latitude * .pi / 180))
-            let nodes = (-1...1).flatMap { row in (-1...1).map { column in
-              MikshatWeatherCoordinate(latitude: coordinate.latitude + Double(row) * 0.09,
-                                        longitude: coordinate.longitude + Double(column) * longitudeStep)
-            } }.filter(\.isValid)
-            // The small local grid has bounded requests and does not imply national radar coverage.
-            for node in nodes {
-              try Task.checkCancellation()
-              forecasts.append(try await self.forecastClient.fetch(for: node, now: Date()))
-            }
-          }
-          try Task.checkCancellation()
-          self.timeZone = forecasts.first?.timeZone ?? .current
-          self.forecast = MikshatRainTimeline.forecast(forecasts)
-          var calendar = Calendar(identifier: .gregorian)
-          calendar.timeZone = self.timeZone
-          let today = calendar.startOfDay(for: Date())
-          self.days = (0..<5).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
-          self.selectedDay = 0
-          self.buildDayButtons()
-          self.selectDay(0)
+        guard let coordinate = self.coordinate(), coordinate.isValid else {
+          throw MikshatRainError.locationUnavailable
         }
+        var forecasts: [MikshatWeatherForecast] = []
+        if let saved = await self.offlineStore.lookup(at: coordinate, time: requestedAt) {
+          forecasts = saved.pack.nodes
+          let formatter = DateFormatter()
+          formatter.dateStyle = .medium
+          formatter.timeStyle = .short
+          self.forecastSourceText = "Open-Meteo · \(L("mikshat_rain_saved")) \(formatter.string(from: saved.pack.updatedAt))"
+        } else {
+          self.forecastSourceText = "Open-Meteo"
+          let longitudeStep = 0.09 / max(0.2, cos(coordinate.latitude * .pi / 180))
+          let nodes = (-1...1).flatMap { row in (-1...1).map { column in
+            MikshatWeatherCoordinate(latitude: coordinate.latitude + Double(row) * 0.09,
+                                      longitude: coordinate.longitude + Double(column) * longitudeStep)
+          } }.filter(\.isValid)
+          // A bounded local forecast grid, not national radar coverage.
+          for node in nodes {
+            try Task.checkCancellation()
+            forecasts.append(try await self.forecastClient.fetch(for: node, now: self.now()))
+          }
+        }
+        try Task.checkCancellation()
+        self.timeZone = forecasts.first?.timeZone ?? .current
+        self.forecast = MikshatRainTimeline.forecast(forecasts, now: self.now())
+        guard !self.forecast.frames.isEmpty else { throw MikshatRainError.unavailable }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = self.timeZone
+        self.days = Array(Set(self.forecast.frames.map { calendar.startOfDay(for: $0.intervalStart) })).sorted()
+        self.selectedDay = 0
+        self.buildDayButtons()
+        self.dayScroll.isHidden = false
+        self.selectDay(0)
       } catch is CancellationError { }
       catch {
         if Task.isCancelled { return }
         self.visibleFrames = []
         self.status.text = L(error as? MikshatRainError == .locationUnavailable ? "mikshat_rain_location_needed" :
-                               wantsHistory ? "mikshat_rain_history_unavailable" : "mikshat_rain_forecast_unavailable")
+                               "mikshat_rain_forecast_unavailable")
         self.slider.isEnabled = false
         self.play.isEnabled = false
         self.onFrame(nil)
@@ -265,7 +259,14 @@ final class MikshatRainViewController: UIViewController {
   }
 
   private func showFrame() {
-    guard visibleFrames.indices.contains(index) else { onFrame(nil); return }
+    guard visibleFrames.indices.contains(index) else {
+      timestamp.text = nil
+      legend.text = nil
+      slider.isEnabled = false
+      play.isEnabled = false
+      onFrame(nil)
+      return
+    }
     let frame = visibleFrames[index]
     slider.maximumValue = Float(max(1, visibleFrames.count - 1))
     slider.value = Float(index)
@@ -277,7 +278,7 @@ final class MikshatRainViewController: UIViewController {
     formatter.timeStyle = .short
     timestamp.text = "\(formatter.string(from: frame.intervalStart)) – \(formatter.string(from: frame.intervalEnd))"
     slider.accessibilityValue = timestamp.text
-    legend.text = L(frame.product == .observedRate ? "mikshat_rain_rate_legend" : "mikshat_rain_amount_legend")
+    legend.text = L("mikshat_rain_amount_legend")
     onFrame(frame)
   }
 

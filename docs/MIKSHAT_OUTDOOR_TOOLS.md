@@ -24,11 +24,13 @@ Set build variable `MIKSHAT_OBSERVATION_FEED_URL` to an authorized HTTPS service
 
 The shared decoder also supports importing genuine collections for validation and local tests. `mikshat/tools/observations/ValidateObservationFeed.swift` validates the same contract used by the app. No synthetic collection is bundled as production data.
 
-### Rain
+### Rainfall forecasts
 
-`MikshatRainManifestURL` can configure an authorized HTTPS archive of actual timestamped observations. It supplies version 1, attribution and `MikshatRainFrame` records whose product is `observedRate`. Each frame has an interval, source and bounded geographic cells, with intensity in mm/h. Unavailable intervals are not synthesized. No Saudi radar archive provider is configured by this change.
+The owner chose future precipitation forecasts only. The past 24-hour selector, observed archive client and `MikshatRainManifestURL` requirement are removed; no NCM or NASA activation is required for this feature.
 
-Five-day forecasts use the existing Open-Meteo provider, with bounded spatial samples and real model timestamps. Hourly precipitation is the amount for the preceding hour ending at the timestamp, in mm; it is not instantaneous radar intensity. Saved weather packs are preferred when they cover the selected location and time. Confirm that the existing provider agreement and quotas cover commercial regional downloads before production rollout.
+The existing Open-Meteo provider supplies a bounded request for 122 hourly slots. Playback selects the next 120 complete future source-hour intervals, beginning at the next available full-hour boundary. It keeps original timestamps and hourly amounts in mm, never prorates an hour, fills missing rain, or extends a gap to complete the horizon. Mixed source-hour phases are rejected. Actual local dates drive the selector, so a 120-hour window can span six calendar dates or a DST boundary.
+
+Saved weather packs remain compatible and are preferred when they cover the selected location and time; older or partial packs may provide a shorter forecast. The live layer still uses bounded local samples rather than detailed national radar imagery. Confirm that the existing provider agreement and quotas cover commercial regional downloads before production rollout.
 
 ### Google imagery
 
@@ -38,7 +40,7 @@ Session, viewport and tile requests include `X-Ios-Bundle-Identifier` from the i
 
 Satellite display requires a successful official session, logo and viewport attribution. An explicit copyright string is preserved exactly, including an empty string returned at overview zooms; missing/nonstring fields still fail. Empty current credits clear the previous text while retaining the Google Maps logo and viewport coverage gate. Credentials and authenticated tiles use memory-only transport/cache paths, with no persisted sessions, no tile disk cache and no redirect forwarding.
 
-Live Google requests verified a valid session and a decodable tile matching its dimensions. Viewport copyright was empty at zoom 12 and nonempty at zoom 17. All three endpoints also accepted missing/wrong iOS identities with the tested key; its actual Cloud application restrictions still need confirmation and correction before relying on direct mobile use. This is not proof of restriction enforcement or installed-app execution.
+Live Google requests verified a valid session and a decodable tile matching its dimensions. Viewport copyright was empty at zoom 12 and nonempty at zoom 17. After the owner saved the iOS/API restrictions, the bounded matrix passed: correct identity returned 200 for session, viewport and tile; wrong and missing identities returned 403 on all three endpoints. Release app build, installation and packaged-key matching were also verified on source `2ae02ae0`, but its live UI case failed map/controller readiness. Actual Google pixels remain unverified until the UI gate and screenshot review pass.
 
 Google area downloading remains unavailable. An online Map Tiles session is not an offline-download license. The Settings screen explains this and retains the existing native offline-map functionality; it does not scrape or bulk-download Google tiles.
 
@@ -50,7 +52,7 @@ Executed locally with the official Swift 6.0.3 Linux toolchain in Swift 5 compat
 * Prayer calculations against an independent Riyadh reference, Ramadan Isha rules, tomorrow Fajr, midnight/DST, invalid/polar positions, wind origin/map rotation and saved-hour coverage.
 * Measurement geodesic sums, invalid/duplicate points, dragging, undo, closed paths and antimeridian/antipodal cases.
 * Fourteen observation XCTest cases for GeoJSON rings/holes, masks, dates, quality/country exclusions, persistent local search, overlap deduplication, deletion, atomic refresh failure and absent providers.
-* The original seven rain/imagery XCTest cases for sessions, expiry, redaction, viewport validation, actual 24-hour intervals and separation of model forecasts from observed radar. Three configuration cases have since been added; their Swift execution awaits an iOS/Swift-capable worker.
+* Ten rain/imagery XCTest cases cover sessions, expiry, redaction, viewport/configuration validation and the forecast-only future window, gaps, source-hour phases, units and local dates. The earlier ten-case source passed Release and Debug on Codemagic; the forecast-only changes require a fresh Swift run.
 
 Also checked: actual font metadata/licensing and numeric glyph features; weather-probe Python tests; exact native-test inventory and runner validation; project references/target memberships/public bridge headers; Arabic/English localization generation; Swift syntax and C++ raster syntax.
 
@@ -78,5 +80,5 @@ The follow-up also updates Android/Qt callers to the current synchronous route-r
 3. On a real map, pan/zoom/rotate/tilt while measuring, editing and saving. Confirm the new track remains after relaunch and existing recordings, tracks and bookmarks are unchanged.
 4. Select a download area in portrait, landscape, iPad and large Dynamic Type. Cancel, complete, update, interrupt and delete packs; relaunch offline, cross coverage bounds and advance past forecast expiry.
 5. Check prayer countdown across midnight and timezone changes, and check the wind arrow with a rotated map. Test denied location permission and retained/stale location.
-6. With licensed real feeds configured, verify source/date/quality disclosures, exclusions, independent rain dates and observation layers. Verify radar gaps and model intervals without inferred movement.
+6. With licensed real feeds configured, verify source/date/quality disclosures, exclusions, independent rain dates and observation layers. Verify future precipitation intervals and missing samples without inferred movement or historical frames.
 7. With an authorized Google configuration, verify online tiles and all attribution across pans/session expiry/backgrounding; confirm no credentials or tile images are persisted. Do not enable offline Google downloading without an approved capability.

@@ -263,28 +263,128 @@ final class MikshatOutdoorIntegrationTests: XCTestCase {
 
   @MainActor
   func testRainPanelUnavailableStateDisablesPlaybackAndCloses() async throws {
-    let client = OutdoorNoForecastClient()
-    var frames: [MikshatRainFrame?] = []
-    var closes = 0
-    let controller = MikshatRainViewController(
-      archiveClient: MikshatRainArchiveClient(endpoint: URL(string: "http://invalid.example/ui-fixture")),
-      forecastClient: client) { frames.append($0) }
-    controller.onClose = { closes += 1 }
-    let host = try OutdoorUIKitHost(controller)
-    defer { host.close() }
-    let status = try XCTUnwrap(find("mikshat.rain.status", in: controller.view) as? UILabel)
-    try await waitFor("An unconfigured/invalid archive must render the actual unavailable state") {
-      status.text == L("mikshat_rain_history_unavailable")
+    let date = Date(timeIntervalSince1970: 1_800_000_600)
+    let coordinate = MikshatWeatherCoordinate(latitude: 24.8, longitude: 46.7)
+    let directory = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let unavailable = OutdoorNoForecastClient()
+    let store = MikshatOfflineWeatherStore(directory: directory, client: unavailable, now: { date })
+    do {
+      var frames: [MikshatRainFrame?] = []
+      var closes = 0
+      let controller = MikshatRainViewController(forecastClient: unavailable, offlineStore: store,
+                                                coordinate: { coordinate }, now: { date }) { frames.append($0) }
+      controller.onClose = { closes += 1 }
+      let host = try OutdoorUIKitHost(controller)
+      defer { host.close() }
+      let status = try XCTUnwrap(find("mikshat.rain.status", in: controller.view) as? UILabel)
+      try await waitFor("Unavailable forecast data must render the actual unavailable state") {
+        status.text == L("mikshat_rain_forecast_unavailable")
+      }
+      XCTAssertNil(find("mikshat.rain.mode", in: controller.view), "The removed archive selector must not be exposed")
+      XCTAssertFalse(descendants(controller.view).contains { $0 is UISegmentedControl })
+      XCTAssertFalse(try XCTUnwrap(find("mikshat.rain.timeline", in: controller.view) as? UISlider).isEnabled)
+      XCTAssertFalse(try XCTUnwrap(find("mikshat.rain.play", in: controller.view) as? UIButton).isEnabled)
+      XCTAssertTrue(frames.allSatisfy { $0 == nil }, "An unavailable forecast must not manufacture rain frames")
+      try capture(host.window, name: "outdoor-rain-unavailable")
+      let close = try XCTUnwrap(find("mikshat.rain.close", in: controller.view) as? UIButton)
+      XCTAssertGreaterThanOrEqual(close.bounds.width, 44)
+      XCTAssertGreaterThanOrEqual(close.bounds.height, 44)
+      close.sendActions(for: .touchUpInside)
+      XCTAssertEqual(closes, 1)
+      let calls = await unavailable.count
+      XCTAssertEqual(calls, 1, "Opening the forecast must attempt its provider and stop on failure")
     }
-    XCTAssertFalse(try XCTUnwrap(find("mikshat.rain.timeline", in: controller.view) as? UISlider).isEnabled)
-    XCTAssertFalse(try XCTUnwrap(find("mikshat.rain.play", in: controller.view) as? UIButton).isEnabled)
-    XCTAssertTrue(frames.allSatisfy { $0 == nil }, "An unavailable archive must not manufacture rain frames")
-    try capture(host.window, name: "outdoor-rain-unavailable")
-    let close = try XCTUnwrap(find("mikshat.rain.close", in: controller.view) as? UIButton)
-    close.sendActions(for: .touchUpInside)
-    XCTAssertEqual(closes, 1)
-    let calls = await client.count
-    XCTAssertEqual(calls, 0, "Opening observed history must not request forecast data")
+    do {
+      let controller = MikshatRainViewController(forecastClient: unavailable, offlineStore: store,
+                                                coordinate: { nil }, now: { date }) { XCTAssertNil($0) }
+      let host = try OutdoorUIKitHost(controller)
+      defer { host.close() }
+      let status = try XCTUnwrap(find("mikshat.rain.status", in: controller.view) as? UILabel)
+      try await waitFor("A missing location must be explicit before any provider request") {
+        status.text == L("mikshat_rain_location_needed")
+      }
+      let calls = await unavailable.count
+      XCTAssertEqual(calls, 1)
+    }
+    let client = OutdoorFixtureForecastClient()
+    do {
+      var frames: [MikshatRainFrame?] = []
+      let controller = MikshatRainViewController(forecastClient: client, offlineStore: store,
+                                                coordinate: { coordinate }, now: { date }) { frames.append($0) }
+      let host = try OutdoorUIKitHost(controller)
+      defer { host.close() }
+      let play = try XCTUnwrap(find("mikshat.rain.play", in: controller.view) as? UIButton)
+      let slider = try XCTUnwrap(find("mikshat.rain.timeline", in: controller.view) as? UISlider)
+      try await waitFor("Real forecast frames must enable the actual timeline controls") { play.isEnabled && slider.isEnabled }
+      controller.view.layoutIfNeeded()
+      let first = try XCTUnwrap(frames.compactMap { $0 }.last)
+      XCTAssertEqual(first.product, .forecastHourlyAmount)
+      XCTAssertEqual(first.product.unit, "mm")
+      XCTAssertGreaterThanOrEqual(first.intervalStart, date)
+      let boundary = Date(timeIntervalSince1970: (floor(date.timeIntervalSince1970 / 3600) + 1) * 3600)
+      XCTAssertEqual(first.intervalStart, boundary)
+      XCTAssertEqual(first.intervalEnd.timeIntervalSince(first.intervalStart), 3600)
+      XCTAssertEqual(first.cells.count, 9, "The local forecast grid keeps its bounded nine provider samples")
+      XCTAssertEqual((find("mikshat.rain.legend", in: controller.view) as? UILabel)?.text, L("mikshat_rain_amount_legend"))
+      XCTAssertEqual((find("mikshat.rain.source", in: controller.view) as? UILabel)?.text, "Open-Meteo")
+      XCTAssertEqual((find("mikshat.rain.status", in: controller.view) as? UILabel)?.text, L("mikshat_rain_forecast_note"))
+      let timestamp = try XCTUnwrap(find("mikshat.rain.timestamp", in: controller.view) as? UILabel)
+      XCTAssertFalse(try XCTUnwrap(timestamp.text).isEmpty)
+      XCTAssertEqual(timestamp.text, slider.accessibilityValue)
+      let days = descendants(controller.view).compactMap { $0 as? UIButton }
+        .filter { $0.accessibilityIdentifier?.hasPrefix("mikshat.rain.day.") == true }
+      XCTAssertEqual(days.count, 6, "A rolling 120-hour forecast can cross six local calendar dates")
+      for day in days { XCTAssertGreaterThanOrEqual(day.bounds.height, 44) }
+      XCTAssertGreaterThanOrEqual(slider.bounds.height, 44)
+      let firstDay = try XCTUnwrap(find("mikshat.rain.day.0", in: controller.view) as? UIButton)
+      let lastDay = try XCTUnwrap(find("mikshat.rain.day.5", in: controller.view) as? UIButton)
+      lastDay.sendActions(for: .touchUpInside)
+      let finalDayFrame = try XCTUnwrap(frames.compactMap { $0 }.last)
+      XCTAssertGreaterThan(finalDayFrame.intervalStart, first.intervalStart.addingTimeInterval(4 * 86_400))
+      XCTAssertTrue(lastDay.accessibilityTraits.contains(.selected))
+      slider.value = slider.maximumValue
+      slider.sendActions(for: .valueChanged)
+      XCTAssertEqual(try XCTUnwrap(frames.compactMap { $0 }.last).intervalEnd,
+                     boundary.addingTimeInterval(120 * 3600))
+      firstDay.sendActions(for: .touchUpInside)
+      XCTAssertEqual(frames.compactMap { $0 }.last, first)
+      slider.value = slider.maximumValue
+      slider.sendActions(for: .valueChanged)
+      XCTAssertGreaterThan(try XCTUnwrap(frames.compactMap { $0 }.last).intervalStart, first.intervalStart)
+      slider.value = 0
+      slider.sendActions(for: .valueChanged)
+      play.sendActions(for: .touchUpInside)
+      XCTAssertEqual(play.accessibilityLabel, L("mikshat_rain_pause"))
+      try await waitFor("Forecast playback must advance to another real hourly interval") {
+        frames.compactMap { $0 }.last?.id != first.id
+      }
+      play.sendActions(for: .touchUpInside)
+      XCTAssertEqual(play.accessibilityLabel, L("mikshat_rain_play"))
+      controller.viewWillDisappear(false)
+      XCTAssertNil(frames.last ?? nil)
+      XCTAssertEqual(play.accessibilityLabel, L("mikshat_rain_play"))
+      let calls = await client.count
+      XCTAssertEqual(calls, 9)
+    }
+    // A saved weather pack supplies the same future frames without any online request.
+    let savedClient = OutdoorFixtureForecastClient()
+    let savedStore = MikshatOfflineWeatherStore(directory: directory, client: savedClient, now: { date })
+    let bounds = MikshatWeatherRegionBounds(south: 24.79, north: 24.81, west: 46.69, east: 46.71)
+    let pack = try await savedStore.download(name: "Synthetic UI forecast region", bounds: bounds)
+    XCTAssertTrue(pack.hasCoverage(at: date))
+    var savedFrames: [MikshatRainFrame?] = []
+    let saved = MikshatRainViewController(forecastClient: unavailable, offlineStore: savedStore,
+                                         coordinate: { coordinate }, now: { date }) { savedFrames.append($0) }
+    let savedHost = try OutdoorUIKitHost(saved)
+    defer { savedHost.close() }
+    try await waitFor("An offline weather pack must supply the future rainfall timeline") {
+      !savedFrames.compactMap { $0 }.isEmpty
+    }
+    XCTAssertGreaterThanOrEqual(try XCTUnwrap(savedFrames.compactMap { $0 }.first).intervalStart, date)
+    XCTAssertTrue((find("mikshat.rain.source", in: saved.view) as? UILabel)?.text?.contains(L("mikshat_rain_saved")) == true)
+    let calls = await unavailable.count
+    XCTAssertEqual(calls, 1, "A valid saved pack must avoid all online forecast requests")
   }
 
   private static var location: CLLocation {
@@ -407,6 +507,22 @@ private actor OutdoorNoForecastClient: MikshatWeatherForecastClient {
   func fetch(for coordinate: MikshatWeatherCoordinate, now: Date) async throws -> MikshatWeatherForecast {
     count += 1
     throw URLError(.notConnectedToInternet)
+  }
+}
+
+private actor OutdoorFixtureForecastClient: MikshatWeatherForecastClient {
+  private(set) var count = 0
+  func fetch(for coordinate: MikshatWeatherCoordinate, now: Date) async throws -> MikshatWeatherForecast {
+    count += 1
+    let base = Date(timeIntervalSince1970: floor(now.timeIntervalSince1970 / 3600) * 3600)
+    let hours = (-1...122).map { index in
+      let sample = MikshatWeatherSample(time: base.addingTimeInterval(Double(index) * 3600),
+        temperatureC: 22, windSpeedKmh: 10, windDirectionDegrees: 90, windGustsKmh: 15, weatherCode: 61, isDay: true)
+      return MikshatForecastHour(sample: sample, precipitationMm: index.isMultiple(of: 2) ? 2.5 : 0.5,
+                                precipitationProbabilityPercent: 80)
+    }
+    return MikshatWeatherForecast(coordinate: coordinate, fetchedAt: now,
+                                  timeZoneIdentifier: "Asia/Riyadh", hours: hours)
   }
 }
 

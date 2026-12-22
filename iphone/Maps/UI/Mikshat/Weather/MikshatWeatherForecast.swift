@@ -53,7 +53,11 @@ protocol MikshatWeatherForecastClient: Sendable {
 }
 
 /// Uses the same provider as the existing point weather screen. The existing three-day request
-/// stays unchanged; manual downloads and rainfall forecasts use this separate five-day request.
+/// stays unchanged; manual downloads and rainfall forecasts use this separate hourly request.
+/// Open-Meteo anchors forecast_hours to the current hour. 122 source timestamps
+/// retain current weather plus the next 120 complete future precipitation intervals,
+/// including when the request is made between hour boundaries. Existing saved
+/// forecasts of up to 144 slots remain compatible and may cover a shorter horizon.
 /// Production commercial use requires the appropriate Open-Meteo subscription/configuration.
 struct MikshatOpenMeteoForecastClient: MikshatWeatherForecastClient {
   let configuration: MikshatWeatherConfiguration
@@ -72,7 +76,7 @@ struct MikshatOpenMeteoForecastClient: MikshatWeatherForecastClient {
       URLQueryItem(name: "precipitation_unit", value: "mm"),
       URLQueryItem(name: "timeformat", value: "unixtime"),
       URLQueryItem(name: "timezone", value: "auto"),
-      URLQueryItem(name: "forecast_days", value: "5")
+      URLQueryItem(name: "forecast_hours", value: "122")
     ]
     var request = URLRequest(url: url.url!, cachePolicy: .reloadIgnoringLocalCacheData,
                              timeoutInterval: configuration.requestTimeout)
