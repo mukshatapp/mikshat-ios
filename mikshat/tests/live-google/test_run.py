@@ -41,6 +41,28 @@ def manifest():
 
 
 class LiveRunnerTests(unittest.TestCase):
+    def test_metal_recovery_evidence_excludes_raw_commands_and_streams(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "summary.json"
+            self.assertEqual(runner.metal_preflight_evidence(path), {"reportAvailable": False})
+            path.write_text(json.dumps({"passed": False, "downloadAttempts": 2,
+                "functionalChecks": [{"stage": "afterDownload", "passed": False,
+                                      "xcodeProjectChecked": True, "xcodeProjectPassed": False,
+                                      "stdout": "private stream"}],
+                "commands": [{"command": ["xcodebuild", "-downloadComponent", "private argument"],
+                              "exitStatus": 70, "stdout": "private stream", "stderr": "private URL"},
+                             {"command": ["xcodebuild", "build", "private argument"],
+                              "exitStatus": None, "timedOut": True, "stdout": "private stream"}]}))
+            result = runner.metal_preflight_evidence(path)
+            self.assertEqual(result["downloadExitStatuses"], [70])
+            self.assertEqual(result["downloadAttempts"], 2)
+            self.assertFalse(result["passed"])
+            self.assertTrue(result["checks"][0]["xcodeProjectChecked"])
+            self.assertEqual(result["xcodeBuildOutcomes"], [{"exitStatus": None, "timedOut": True, "cancelled": False}])
+            self.assertNotIn("private", json.dumps(result))
+            path.write_text("invalid JSON")
+            self.assertEqual(runner.metal_preflight_evidence(path), {"reportAvailable": False})
+
     def test_explicit_opt_in_and_dedicated_key_are_required_before_commands(self):
         for values in ({}, {"MIKSHAT_LIVE_GOOGLE_OPT_IN": "1", "GOOGLE_API_KEY": "fixture"}):
             with self.assertRaises(ValueError):

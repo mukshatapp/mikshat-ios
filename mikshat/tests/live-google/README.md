@@ -8,6 +8,9 @@ commands, source, artifacts or a message. This workflow has no signing, TestFlig
 The workflow builds the normal **Release** app for an isolated iPhone16 / iOS27.0 simulator.
 Its actual identity remains `com.mikshat.maps`; it does not impersonate this identity from a Debug host.
 The separate standalone UI-test target leaves the ordinary36-class/392-case suites unchanged.
+The build selects arm64 for its M2 host. Metal preparation requires both SDK compiler probes and
+the real `shaders_metal` target through Xcode, including a fresh compiled library. Recovery outcomes
+are retained without exporting the component tool's raw commands or streams.
 
 The app launches normally, with Drape/Metal enabled. The runner grants location on its owned simulator
 and responds to one test marker by opening the registered `om://map` link for a fixed Riyadh viewport.

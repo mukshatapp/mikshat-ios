@@ -43,6 +43,31 @@ NATIVE_SCOPE = "Actual Release app, live Google controller and active Metal simu
 MAX_LINE = 64 * 1024
 
 
+def metal_preflight_evidence(path):
+    """Keep recovery outcomes without exporting raw commands, paths or streams."""
+    try:
+        if path.stat().st_size > 4 * 1024 * 1024:
+            return {"reportAvailable": False}
+        value = json.loads(path.read_text())
+        checks = [{"stage": row["stage"],
+                   **{key: row.get(key) is True for key in ("passed", "xcodeProjectChecked", "xcodeProjectPassed")}}
+                  for row in value.get("functionalChecks", []) if isinstance(row, dict)
+                  and row.get("stage") in ("initial", "afterFirstLaunch", "afterDownload")]
+        attempts = value.get("downloadAttempts")
+        return {"reportAvailable": True, "passed": value.get("passed") is True,
+                "downloadAttempts": attempts if type(attempts) is int and 0 <= attempts <= 3 else None,
+                "checks": checks,
+                "downloadExitStatuses": [row.get("exitStatus") if type(row.get("exitStatus")) is int else None
+                                         for row in value.get("commands", []) if isinstance(row, dict)
+                                         and row.get("command", [])[:2] == ["xcodebuild", "-downloadComponent"]],
+                "xcodeBuildOutcomes": [{"exitStatus": row.get("exitStatus") if type(row.get("exitStatus")) is int else None,
+                                         "timedOut": row.get("timedOut") is True, "cancelled": row.get("cancelled") is True}
+                                        for row in value.get("commands", []) if isinstance(row, dict)
+                                        and row.get("command", [])[:2] == ["xcodebuild", "build"]]}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {"reportAvailable": False}
+
+
 
 def patch_plan(plan, head, language):
     if re.fullmatch(r"[a-f0-9]{40}", head) is None or language not in ("ar", "en"):
@@ -355,11 +380,15 @@ def main(argv=None):
         commands.run("pinned-dependencies", ["git", "submodule", "update", "--init", "--recursive", "--depth", "1", "--jobs", "8"], 900)
         commands.run("prepare-branding", [sys.executable, "mikshat/prepare_branding.py"], 180)
         commands.run("prepare-satellite", [sys.executable, "mikshat/prepare_satellite.py"], 180)
-        commands.run("metal-preflight", [sys.executable, "mikshat/tests/update-native/prepare_metal.py", str(work / "metal")], 420)
+        try:
+            commands.run("metal-preflight", [sys.executable, "mikshat/tests/update-native/prepare_metal.py", str(work / "metal")], 420)
+        finally:
+            summary["metalPreflight"] = metal_preflight_evidence(work / "metal/summary.json")
         derived = work / "DerivedData"
         commands.run("build-release-for-testing", ["xcodebuild", "build-for-testing", "-workspace", "xcode/omim.xcworkspace",
                      "-scheme", "MikshatLiveGoogle", "-configuration", "Release", "-sdk", "iphonesimulator",
                      "-destination", "generic/platform=iOS Simulator", "-derivedDataPath", str(derived),
+                     "ARCHS=arm64", "EXCLUDED_ARCHS=x86_64", "ONLY_ACTIVE_ARCH=YES",
                      "CODE_SIGNING_REQUIRED=NO", "CODE_SIGNING_ALLOWED=NO"], 2400)
         app, plan = built_products(derived, head, options.language, os.environ)
         summary["packagedMobileKeyMatches"] = True
