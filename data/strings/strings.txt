@@ -47765,18 +47765,6 @@ tags = apple-maps
 en = Rainfall forecast
 ar = توقعات الأمطار
 
-[mikshat_rain_past24]
-comment = Mikshat outdoor tools, observations and offline regional data
-tags = apple-maps
-en = Past 24 hours
-ar = آخر 24 ساعة
-
-[mikshat_rain_next5]
-comment = Mikshat outdoor tools, observations and offline regional data
-tags = apple-maps
-en = Next 5 days
-ar = الأيام الخمسة القادمة
-
 [mikshat_rain_timeline]
 comment = Mikshat outdoor tools, observations and offline regional data
 tags = apple-maps
@@ -47801,12 +47789,6 @@ tags = apple-maps
 en = Loading available rain data…
 ar = جارٍ تحميل بيانات الأمطار المتاحة…
 
-[mikshat_rain_observed_note]
-comment = Mikshat outdoor tools, observations and offline regional data
-tags = apple-maps
-en = Observed rain data. Playback shows available timestamps only; missing periods are not filled.
-ar = بيانات أمطار مرصودة. يعرض التشغيل الأوقات المتاحة فقط دون استكمال الفترات المفقودة.
-
 [mikshat_rain_forecast_note]
 comment = Mikshat outdoor tools, observations and offline regional data
 tags = apple-maps
@@ -47819,23 +47801,11 @@ tags = apple-maps
 en = A valid current or last known location is needed to load nearby rain forecasts.
 ar = يلزم موقع حالي أو آخر موقع معروف صالح لعرض توقعات الأمطار القريبة.
 
-[mikshat_rain_history_unavailable]
-comment = Mikshat outdoor tools, observations and offline regional data
-tags = apple-maps
-en = Observed rain history is unavailable. A radar provider with Saudi coverage and a 24-hour archive has not been configured, or its feed could not be reached.
-ar = سجل الأمطار المرصودة غير متاح. لم يُهيأ مزود رادار يغطي السعودية مع أرشيف 24 ساعة، أو تعذر الوصول إلى بياناته.
-
 [mikshat_rain_forecast_unavailable]
 comment = Mikshat outdoor tools, observations and offline regional data
 tags = apple-maps
 en = No rain forecast is available for this period. Connect to the internet or download weather for a covered area.
 ar = لا تتوفر توقعات أمطار لهذه الفترة. اتصل بالإنترنت أو نزّل أحوال الطقس لمنطقة تغطي موقعك.
-
-[mikshat_rain_rate_legend]
-comment = Mikshat outdoor tools, observations and offline regional data
-tags = apple-maps
-en = Rain rate (mm/h): 0 · 1 · 5 · 10 · 20+
-ar = شدة المطر (ملم/ساعة): 0 · 1 · 5 · 10 · +20
 
 [mikshat_rain_amount_legend]
 comment = Mikshat outdoor tools, observations and offline regional data
