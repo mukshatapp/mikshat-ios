@@ -5,9 +5,11 @@ conditional builds, without UIKit or network requests:
 SWIFTC=/path/to/swiftc python3 mikshat/tests/rain-imagery/run.py
 ```
 
-The runner supports macOS and Linux Swift toolchains. It uses a temporary writable module cache by default;
-set `SWIFT_MODULE_CACHE_PATH` to reuse a selected writable cache. It copies only the test entry point to
-a temporary directory and compiles the original production Swift sources. It does not substitute model logic.
+The runner supports macOS and Linux Swift toolchains. On macOS it uses a temporary Swift package,
+following the subscription test runner, so the selected Xcode supplies XCTest's framework and runtime
+search paths. Exact copies of the production sources and unchanged test methods run in both Release
+and Debug. Linux retains the direct compiler/XCTMain path and its temporary writable module cache;
+set `SWIFT_MODULE_CACHE_PATH` to reuse a selected writable cache. Neither path substitutes model logic.
 
 The cases cover official Google endpoint/request fields, session expiry and redacted descriptions, viewport
 validity and attribution coverage reuse, observed history cutoff and missing periods, invalid/duplicate feed

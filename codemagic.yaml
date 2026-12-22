@@ -502,6 +502,7 @@ workflows:
         script: |
           set -euo pipefail
           python3 -m unittest discover -s mikshat/tests/live-google -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/rain-imagery -p 'test_*.py'
           python3 mikshat/tests/rain-imagery/run.py
       - name: Verify actual live imagery inside the Release iPhone Simulator app
         script: |

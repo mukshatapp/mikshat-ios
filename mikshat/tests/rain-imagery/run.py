@@ -5,7 +5,32 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+
+
+def run_macos_tests(root, temporary, swiftc, test_source, production):
+    # Follow subscriptions/run.sh: SwiftPM supplies the selected Xcode's XCTest
+    # framework, Swift support libraries and runtime search paths on macOS.
+    tests = temporary / "Tests/MikshatRainImageryTests"
+    tests.mkdir(parents=True)
+    for source in production:
+        (tests / Path(source).name).write_bytes((root / source).read_bytes())
+    (tests / "MikshatRainImageryTests.swift").write_text(test_source)
+    (temporary / "Package.swift").write_text('''// swift-tools-version: 5.9
+import PackageDescription
+let package = Package(
+  name: "MikshatRainImagery",
+  platforms: [.macOS(.v12)],
+  targets: [.testTarget(name: "MikshatRainImageryTests")],
+  swiftLanguageVersions: [.v5]
+)
+''')
+    environment = dict(os.environ, SWIFT_EXEC=swiftc)
+    swift = str(Path(swiftc).with_name("swift"))
+    for configuration in ("release", "debug"):
+        subprocess.run([swift, "test", "--package-path", str(temporary), "--configuration", configuration],
+                       cwd=root, env=environment, check=True)
 
 
 def main():
@@ -27,6 +52,9 @@ def main():
     ]
     with tempfile.TemporaryDirectory(prefix="mikshat-rain-imagery-tests-") as temporary:
         temporary = Path(temporary)
+        if sys.platform == "darwin":
+            run_macos_tests(root, temporary, swiftc, test_source, production)
+            return
         runner = temporary / "RainImageryTests.swift"
         runner.write_text(test_source + "\n@main struct RainImageryTestMain {\n"
                           + "  static func main() { XCTMain([testCase([\n"
