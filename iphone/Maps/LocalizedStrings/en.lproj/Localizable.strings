@@ -1864,7 +1864,7 @@
 "mikshat_google_bundled_maps_note" = "Your existing downloaded maps and the four bundled supplementary maps remain available offline.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_title" = "Rain radar and forecast";
+"mikshat_rain_title" = "Rainfall forecast";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_past24" = "Past 24 hours";
@@ -1888,7 +1888,7 @@
 "mikshat_rain_observed_note" = "Observed rain data. Playback shows available timestamps only; missing periods are not filled.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_forecast_note" = "Hourly model samples for this area, not observed radar. Each amount belongs to the interval shown; points do not imply detailed coverage between them.";
+"mikshat_rain_forecast_note" = "Hourly forecasts for this area. Amounts apply to the displayed interval; available points do not imply detailed coverage between them.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_location_needed" = "A valid current or last known location is needed to load nearby rain forecasts.";

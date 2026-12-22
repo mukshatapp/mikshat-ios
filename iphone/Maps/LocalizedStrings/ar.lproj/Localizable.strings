@@ -1864,13 +1864,13 @@
 "mikshat_google_bundled_maps_note" = "الخرائط الحالية التي نزلتها والخرائط الإضافية الأربع المرفقة تبقى متاحة دون إنترنت.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_title" = "رادار الأمطار والتوقعات";
+"mikshat_rain_title" = "توقعات الأمطار";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_past24" = "آخر 24 ساعة";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_next5" = "التوقعات 5 أيام";
+"mikshat_rain_next5" = "الأيام الخمسة القادمة";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_timeline" = "الخط الزمني للأمطار";
@@ -1888,7 +1888,7 @@
 "mikshat_rain_observed_note" = "بيانات أمطار مرصودة. يعرض التشغيل الأوقات المتاحة فقط دون استكمال الفترات المفقودة.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_forecast_note" = "عينات توقعات ساعية للمنطقة وليست رادارًا مرصودًا. الكمية للفترة المعروضة، والنقاط لا تعني تغطية تفصيلية بينها.";
+"mikshat_rain_forecast_note" = "توقعات ساعية للمنطقة. الكمية للفترة المعروضة، والنقاط المتاحة لا تعني تغطية تفصيلية بينها.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_location_needed" = "يلزم موقع حالي أو آخر موقع معروف صالح لعرض توقعات الأمطار القريبة.";
