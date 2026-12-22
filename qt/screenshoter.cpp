@@ -119,7 +119,7 @@ Screenshoter::Screenshoter(ScreenshotParams const & screenshotParams, Framework 
   , m_widget(widget)
 {
   m_framework.GetStorage().Subscribe(std::bind(&Screenshoter::OnCountryChanged, this, std::placeholders::_1),
-                                     [](storage::CountryId const &, downloader::Progress const &) {});
+                                     [](storage::CountryId const &, storage::Progress const &) {});
 }
 
 void Screenshoter::Start()

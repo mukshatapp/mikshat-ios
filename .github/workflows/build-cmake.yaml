@@ -232,13 +232,27 @@ jobs:
         env:
           QT_QPA_PLATFORM: ${{ runner.os == 'Linux' && 'xcb' || runner.os == 'macOS' && 'cocoa' || 'offscreen' }}
           LIBGL_ALWAYS_SOFTWARE: ${{ runner.os == 'Linux' && 'true' || '' }}
+          MIKSHAT_SUPPLEMENTARY_MAPS_DIR: ${{ github.workspace }}/iphone/Maps/Resources/Mikshat/SupplementaryMaps
+          MIKSHAT_GPU_ARTIFACTS_DIR: ${{ github.workspace }}/build/outdoor-gpu-evidence/images
         run: |
+          mkdir -p build/outdoor-gpu-evidence/images
           if [[ "$RUNNER_OS" == 'Linux' ]]; then
             # Tests recreate QApplication; prevent resets between display connections.
-            xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' ctest --preset "$PRESET_DRAPE" --verbose
+            xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' ctest --preset "$PRESET_DRAPE" --verbose \
+              --output-log "$GITHUB_WORKSPACE/build/outdoor-gpu-evidence/ctest.log"
           else
-            ctest --preset "$PRESET_DRAPE" --verbose
+            ctest --preset "$PRESET_DRAPE" --verbose \
+              --output-log "$GITHUB_WORKSPACE/build/outdoor-gpu-evidence/ctest.log"
           fi
+
+      - name: Preserve native rendering evidence
+        if: ${{ always() && matrix.environment.run-tests != 'OFF' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: CMake-rendering-${{ matrix.environment.os }}-${{ matrix.environment.cc }}-${{ matrix.cmake-build-type }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/outdoor-gpu-evidence/
+          if-no-files-found: warn
+          retention-days: 7
 
       # Reconfigure after the existing tests so they keep their development paths.
       - name: Build Windows direct staging variant

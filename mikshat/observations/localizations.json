@@ -1,0 +1,206 @@
+{
+  "mikshat_observation_spring": {
+    "ar": "مناطق الربيع",
+    "en": "Spring areas"
+  },
+  "mikshat_observation_water": {
+    "ar": "مناقع الماء",
+    "en": "Water pools"
+  },
+  "mikshat_observation_loading": {
+    "ar": "جارٍ البحث عن الرصدات المتاحة…",
+    "en": "Searching available observations…"
+  },
+  "mikshat_observation_location_needed": {
+    "ar": "يلزم موقع حالي صالح للبحث عن المناطق القريبة.",
+    "en": "A current valid location is needed to find nearby areas."
+  },
+  "mikshat_observation_provider_unavailable": {
+    "ar": "مصدر رصد الربيع والماء غير متاح حاليًا. تبقى المناطق المحفوظة قابلة للبحث دون إنترنت.",
+    "en": "The spring and water observation source is unavailable. Downloaded areas remain searchable offline."
+  },
+  "mikshat_observation_updated": {
+    "ar": "تحديث البيانات: %@",
+    "en": "Data updated: %@"
+  },
+  "mikshat_observation_observed": {
+    "ar": "تاريخ الرصد: %@",
+    "en": "Observation date: %@"
+  },
+  "mikshat_observation_rain": {
+    "ar": "آخر أمطار مسجلة: %@",
+    "en": "Last recorded rain: %@"
+  },
+  "mikshat_observation_rain_source": {
+    "ar": "مصدر الأمطار: %@",
+    "en": "Rain source: %@"
+  },
+  "mikshat_observation_density": {
+    "ar": "كثافة الاخضرار المقدرة: %@",
+    "en": "Estimated greenness density: %@"
+  },
+  "mikshat_observation_density_light": {
+    "ar": "خفيفة",
+    "en": "Light"
+  },
+  "mikshat_observation_density_moderate": {
+    "ar": "متوسطة",
+    "en": "Moderate"
+  },
+  "mikshat_observation_density_dense": {
+    "ar": "كثيفة",
+    "en": "Dense"
+  },
+  "mikshat_observation_density_unknown": {
+    "ar": "غير معروفة",
+    "en": "Unknown"
+  },
+  "mikshat_observation_trend": {
+    "ar": "التغير: %@",
+    "en": "Trend: %@"
+  },
+  "mikshat_observation_trend_increasing": {
+    "ar": "متزايد",
+    "en": "Increasing"
+  },
+  "mikshat_observation_trend_stable": {
+    "ar": "مستقر",
+    "en": "Stable"
+  },
+  "mikshat_observation_trend_decreasing": {
+    "ar": "متناقص",
+    "en": "Decreasing"
+  },
+  "mikshat_observation_trend_receding": {
+    "ar": "متراجع",
+    "en": "Receding"
+  },
+  "mikshat_observation_trend_unknown": {
+    "ar": "غير معروف",
+    "en": "Unknown"
+  },
+  "mikshat_observation_area": {
+    "ar": "المساحة التقريبية: %@",
+    "en": "Approximate area: %@"
+  },
+  "mikshat_observation_quality": {
+    "ar": "جودة الرصد: %@",
+    "en": "Observation quality: %@"
+  },
+  "mikshat_observation_quality_good": {
+    "ar": "جيدة",
+    "en": "Good"
+  },
+  "mikshat_observation_quality_moderate": {
+    "ar": "متوسطة",
+    "en": "Moderate"
+  },
+  "mikshat_observation_quality_low": {
+    "ar": "منخفضة",
+    "en": "Low"
+  },
+  "mikshat_observation_quality_unknown": {
+    "ar": "غير معروفة",
+    "en": "Unknown"
+  },
+  "mikshat_observation_unknown": {
+    "ar": "غير معروف",
+    "en": "Unknown"
+  },
+  "mikshat_observation_old": {
+    "ar": "الرصد قديم؛ قد تختلف حالة الموقع الآن.",
+    "en": "This observation is old; conditions may have changed."
+  },
+  "mikshat_observation_cached": {
+    "ar": "بيانات مخزنة من بحث سابق؛ ليست رصدًا حيًا.",
+    "en": "Cached from an earlier search; this is not live monitoring."
+  },
+  "mikshat_observation_saved_coverage": {
+    "ar": "البحث ضمن المناطق المحفوظة فقط؛ قد تكون التغطية جزئية.",
+    "en": "Searching downloaded areas only; coverage may be partial."
+  },
+  "mikshat_observation_no_results": {
+    "ar": "لا توجد رصدات موثوقة مطابقة ضمن نطاق البحث المتاح.",
+    "en": "No matching reliable observations in the available search area."
+  },
+  "mikshat_observation_refresh_failed": {
+    "ar": "تعذر التحديث. تظهر البيانات السابقة مع تاريخها.",
+    "en": "Refresh failed. Earlier data is shown with its dates."
+  },
+  "mikshat_observation_water_caution": {
+    "ar": "الرصد لا يحدد عمق الماء أو سلامة العبور.",
+    "en": "This observation does not indicate water depth or crossing safety."
+  },
+  "mikshat_observation_offline_title": {
+    "ar": "الربيع والماء دون إنترنت",
+    "en": "Spring and water offline"
+  },
+  "mikshat_observation_download_region": {
+    "ar": "اختيار منطقة وتحميل بياناتها",
+    "en": "Select an area and download its data"
+  },
+  "mikshat_observation_offline_info": {
+    "ar": "حمّل رصدات الربيع ومناقع الماء وبيانات البحث لمنطقة محددة. الحد الأقصى ٢٥٬٠٠٠ كم² للمنطقة.",
+    "en": "Download spring and water observations and search metadata for a selected area. Maximum area: 25,000 km²."
+  },
+  "mikshat_observation_offline_footer": {
+    "ar": "تتضمن المناطق المحفوظة الرصدات وتواريخها وبيانات البحث، ولا تتضمن خريطة الأساس. تبقى حتى تحذفها. حذف منطقة لا يحذف المفضلة أو المسارات أو الخرائط. اسحب المنطقة لتحديثها أو حذفها.",
+    "en": "Saved areas contain observations, dates and search data, without the base map. They remain until deleted. Deleting an area preserves favorites, tracks and maps. Swipe an area to refresh or delete it."
+  },
+  "mikshat_observation_pack_count": {
+    "ar": "عدد الرصدات: %@",
+    "en": "Observations: %@"
+  },
+  "mikshat_observation_saved_at": {
+    "ar": "تاريخ الحفظ: %@",
+    "en": "Saved: %@"
+  },
+  "mikshat_observation_refresh": {
+    "ar": "تحديث",
+    "en": "Refresh"
+  },
+  "mikshat_observation_downloading": {
+    "ar": "جارٍ حفظ بيانات المنطقة…",
+    "en": "Saving area data…"
+  },
+  "mikshat_observation_downloaded": {
+    "ar": "اكتملت العملية.",
+    "en": "Completed."
+  },
+  "mikshat_observation_cancelled": {
+    "ar": "أُلغي التحميل. تبقى أي نسخة سابقة محفوظة.",
+    "en": "Download cancelled. Any previous saved version is preserved."
+  },
+  "mikshat_observation_saudi_only": {
+    "ar": "تتوفر هذه الميزة داخل السعودية أولًا. اختر منطقة داخل السعودية.",
+    "en": "This feature supports Saudi Arabia first. Select an area inside Saudi Arabia."
+  },
+  "mikshat_observation_region_large": {
+    "ar": "المنطقة كبيرة. اختر منطقة لا تتجاوز ٢٥٬٠٠٠ كم².",
+    "en": "This area is too large. Select an area of 25,000 km² or less."
+  },
+  "mikshat_observation_name_invalid": {
+    "ar": "أدخل اسمًا للمنطقة لا يتجاوز ١٠٠ حرف.",
+    "en": "Enter an area name of up to 100 characters."
+  },
+  "mikshat_observation_storage_limit": {
+    "ar": "بلغت حد التخزين: ٢٥ منطقة أو ٢٠٠ م.ب. احذف منطقة محفوظة ثم أعد المحاولة.",
+    "en": "Storage limit reached: 25 areas or 200 MB. Delete a saved area and try again."
+  },
+  "mikshat_observation_package_missing": {
+    "ar": "هذه المنطقة المحفوظة لم تعد متاحة.",
+    "en": "This downloaded area is no longer available."
+  },
+  "mikshat_observation_network_error": {
+    "ar": "تعذر الاتصال بمصدر الرصد. تحقق من الاتصال وأعد المحاولة.",
+    "en": "Could not reach the observation source. Check your connection and try again."
+  },
+  "mikshat_observation_invalid_data": {
+    "ar": "تعذر قبول بيانات الرصد من المصدر. بقيت أي بيانات محفوظة سابقة كما هي.",
+    "en": "The source observation data could not be accepted. Any previously saved data is preserved."
+  },
+  "mikshat_observation_storage_error": {
+    "ar": "تعذر قراءة بيانات المنطقة أو حفظها. تحقق من المساحة المتاحة وأعد المحاولة.",
+    "en": "Could not read or save area data. Check available storage and try again."
+  }
+}

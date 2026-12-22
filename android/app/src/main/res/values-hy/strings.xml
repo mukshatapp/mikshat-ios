@@ -15,7 +15,7 @@
     <string name="downloading">Ներբեռնում…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Կիլոմետրեր</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Մղոններ</string>
     <!-- Update maps later button text -->
     <string name="later">Ավելի ուշ</string>
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">Ընթացիկ դիրքն անհայտ է:</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">կմ/ժ</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">մղ/ժ</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ժ</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">ր</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">օ</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">վ</string>
     <string name="placepage_more_button">Ավելին</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -730,9 +735,11 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Չեղարկել ընտրությունը</string>
     <string name="select_list">Ընտրել ցուցակը</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Հորիզոնականներ</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
     <string name="isolines_activation_error_dialog">Հորիզոնականների ակտիվացումը պահանջում է ներբեռնել այս տարածքի քարտեզի տվյալները</string>
-    <string name="isolines_location_error_dialog">Հորիզոնականները դեռ հասանելի չեն այս տարածքում</string>
+    <string name="isolines_location_error_dialog">Թարմացրեք այս տարածաշրջանը՝ հորիզոնականները տեսնելու համար</string>
     <string name="elevation_profile_ascent">Վերելք</string>
     <string name="elevation_profile_descent">Վայրէջք</string>
     <string name="elevation_profile_min_elevation">Նվազգ. բարձրություն</string>

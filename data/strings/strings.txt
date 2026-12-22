@@ -541,7 +541,7 @@ zh-Hant = 以後再說
 
 [search]
 comment = View and button titles for accessibility. Also used in iPhone home screen quick actions.
-tags = android-app,android-libs-car,apple-infoplist,apple-maps,qt
+tags = android-app,android-libs-car,apple-maps,qt
 en = Search
 af = Soek
 ar = البحث
@@ -1073,7 +1073,7 @@ zh-Hant = 關於 Organic Maps
 
 [about_headline]
 comment = Text in About screen
-tags = android-app,apple-maps
+tags = android-app
 en = Free for everyone, made with love
 af = Gratis vir almal, gemaak met liefde
 ar = مجاني للجميع ، مصنوع من الحب
@@ -2355,7 +2355,7 @@ zh-Hant = 書籤
 
 [bookmarks_and_tracks]
 comment = "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions.
-tags = android-app,apple-infoplist,apple-maps,qt
+tags = android-app,apple-maps,qt
 en = Bookmarks and Tracks
 af = Boekmerke en paaie
 ar = المفضلة والمسارات
@@ -2415,7 +2415,7 @@ zh-Hant = 書籤和軌跡
 
 [name]
 comment = Add bookmark dialog - bookmark name
-tags = android-app,qt
+tags = android-app,qt,apple-maps
 en = Name
 af = Adres
 ar = الاسم
@@ -5511,7 +5511,7 @@ zh-Hant = 我在 Organic Maps 上的位置
 
 [share_place_subject]
 comment = Email subject when sharing a place. %1$@ is the place name or address.
-tags = android-app,apple-maps,qt
+tags = android-app,qt
 en = %1$@ on Organic Maps
 af = %1$@ op Organic Maps
 ar = %1$@ على Organic Maps
@@ -5570,7 +5570,7 @@ zh-Hant = %1$@ - Organic Maps
 
 [share_place_subject_default]
 comment = Email subject when sharing a place that has no name or address.
-tags = android-app,apple-maps,qt
+tags = android-app,qt
 en = A place on Organic Maps
 af = 'n Plek op Organic Maps
 ar = مكان على Organic Maps
@@ -8825,7 +8825,7 @@ zh-Hant = 版權
 
 [report_a_bug]
 comment = Text in menu + Button in the main Help dialog. Used in home screen quick actions.
-tags = android-app,apple-infoplist,apple-maps
+tags = android-app,apple-maps
 en = Report a bug
 af = Rapporteer ’n fout
 ar = الإبلاغ عن خطأ
@@ -27475,7 +27475,7 @@ zh-Hans = 底部显示
 zh-Hant = 顯示在底部
 
 [enable_logging_warning_message]
-tags = android-app,apple-maps
+tags = android-app
 en = Enable this option temporarily to record and manually send detailed diagnostic logs about your issue to us using "Report a bug" in the Help dialog. Logs may include location info.
 af = Aktiveer hierdie opsie tydelik om ’n gedetailleerde diagnosestaat van u probleem op te neem en handmatig na ons te stuur d.m.v. die “Rapporteer ’n fout” in die Help-dialoog. Sulke state kan liggingsinligting bevat.
 ar = هذا الخيار يقوم ببدأ تسجيل سجلات التطبيق لإغراض التشخيصة. يمكن أن يكون مفيدًا لفريق الدعم الخاص بنا لحل المشاكل التي تواجهكم داخل التطبيق. قم بتفعيل هذا الخيار بشكل مؤقت فقط في حالة طلب الدعم من Organic Maps.
@@ -36219,9 +36219,68 @@ vi = Hãy chọn điểm đầu hoặc điểm cuối của tuyến gần với 
 zh-Hans = 选择地铁站附近的起点和终点
 zh-Hant = 選擇捷運站附近的起點和終點
 
+[button_layer_isolines]
+comment = Contour-lines layer label on Android and desktop
+tags = android-app,qt
+en = Contour Lines
+af = Kontoerlyne
+ar = تضاريس
+ast = Curves de nivel
+az = Ərazi
+be = Рэльеф
+bg = Терен
+ca = Corbes de nivell
+cs = Terén
+cy = Llinellau cyfuchlin
+da = Konturlinjer
+de = Höhenlinien
+el = Υψομετρικά
+es = Alturas
+es-MX = Líneas de contorno
+et = Kontuurjooned
+eu = Sestra kurbak
+fa = خط تراز
+fi = Maasto
+fr = Terrain
+gl = Curvas de nivel
+he = קווי מתאר
+hi = रूप रेखा लाइंस
+hr = Izohipse
+hu = Szintvonalak
+hy = Հորիզոնականներ
+id = Isometrik
+is = Hæðarlínur
+it = Curve di livello
+ja = 地形
+ko = 지형
+lo = ເສັ້ນລະດັບຄວາມສູງ
+lt = Reljefas
+lv = Reljefa līnijas
+mr = भूप्रदेश
+mt = Linji tal-Contour
+nb = Høyder
+nl = Contourlijnen
+pl = Poziomice
+pt = Terreno
+pt-BR = Relevo
+ro = Înălțimi
+ru = Высоты
+sk = Terén
+sl = Plastnice
+sq = Vija Konture
+sr = Изолиније
+sv = Terräng
+sw = Topografia
+th = ความสูง
+tr = İzohipsler
+uk = Висоти
+vi = Độ cao
+zh-Hans = 等高线
+zh-Hant = 等高線
+
 [button_layer_terrain]
 comment = Layers menu: label of the 3D terrain layer button
-tags = android-app,apple-maps,qt
+tags = apple-maps
 en = 3D Terrain
 af = 3D-terrein
 ar = تضاريس ثلاثية الأبعاد
@@ -36277,6 +36336,64 @@ uk = 3D-рельєф
 vi = Địa hình 3D
 zh-Hans = 3D 地形
 zh-Hant = 3D 地形
+
+[isolines_activation_error_dialog]
+comment = Android contour-lines activation requires the map for the selected area
+tags = android-app
+en = Activating contour lines requires downloading map data for this area
+af = Om kontoerlyne te aktiveer moet u kaartdata vir hierdie area aflaai
+ar = لتفعيل الطبقة الطبوغرافية واستخدامها ، يرجى تحديث أو تنزيل خريطة المنطقة
+az = Ərazi qatını aktivləşdirmək və istifadə etmək üçün xəritəni yeniləyin və ya endirin
+be = Каб задзейнічаць лініі рэльефу, трэба абнавіць мапу гэтага рэгіёна
+bg = За да активирате и използвате топографския слой, моля, актуализирайте или изтеглете картата на района
+ca = Per a activar i usar la capa topogràfica, actualitzeu o baixeu el mapa de l’àrea
+cs = Chcete-li aktivovat a používat topografickou vrstvu, prosím aktualizujte nebo si stáhněte mapu oblasti
+cy = Mae actifadu llinellau cyfuchlin yn gofyn am lawrlwytho data map ar gyfer yr ardal hon
+da = Aktivering af konturlinjer kræver download af kortdata for dette område
+de = Um die Höhenlinien nutzen zu können, aktualisiere die Karte des betreffenden Gebiets oder lade diese herunter
+el = Για να χρησιμοποιήσετε υψομετρικές γραμμές, ενημερώστε ή κατεβάστε τον χάρτη της επιθυμητής περιοχής
+es = Para usar las curvas de nivel, actualice o descargue el mapa del área deseada
+es-MX = Para usar la altitud de relieve, actualice o descargue el mapa del área deseada
+et = Topograafilise kihi aktiveerimiseks ja kasutamiseks laadi alla piirkonna kaart
+eu = Sestra kurbak erabiltzeko, eguneratu edo deskargatu nahi duzun eremuko mapa
+fa = برای فعال سازی و استفاده از لایه توپوگرافی نقشه منطقه را به روزرسانی یا دانلود کنید
+fi = Päivitä tai lataa haluamasi alueen kartta käyttääksesi korkeuskäyriä
+fr = Pour activer et utiliser la couche topographique, mettez à jour ou téléchargez la carte de l'endroit désiré
+gl = Para usar as curvas de nivel, actualice ou descargue o mapa da área desexada
+he = כדי להפעיל קווי מתאר יש להוריד את המפה לאזור זה
+hi = कॉन्टूर लाइनों को सक्रिय करने के लिए इस क्षेत्र का नक्शा डेटा डाउनलोड करना आवश्यक है।
+hr = Aktiviranje izohipsa zahtijeva preuzimanje podataka karte za ovo područje
+hu = A szintvonalak aktiválásához a terület térképadatainak letöltése szükséges
+hy = Հորիզոնականների ակտիվացումը պահանջում է ներբեռնել այս տարածքի քարտեզի տվյալները
+id = Untuk mengaktifkan dan menggunakan lapisan topografi, silakan perbarui atau unduh peta area
+is = Til að virkja hæðarlínur þarf að sækja kortagögn fyrir þetta svæði
+it = Per attivare le curve di livello devi aggiornare o scaricare la mappa dell'area interessata
+ja = 地形レイヤーを使用するには、このエリアのマップを更新もしくはダウンロードしてください
+ko = 지형 레이어를 활성화하고 사용하려면 해당 지역의 지도를 업데이트하거나 다운로드하십시오
+lo = ການເປີດໃຊ້ເສັ້ນລະດັບຄວາມສູງຕ້ອງດາວໂຫລດຂໍ້ມູນແຜນທີ່ສຳລັບພາກພື້ນນີ້
+lt = Atsisiųskite vietovės žemėlapį, jei norite aktyvinti ir naudoti reljefo sluoksnį
+lv = Reljefa līniju parādīšanai nepieciešamas lejupielādēt šī reģiona karti
+mr = भूस्वरूप स्तर वापरण्यासाठी कृपया नकाशा डाउनलोड किंवा अद्ययावत करा
+mt = L-attivazzjoni tal-linji tal-contour teħtieġ it-tniżżil tad-dejta tal-mappa għal din iż-żona
+nb = For å bruke høydekurver oppdater eller last opp kartet til nødvendig område
+nl = Als u gebruik wilt maken van hoogtelijnen, moet u de kaart van het gewenste gebied bijwerken of downloaden
+pl = Do skorzystania z poziomic, pobierz mapę tego obszaru.
+pt = Para ativar e usar a camada Terreno, por favor atualize ou descarregue o mapa da área
+pt-BR = Para ativar e usar a camada Relevo, atualize ou baixe o mapa da região
+ro = Pentru a activa și utiliza stratul topografic actualizează sau descarcă harta zonei
+ru = Чтобы воспользоваться линиями высот, обновите или загрузите карту нужной местности
+sk = Ak chcete aktivovať a používať topografickú vrstvu, aktualizujte alebo stiahnite mapu oblasti
+sl = Aktiviranje plastnic zahteva prenos podatkov zemljevida za to območje
+sq = Aktivizimi i vijave të konturit kërkon shkarkimin e të dhënave të hartës për këtë zonë
+sr = Приказивање изолинија захтева преузмање података са мапе за ову област
+sv = Om du vill använda höjdlinjer, uppdatera eller ladda ner en karta över önskat område
+sw = Kuamilisha na kutumia tabaka la nchi tafadhali sasisha au pakua ramani ya eneo hilo
+th = ในการเปิดใช้งานเลเยอร์แผนที่ภูมิประเทศโปรดอัปเดตหรือดาวน์โหลดแผนที่ของบริเวณนั้น
+tr = Arazi katmanını etkinleştirmek ve kullanmak için lütfen haritayı güncelleyin veya indirin
+uk = Щоб скористатися лініями висот, оновіть чи завантажте мапу потрібної місцевості
+vi = Để sử dụng các đường chỉ độ cao, hãy cập nhật hoặc tải xuống bản đồ của khu vực bạn mong muốn
+zh-Hans = 如需使用等高线，请更新或下载所需区域的地图
+zh-Hant = 如需使用等高線，請更新或下載所需區域的地圖
 
 [isolines_location_error_dialog]
 tags = android-app,apple-maps
@@ -38339,7 +38456,7 @@ zh-Hant = 您現在正在手機螢幕上使用 Organic Maps
 
 [car_used_on_the_car_screen]
 comment = Text on the phone placeholder screen that maps are displayed on the car screen
-tags = android-app,apple-maps
+tags = android-app
 en = You are now using Organic Maps on the car screen
 af = Jy gebruik nou Organic Maps op die motor se skerm
 ar = أنت تستخدم الآن Organic Maps على شاشة السيارة
@@ -39725,136 +39842,6 @@ uk = Для найбільш точної навігації ми рекомен
 vi = Để điều hướng chính xác nhất, chúng tôi khuyên bạn nên tắt chế độ tiết kiệm năng lượng trong cài đặt pin của điện thoại.
 zh-Hans = 为了获得最准确的导航，我们建议在手机电池设置中停用省电模式。
 zh-Hant = 為了獲得最準確的導航，我們建議在手機電池設定中停用省電模式。
-
-[background_recording_warning_title]
-comment = Title of the one-time warning about battery optimization when starting track recording on Android.
-tags = android-app
-en = Background Recording Alert
-af = Waarskuwing oor agtergrondopname
-ar = تنبيه تسجيل المسار في الخلفية
-ast = Avisu de grabación en segundu planu
-az = Arxa planda qeyd barədə xəbərdarlıq
-be = Папярэджанне аб запісе ў фонавым рэжыме
-bg = Предупреждение за запис във фонов режим
-bn = ব্যাকগ্রাউন্ডে রেকর্ডিংয়ের সতর্কতা
-ca = Alerta d'enregistrament en segon pla
-cs = Upozornění na záznam na pozadí
-cy = Rhybudd recordio yn y cefndir
-da = Advarsel om optagelse i baggrunden
-de = Warnung zur Track-Aufzeichnung im Hintergrund
-el = Ειδοποίηση εγγραφής στο παρασκήνιο
-es = Alerta de grabación en segundo plano
-et = Taustsalvestuse hoiatus
-eu = Atzeko planoko grabazioaren abisua
-fa = هشدار ضبط در پس‌زمینه
-fi = Varoitus taustatallennuksesta
-fr = Alerte d’enregistrement en arrière-plan
-gl = Alerta de gravación en segundo plano
-he = התראה על הקלטה ברקע
-hi = बैकग्राउंड में ट्रैक रिकॉर्डिंग की चेतावनी
-hr = Upozorenje o snimanju staze u pozadini
-hu = Figyelmeztetés a háttérben történő nyomvonalrögzítésre
-hy = Հետին պլանում գրանցման նախազգուշացում
-ia = Aviso de registration in secunde plano
-id = Peringatan Perekaman Jalur di Latar Belakang
-is = Viðvörun um skráningu í bakgrunni
-it = Avviso di registrazione in background
-ja = バックグラウンド記録に関する警告
-ko = 백그라운드 트랙 기록 알림
-lo = ແຈ້ງເຕືອນການບັນທຶກໃນພື້ນຫຼັງ
-lt = Įspėjimas apie įrašymą fone
-lv = Brīdinājums par ierakstīšanu fonā
-ml = പശ്ചാത്തല റെക്കോർഡിംഗ് മുന്നറിയിപ്പ്
-mr = पार्श्वभूमीतील ट्रॅक रेकॉर्डिंगबाबत इशारा
-mt = Twissija dwar ir-reġistrazzjoni fl-isfond
-nb = Varsel om opptak i bakgrunnen
-nl = Waarschuwing voor trackopname op de achtergrond
-oc = Alèrta d'enregistrament en rèireplan
-pa = ਪਿਛੋਕੜ ਵਿੱਚ ਰਿਕਾਰਡਿੰਗ ਬਾਰੇ ਚੇਤਾਵਨੀ
-pl = Ostrzeżenie o rejestrowaniu śladu w tle
-pt = Aviso de gravação em segundo plano
-pt-BR = Alerta de gravação em segundo plano
-ro = Alertă privind înregistrarea în fundal
-ru = Предупреждение о фоновой записи
-sk = Upozornenie na záznam trasy na pozadí
-sl = Opozorilo o snemanju v ozadju
-sq = Paralajmërim për regjistrimin në sfond
-sr = Упозорење о снимању путање у позадини
-sv = Varning om spårinspelning i bakgrunden
-sw = Onyo kuhusu urekodi wa njia chinichini
-te = నేపథ్య రికార్డింగ్ హెచ్చరిక
-th = คำเตือนการบันทึกในโหมดพื้นหลัง
-tr = Arka Planda İz Kaydı Uyarısı
-uk = Попередження про фоновий запис
-vi = Cảnh báo ghi lộ trình trong nền
-zh-Hans = 后台轨迹记录提醒
-zh-Hant = 背景軌跡記錄提醒
-
-[background_recording_warning_message]
-comment = One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings.
-tags = android-app
-en = To prevent track recording from stopping when the screen is off, please exclude Organic Maps from battery optimization. On Samsung devices, add it to the "Never sleeping apps" list.
-af = Om te verhoed dat die spooropname stop wanneer die skerm af is, sluit Organic Maps asseblief van batteryoptimalisering uit. Voeg die toepassing op Samsung-toestelle by die lys “Toepassings wat nooit slaap nie”.
-ar = لمنع توقف تسجيل المسار عند إيقاف تشغيل الشاشة، يرجى استبعاد Organic Maps من عملية تحسين استهلاك البطارية. على أجهزة Samsung، أضفه إلى قائمة «التطبيقات التي لا تدخل في وضع السكون أبدًا».
-ast = Pa evitar que la grabación del trayeutu se pare cuando la pantalla tea apagada, desactiva la optimización de la batería pa Organic Maps. Nos preseos Samsung, amiesta Organic Maps a la llista «Aplicaciones que nunca entren en suspensión».
-az = Ekran söndürüldükdə marşrutun qeydinin dayanmaması üçün Organic Maps-i batareya optimallaşdırmasından istisna edin. Samsung cihazlarında onu «Heç vaxt yuxu rejiminə keçməyən tətbiqlər» siyahısına əlavə edin.
-be = Каб запіс трэка не перарываўся пры выключаным экране, адключыце аптымізацыю батарэі для Organic Maps. На прыладах Samsung дадайце праграму ў спіс «Праграмы, якія ніколі не спяць».
-bg = За да не се прекъсва записът на трака при изключен екран, изключете Organic Maps от оптимизацията на батерията. На устройствата Samsung добавете приложението в списъка „Приложения, които никога не преминават в режим на сън“.
-bn = স্ক্রিন বন্ধ থাকাকালীন ট্র্যাক রেকর্ডিং বন্ধ হওয়া রোধ করতে, অনুগ্রহ করে ব্যাটারি অপ্টিমাইজেশন থেকে Organic Maps বাদ দিন। Samsung ডিভাইসে এটিকে “কখনও স্লিপ মোডে যায় না এমন অ্যাপ” তালিকায় যোগ করুন।
-ca = Per evitar que l'enregistrament de la ruta s'aturi quan la pantalla està apagada, si us plau, excloeu Organic Maps de l'optimització de la bateria. Als dispositius Samsung, afegiu-lo a la llista "Aplicacions que no s'adormen mai".
-cs = Aby se záznam trasy nepřerušil při vypnutém displeji, vyřaďte aplikaci Organic Maps z optimalizace baterie. Na zařízeních Samsung ji přidejte do seznamu „Aplikace, které nikdy neusínají“.
-cy = I atal recordio'r llwybr rhag stopio pan fydd y sgrin wedi'i diffodd, eithrwch Organic Maps o optimeiddio'r batri. Ar ddyfeisiau Samsung, ychwanegwch ef at y rhestr "Apiau sy'n aros yn effro".
-da = For at forhindre, at sporoptagelsen stopper, når skærmen er slukket, skal du undtage Organic Maps fra batterioptimering. På Samsung-enheder skal du føje den til listen »Apps, der aldrig går i dvale«.
-de = Damit die Track-Aufzeichnung bei ausgeschaltetem Bildschirm nicht unterbrochen wird, nimm Organic Maps von der Akkuoptimierung aus. Füge die App auf Samsung-Geräten zur Liste „Apps, die nie im Standby sind“ hinzu.
-el = Για να αποτρέψετε τη διακοπή της καταγραφής διαδρομής όταν η οθόνη είναι απενεργοποιημένη, παρακαλούμε να εξαιρέσετε το Organic Maps από τη βελτιστοποίηση της μπαταρίας. Στις συσκευές Samsung, προσθέστε την εφαρμογή στη λίστα «Εφαρμογές που δεν τίθενται ποτέ σε κατάσταση αναστολής λειτουργίας».
-en-GB = To prevent track recording from stopping when the screen is off, please exclude Organic Maps from battery optimisation. On Samsung devices, add it to the "Never sleeping apps" list.
-es = Para evitar que la grabación del trayecto se detenga cuando la pantalla esté apagada, excluye Organic Maps de la optimización de la batería. En los dispositivos Samsung, añade la aplicación a la lista «Aplicaciones sin suspensión».
-es-MX = Para evitar que la grabación del trayecto se detenga cuando la pantalla esté apagada, excluye Organic Maps de la optimización de la batería. En los dispositivos Samsung, agrega la aplicación a la lista “Aplicaciones sin autosuspensión”.
-et = Et raja salvestamine ei katkeks, kui ekraan on välja lülitatud, jäta Organic Maps aku optimeerimisest välja. Samsungi seadmetes lisa see loendisse „Rakendused, mida ei panda kunagi unerežiimi“.
-eu = Pantaila itzalita dagoenean ibilbidearen grabazioa eten ez dadin, salbuetsi Organic Maps bateriaren optimizaziotik. Samsung gailuetan, gehitu aplikazioa «Inoiz lo moduan sartzen ez diren aplikazioak» zerrendara.
-fa = برای جلوگیری از توقف ضبط مسیر هنگام خاموش بودن صفحه‌نمایش، لطفاً Organic Maps را از بهینه‌سازی باتری مستثنی کنید. در دستگاه‌های Samsung، آن را به فهرست «برنامه‌هایی که هرگز به حالت خواب نمی‌روند» اضافه کنید.
-fi = Jotta reitin tallennus ei keskeydy näytön ollessa pois päältä, poista Organic Maps akun optimoinnin piiristä. Lisää sovellus Samsung-laitteissa luetteloon ”Sovellukset, joita ei siirretä lepotilaan”.
-fr = Pour éviter que l’enregistrement de la trace ne s’arrête lorsque l’écran est éteint, veuillez exclure Organic Maps de l’optimisation de la batterie. Sur les appareils Samsung, ajoutez l’application à la liste « Applications jamais en veille ».
-gl = Para evitar que a gravación do traxecto se interrompa cando a pantalla está apagada, exclúa Organic Maps da optimización da batería. Nos dispositivos Samsung, engada a aplicación á lista «Aplicacións que nunca entran en suspensión».
-he = כדי למנוע הפסקת הקלטת המסלול כשהמסך כבוי, אנא הוציאו את Organic Maps מהאופטימיזציה של הסוללה. במכשירי Samsung, הוסיפו אותה לרשימת "אפליקציות שלא נכנסות למצב שינה".
-hi = स्क्रीन बंद होने पर भी ट्रैक रिकॉर्डिंग जारी रखने के लिए, Organic Maps को बैटरी ऑप्टिमाइज़ेशन से बाहर रखें। Samsung डिवाइस पर इसे “कभी स्लीप मोड में न जाने वाले ऐप्स” की सूची में जोड़ें।
-hr = Kako se snimanje staze ne bi prekinulo kada je zaslon isključen, isključite aplikaciju Organic Maps iz optimizacije baterije. Na Samsung uređajima dodajte je na popis „Aplikacije koje nikada ne miruju“.
-hu = Annak érdekében, hogy a nyomvonalrögzítés ne álljon le a képernyő kikapcsolásakor, zárja ki az Organic Maps alkalmazást az akkumulátor-optimalizálásból. Samsung-eszközökön adja hozzá az alkalmazást a „Soha nem alvó alkalmazások” listájához.
-hy = Էկրանն անջատված ժամանակ հետագծի գրանցման ընդհատումից խուսափելու համար Organic Maps-ը բացառեք մարտկոցի օպտիմալացումից։ Samsung սարքերում այն ավելացրեք «Երբեք չքնող հավելվածներ» ցանկում։
-ia = Pro evitar que le registration del tracia se interrumpe quando le schermo es extinguite, exclude Organic Maps del optimisation del batteria. Sur dispositivos Samsung, adde lo al lista «Applicationes que nunquam dormi».
-id = Agar perekaman jalur tidak terhenti saat layar mati, kecualikan Organic Maps dari pengoptimalan baterai. Pada perangkat Samsung, tambahkan aplikasi ini ke daftar “Aplikasi yang tidak pernah tidur”.
-is = Til að skráning ferils stöðvist ekki þegar slökkt er á skjánum skaltu slökkva á rafhlöðubestun fyrir Organic Maps. Á Samsung-tækjum skaltu bæta forritinu við listann „Forrit sem sofna aldrei“.
-it = Per evitare che la registrazione della traccia si interrompa a schermo spento, escludi Organic Maps dall’ottimizzazione della batteria. Sui dispositivi Samsung, aggiungi l’app all’elenco «App mai in sospensione automatica».
-ja = 画面がオフのときにトラック記録が停止しないようにするには、Organic Mapsをバッテリー最適化の対象から除外してください。Samsung端末では、「自動的にスリープ状態にしないアプリ」リストに追加してください。
-ko = 화면이 꺼져 있을 때 트랙 기록이 중단되지 않도록 Organic Maps를 배터리 최적화 대상에서 제외해 주세요. Samsung 기기에서는 ‘절전 예외 앱’ 목록에 추가해 주세요.
-lo = ເພື່ອປ້ອງກັນບໍ່ໃຫ້ການບັນທຶກເສັ້ນທາງຢຸດເມື່ອໜ້າຈໍປິດ, ກະລຸນາຍົກເວັ້ນ Organic Maps ຈາກການປັບປຸງປະສິດທິພາບແບັດເຕີຣີ. ໃນອຸປະກອນ Samsung, ໃຫ້ເພີ່ມແອັບນີ້ໃສ່ລາຍການ «ແອັບທີ່ບໍ່ເຂົ້າໂໝດພັກ».
-lt = Kad trasos įrašymas nenutrūktų išjungus ekraną, išjunkite „Organic Maps“ akumuliatoriaus optimizavimą. „Samsung“ įrenginiuose įtraukite programėlę į sąrašą „Niekada nemiegančios programėlės“.
-lv = Lai pēdojuma ierakstīšana netiktu pārtraukta, kad ekrāns ir izslēgts, izslēdziet akumulatora optimizāciju lietotnei Organic Maps. Samsung ierīcēs pievienojiet to sarakstam „Lietotnes, kas nekad netiek pārslēgtas miega režīmā“.
-ml = സ്ക്രീൻ ഓഫ് ആയിരിക്കുമ്പോൾ ട്രാക്ക് റെക്കോർഡിംഗ് നിർത്താതിരിക്കാൻ, Organic Maps-നെ ബാറ്ററി ഒപ്റ്റിമൈസേഷനിൽ നിന്ന് ഒഴിവാക്കുക. Samsung ഉപകരണങ്ങളിൽ, അതിനെ “ഒരിക്കലും സ്ലീപ്പ് മോഡിലേക്ക് പോകാത്ത ആപ്പുകൾ” എന്ന പട്ടികയിൽ ചേർക്കുക.
-mr = स्क्रीन बंद असताना ट्रॅक रेकॉर्डिंग थांबू नये म्हणून Organic Maps अॅपला बॅटरी ऑप्टिमायझेशनमधून वगळा. Samsung डिव्हाइसवर ते “कधीही स्लीप मोडमध्ये न जाणारे अॅप्स” या यादीत जोडा.
-mt = Biex ir-reġistrazzjoni tat-traċċa ma tieqafx meta l-iskrin ikun mitfi, eskludi Organic Maps mill-ottimizzazzjoni tal-batterija. Fuq apparati Samsung, żid l-app mal-lista «Applikazzjonijiet li qatt ma jorqdu».
-nb = For å forhindre at sporopptaket stopper når skjermen er slått av, må du unnta Organic Maps fra batterioptimalisering. På Samsung-enheter legger du appen til i listen «Apper som aldri går i dvale».
-nl = Om te voorkomen dat de trackopname stopt als het scherm uit is, sluit u Organic Maps uit van batterijoptimalisatie. Voeg de app op Samsung-toestellen toe aan de lijst ‘Apps die nooit sluimeren’.
-oc = Per empachar que l’enregistrament de la traça s’arrèste quand l’ecran es atudat, mercé d’exclure Organic Maps de l’optimizacion de la batariá. Sus los aparelhs Samsung, apondètz l’aplicacion a la lista «Aplicacions que jamai dormisson».
-pa = ਸਕ੍ਰੀਨ ਬੰਦ ਹੋਣ ’ਤੇ ਟਰੈਕ ਰਿਕਾਰਡਿੰਗ ਰੁਕਣ ਤੋਂ ਬਚਾਉਣ ਲਈ, Organic Maps ਨੂੰ ਬੈਟਰੀ ਅਨੁਕੂਲਨ ਤੋਂ ਬਾਹਰ ਰੱਖੋ। Samsung ਡਿਵਾਈਸਾਂ ’ਤੇ ਇਸਨੂੰ “ਕਦੇ ਸਲੀਪ ਮੋਡ ਵਿੱਚ ਨਾ ਜਾਣ ਵਾਲੀਆਂ ਐਪਾਂ” ਦੀ ਸੂਚੀ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ।
-pl = Aby zapis śladu nie został przerwany przy wyłączonym ekranie, wyłącz optymalizację baterii dla Organic Maps. Na urządzeniach Samsung dodaj aplikację do listy „Nigdy nie usypiaj aplikacji automatycznie”.
-pt = Para evitar que a gravação de trajetos seja interrompida quando o ecrã estiver desligado, exclua o Organic Maps da otimização da bateria. Nos dispositivos Samsung, adicione-o à lista «Aplicações que nunca entram em modo de suspensão».
-pt-BR = Para evitar que a gravação de trilhas pare quando a tela estiver desligada, exclua o Organic Maps da otimização de bateria. Em aparelhos Samsung, adicione-o à lista “Aplicativos que nunca entram em modo de suspensão”.
-ro = Pentru a evita întreruperea înregistrării traseului când ecranul este stins, excludeți Organic Maps de la optimizarea bateriei. Pe dispozitivele Samsung, adăugați aplicația la lista „Aplicații care nu intră niciodată în repaus”.
-ru = Чтобы запись трека не прерывалась при выключенном экране, отключите оптимизацию батареи для Organic Maps. На устройствах Samsung добавьте приложение в список «Никогда не переходящие в спящий режим».
-sk = Aby sa zabránilo zastaveniu zaznamenávania trasy pri vypnutom displeji, vylúčte prosím aplikáciu Organic Maps z optimalizácie batérie. Na zariadeniach Samsung ju pridajte do zoznamu „Aplikácie, ktoré nikdy neprejdú do režimu spánku“.
-sl = Da se snemanje sledi ne bi prekinilo, ko je zaslon izklopljen, izključite Organic Maps iz optimizacije baterije. Na napravah Samsung dodajte aplikacijo na seznam »Aplikacije, ki nikoli ne gredo v mirovanje«.
-sq = Për të parandaluar ndalimin e regjistrimit të gjurmës kur ekrani është i fikur, përjashtoni Organic Maps nga optimizimi i baterisë. Në pajisjet Samsung, shtojeni në listën “Aplikacionet që nuk flenë kurrë”.
-sr = Да се снимање путање не би прекинуло када је екран искључен, изузмите Organic Maps из оптимизације батерије. На Samsung уређајима додајте апликацију на листу „Апликације које никада не спавају“.
-sv = För att spårinspelningen inte ska avbrytas när skärmen är avstängd, undanta Organic Maps från batterioptimeringen. På Samsung-enheter lägger du till appen i listan ”Appar som aldrig sätts i viloläge”.
-sw = Ili urekodi wa njia uendelee hata skrini inapozimwa, zima uboreshaji wa betri kwa Organic Maps. Kwenye vifaa vya Samsung, iongeze kwenye orodha ya “Programu zisizolala kamwe”.
-te = స్క్రీన్ ఆఫ్‌లో ఉన్నప్పుడు ట్రాక్ రికార్డింగ్ ఆగకుండా ఉండేందుకు, Organic Maps‌ను బ్యాటరీ ఆప్టిమైజేషన్ నుండి మినహాయించండి. Samsung పరికరాలలో, దాన్ని “ఎప్పుడూ స్లీప్ మోడ్‌లోకి వెళ్లని యాప్‌లు” జాబితాలో చేర్చండి.
-th = เพื่อป้องกันไม่ให้การบันทึกเส้นทางหยุดลงเมื่อหน้าจอปิด โปรดยกเว้น Organic Maps จากการปรับประสิทธิภาพแบตเตอรี่ สำหรับอุปกรณ์ Samsung ให้เพิ่มแอปนี้ลงในรายชื่อ “แอปที่ไม่พักการทำงาน”
-tr = Ekran kapalıyken iz kaydının durmasını önlemek için Organic Maps'i pil optimizasyonundan hariç tutun. Samsung cihazlarda uygulamayı “Hiç uyumayan uygulamalar” listesine ekleyin.
-uk = Щоб запис треку не переривався, коли екран вимкнено, вимкніть оптимізацію батареї для Organic Maps. На пристроях Samsung додайте програму до списку «Програми, що ніколи не переходять у режим сну».
-vi = Để tránh việc ghi lộ trình bị gián đoạn khi màn hình tắt, hãy loại trừ Organic Maps khỏi tính năng tối ưu hóa pin. Trên thiết bị Samsung, hãy thêm ứng dụng vào danh sách “Ứng dụng không bao giờ ngủ”.
-zh-Hans = 为防止屏幕关闭时轨迹记录中断，请将 Organic Maps 排除在电池优化之外。在三星设备上，请将其添加到“从不自动休眠的应用程序”列表中。
-zh-Hant = 為避免螢幕關閉時軌跡記錄中斷，請將 Organic Maps 排除在電池最佳化之外。在 Samsung 裝置上，請將其加入「永不自動進入休眠的應用程式」清單中。
 
 [start_track_recording]
 comment = Prompt to start recording a track.
@@ -44433,61 +44420,6 @@ en = Coordinates
 
 [[3d touch strings]]
 
-[route]
-comment = Used in home screen quick actions.
-tags = apple-infoplist
-en = Route
-af = Route
-ar = المسار
-az = Marşrut
-be = Маршрут
-bg = Маршрут
-ca = Ruta
-cs = Trasa
-cy = Llwybr
-da = Rute
-de = Route
-el = Διαδρομή
-es = Ruta
-et = Marsruut
-eu = Ibilbidea
-fa = مسیر
-fi = Reitti
-fr = Itinéraire
-gl = Ruta
-he = נתיב
-hi = रास्ता
-hr = Ruta
-hu = Útvonal
-hy = Երթուղի
-id = Rute
-is = Leið
-it = Linea
-ja = 経路
-ko = 경로
-lt = Maršrutas
-lv = Maršruts
-mr = मार्ग
-mt = Rotta
-nb = Rute
-nl = Route
-pl = Trasa
-pt = Rota
-ro = Traseu
-ru = Маршрут
-sk = Trasa
-sl = Pot
-sq = Rruga
-sr = Путања
-sv = Rutt
-sw = Njia
-th = เส้นทาง
-tr = Rota
-uk = Маршрут
-vi = Tuyến đường
-zh-Hans = 路线
-zh-Hant = 路線
-
 [[gps strings]]
 
 [NSLocationWhenInUseUsageDescription]
@@ -45714,7 +45646,7 @@ zh-Hant = 變更途經點
 
 [routing_max_stops_reached]
 comment = Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number
-tags = android-app,apple-maps
+tags = android-app
 en = Maximum number of stops reached
 af = Maksimum aantal stoppe is bereik
 ar = تم الوصول إلى الحد الأقصى لعدد نقاط التوقف
@@ -46523,18 +46455,6 @@ vi = Xe điện
 zh-Hans = 有轨电车
 zh-Hant = 路面電車
 
-[mikshat_tools]
-comment = Mikshat navigation tools
-tags = apple-maps
-en = Mikshat tools
-ar = أدوات مكشات
-
-[mikshat_coordinates]
-comment = Mikshat navigation tools
-tags = apple-maps
-en = Coordinates
-ar = الإحداثيات
-
 [mikshat_qibla]
 comment = Mikshat navigation tools
 tags = apple-maps
@@ -46570,24 +46490,6 @@ comment = Mikshat navigation tools
 tags = apple-maps
 en = Longitude minutes
 ar = دقائق خط الطول
-
-[mikshat_coordinate_hint]
-comment = Mikshat navigation tools
-tags = apple-maps
-en = Enter degrees and decimal minutes, for example N 24° 42.810′, E 046° 40.518′. Arabic and English digits are supported.
-ar = أدخل الدرجات والدقائق العشرية، مثل N 24° 42.810′ وE 046° 40.518′. يدعم الأرقام العربية والإنجليزية.
-
-[mikshat_latitude]
-comment = Mikshat navigation tools
-tags = apple-maps
-en = Latitude: degrees / minutes / direction
-ar = خط العرض: الدرجات / الدقائق / الاتجاه
-
-[mikshat_longitude]
-comment = Mikshat navigation tools
-tags = apple-maps
-en = Longitude: degrees / minutes / direction
-ar = خط الطول: الدرجات / الدقائق / الاتجاه
 
 [mikshat_show_map]
 comment = Mikshat navigation tools
@@ -46763,12 +46665,6 @@ tags = apple-maps
 en = Copy
 ar = نسخ
 
-[mikshat_navigation_modes]
-comment = Mikshat Android-equivalent navigation interface
-tags = apple-maps
-en = Direct guidance, car, compass
-ar = توجيه مباشر، سيارة، بوصلة
-
 [mikshat_direct]
 comment = Mikshat Android-equivalent navigation interface
 tags = apple-maps
@@ -46786,12 +46682,6 @@ comment = Mikshat Android-equivalent navigation interface
 tags = apple-maps
 en = Stop
 ar = إنهاء
-
-[mikshat_direct_notice]
-comment = Mikshat Android-equivalent navigation interface
-tags = apple-maps
-en = Direct guidance • straight-line distance • arrival time is an estimate
-ar = توجيه مباشر • المسافة بخط مستقيم • وقت الوصول تقديري
 
 [mikshat_save_share]
 comment = Mikshat location and compass interface
@@ -46894,18 +46784,6 @@ comment = Mikshat map controls and compass settings
 tags = apple-maps
 en = Show the map behind the general and navigation compasses. 0% opaque, 100% transparent.
 ar = إظهار الخريطة خلف البوصلة العامة وبوصلة التوجيه. 0% معتمة، 100% شفافة.
-
-[mikshat_satellite_enable]
-comment = Mikshat map controls and compass settings
-tags = apple-maps
-en = Enable satellite imagery
-ar = تشغيل صور الأقمار الصناعية
-
-[mikshat_satellite_disable]
-comment = Mikshat map controls and compass settings
-tags = apple-maps
-en = Disable satellite imagery
-ar = إيقاف صور الأقمار الصناعية
 
 [mikshat_toggle_time]
 comment = Mikshat map controls and compass settings
@@ -47377,30 +47255,6 @@ tags = apple-maps
 en = Additional maps
 ar = خرائط إضافية
 
-[mikshat_map_ksa_north]
-comment = Mikshat offline map layers and exact search history
-tags = apple-maps
-en = Northern Saudi Arabia
-ar = شمال السعودية
-
-[mikshat_map_ksa_south]
-comment = Mikshat offline map layers and exact search history
-tags = apple-maps
-en = Southern Saudi Arabia
-ar = جنوب السعودية
-
-[mikshat_map_kuwait]
-comment = Mikshat offline map layers and exact search history
-tags = apple-maps
-en = Kuwait
-ar = الكويت
-
-[mikshat_map_qatar]
-comment = Mikshat offline map layers and exact search history
-tags = apple-maps
-en = Qatar
-ar = قطر
-
 [mikshat_supplementary_map_unavailable]
 comment = Mikshat offline map layers and exact search history
 tags = apple-maps
@@ -47502,3 +47356,837 @@ comment = A selected CarPlay bookmark was deleted before its navigation mode was
 tags = apple-maps
 en = This saved location is no longer available.
 ar = هذا الموقع المحفوظ لم يعد متاحًا.
+
+[mikshat_prayer_fajr]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Fajr
+ar = الفجر
+
+[mikshat_prayer_dhuhr]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Dhuhr
+ar = الظهر
+
+[mikshat_prayer_asr]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Asr
+ar = العصر
+
+[mikshat_prayer_maghrib]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Maghrib
+ar = المغرب
+
+[mikshat_prayer_isha]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Isha
+ar = العشاء
+
+[mikshat_prayer_method_ummAlQura]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Umm al-Qura — Saudi Arabia
+ar = أم القرى — السعودية
+
+[mikshat_prayer_method_muslimWorldLeague]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Muslim World League
+ar = رابطة العالم الإسلامي
+
+[mikshat_prayer_method_egyptian]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Egyptian General Authority of Survey
+ar = الهيئة المصرية للمساحة
+
+[mikshat_prayer_method_karachi]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = University of Islamic Sciences — Karachi
+ar = جامعة العلوم الإسلامية — كراتشي
+
+[mikshat_prayer_method_northAmerica]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Islamic Society of North America
+ar = الجمعية الإسلامية لأمريكا الشمالية
+
+[mikshat_prayer_today]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Today’s prayer times
+ar = مواقيت اليوم
+
+[mikshat_prayer_location_required]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Prayer times — waiting for location
+ar = مواقيت الصلاة — بانتظار الموقع
+
+[mikshat_prayer_calculated_notice]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Calculated using the device time zone; not iqama times
+ar = مواقيت محسوبة حسب توقيت الجهاز، وليست أوقات الإقامة
+
+[mikshat_prayer_next_format]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Next prayer: %@ • %@
+ar = الصلاة القادمة: %@ • %@
+
+[mikshat_prayer_countdown_format]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Until %@: %d hours and %d minutes
+ar = متبقي على %@: %d ساعة و%d دقيقة
+
+[mikshat_prayer_solar_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Solar prayer times are unavailable at this location
+ar = لا تتوفر أوقات شمسية مناسبة لهذا الموقع
+
+[mikshat_prayer_expanded]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Expanded
+ar = موسعة
+
+[mikshat_prayer_collapsed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Collapsed
+ar = مطوية
+
+[mikshat_prayer_method_title]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Prayer-time calculation method
+ar = طريقة حساب مواقيت الصلاة
+
+[mikshat_weather_wind_origin_format]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Wind from %.0f degrees clockwise from true north
+ar = الرياح قادمة من %.0f درجة من الشمال الحقيقي
+
+[mikshat_weather_direction_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Wind direction unavailable
+ar = اتجاه الرياح غير متوفر
+
+[mikshat_weather_saved_forecast]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved forecast
+ar = توقعات محفوظة
+
+[mikshat_weather_strip_accessibility]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Temperature %@, wind speed %@, %@, %@
+ar = الحرارة %@، سرعة الرياح %@، %@، %@
+
+[mikshat_weather_updated_format]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Last updated: %@
+ar = آخر تحديث: %@
+
+[mikshat_show_weather_strip]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Show temperature and wind strip
+ar = إظهار شريط الحرارة والرياح
+
+[mikshat_offline_weather_title]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Offline weather
+ar = الطقس دون إنترنت
+
+[mikshat_offline_weather_add]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download regional weather
+ar = تحميل طقس منطقة
+
+[mikshat_offline_weather_empty]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = No saved regions
+ar = لا توجد مناطق محفوظة
+
+[mikshat_offline_weather_empty_detail]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select a region and name it to save its forecast for offline use.
+ar = حدد منطقة واسمًا لحفظ توقعاتها واستخدامها دون إنترنت.
+
+[mikshat_offline_weather_pack_summary]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = %@ · Updated: %@\nForecast available until: %@
+ar = %@ · آخر تحديث: %@\nالتوقعات متاحة حتى: %@
+
+[mikshat_offline_weather_expired]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Forecast expired. Update this region when online.
+ar = انتهت مدة التوقعات؛ حدّث المنطقة عند توفر الإنترنت.
+
+[mikshat_offline_weather_footer]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Hourly forecasts for five calendar days at download time; remaining coverage may be shorter. Estimates use the nearest weather grid point within your region. Downloads remain until deleted and cannot update offline.\nSource: https://open-meteo.com/ · License: https://creativecommons.org/licenses/by/4.0/
+ar = توقعات ساعية لخمس أيام حسب وقت التحميل، وقد تقصر المدة المتبقية. بيانات تقديرية لأقرب نقطة في شبكة الطقس داخل المنطقة. تبقى التنزيلات حتى تحذفها، ولا تتحدث دون إنترنت.\nالمصدر: https://open-meteo.com/ · الترخيص: https://creativecommons.org/licenses/by/4.0/
+
+[mikshat_offline_weather_saved_forecast]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved forecast data, not live observations.
+ar = بيانات توقعات محفوظة، وليست رصدًا مباشرًا.
+
+[mikshat_offline_weather_view]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = View saved forecast
+ar = عرض التوقعات المحفوظة
+
+[mikshat_offline_weather_update]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Update region
+ar = تحديث المنطقة
+
+[mikshat_offline_weather_delete]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Delete saved region
+ar = حذف المنطقة المحفوظة
+
+[mikshat_offline_weather_estimate]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Hourly forecasts for five calendar days. Estimated size: %@. Weather samples are up to %@ km apart.\nDownload and update require internet. A failed update keeps the previous data.
+ar = توقعات ساعية لخمس أيام تقويمية. الحجم التقديري: %@. التباعد بين نقاط الطقس يصل إلى %@ كم.\nيلزم الإنترنت للتحميل والتحديث. عند تعثر التحديث تبقى البيانات السابقة.
+
+[mikshat_offline_weather_region_name]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Region name
+ar = اسم المنطقة
+
+[mikshat_offline_weather_download]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download
+ar = تحميل
+
+[mikshat_offline_weather_downloading]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Downloading weather
+ar = تحميل الطقس
+
+[mikshat_offline_weather_progress]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Completed %d of %d regional samples
+ar = اكتمل %d من %d من نقاط المنطقة
+
+[mikshat_offline_weather_invalid_region]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select a valid region on the map.
+ar = حدد منطقة صحيحة على الخريطة.
+
+[mikshat_offline_weather_region_limit]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select a region at most 100 km wide and tall, or split it into smaller regions.
+ar = حدد منطقة لا يزيد عرضها أو ارتفاعها عن 100 كم، أو قسّمها إلى مناطق أصغر.
+
+[mikshat_offline_weather_invalid_name]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Enter a region name between 1 and 80 characters.
+ar = أدخل اسمًا للمنطقة من حرف إلى 80 حرفًا.
+
+[mikshat_offline_weather_storage_limit]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Weather storage limit reached. Delete an older region and try again.
+ar = وصلت إلى حد حفظ الطقس. احذف منطقة قديمة ثم أعد المحاولة.
+
+[mikshat_offline_weather_busy]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = A download is already running. Wait for it or cancel it.
+ar = يوجد تحميل قيد التنفيذ. انتظر اكتماله أو ألغِه.
+
+[mikshat_offline_weather_rate_limit]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = The weather provider requires a pause before retrying. Previous data was not replaced.
+ar = طلب مزود الطقس الانتظار قبل إعادة المحاولة. لم تُستبدل البيانات السابقة.
+
+[mikshat_offline_weather_failed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download could not complete. Check your connection and available storage, then retry. Previous data was not replaced.
+ar = تعذر إكمال التحميل. تحقق من الاتصال والمساحة المتاحة ثم أعد المحاولة. لم تُستبدل البيانات السابقة.
+
+[mikshat_offline_weather_detail_header]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved forecast for the nearest sample to the region center. Weather may vary within the region.
+ar = توقعات محفوظة لأقرب نقطة من مركز المنطقة. قد يختلف الطقس داخل المنطقة.
+
+[mikshat_offline_weather_rain_interval]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Hourly rain amount covers the hour ending at the displayed time. Model forecasts, not rainfall radar.
+ar = كمية المطر لكل ساعة تخص الساعة السابقة للوقت المعروض. بيانات توقعات نموذجية وليست رادار أمطار.
+
+[mikshat_offline_weather_hour]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Temperature %@°C · Wind %@ km/h\nRain %@ mm · Rain probability %@%%
+ar = الحرارة %@°م · الرياح %@ كم/س\nالمطر %@ ملم · احتمال المطر %@٪
+
+[mikshat_offline_weather_saved_hour]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved hourly forecast
+ar = توقع الساعة المحفوظ
+
+[mikshat_offline_weather_nearby_sample]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved forecast: %@ · Weather sample %@ km away
+ar = توقع محفوظ: %@ · نقطة الطقس تبعد %@ كم
+
+[mikshat_region_hint]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Move and zoom the map. Drag the corners to select an area.
+ar = حرّك الخريطة وكبّرها، واسحب الزوايا لتحديد المنطقة
+
+[mikshat_region_select]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select area
+ar = اختيار المنطقة
+
+[mikshat_region_corner]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Area corner
+ar = زاوية المنطقة
+
+[mikshat_region_invalid]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This area cannot be selected. Move the map or select a smaller area.
+ar = تعذّر تحديد هذه المنطقة. حرّك الخريطة أو صغّر مساحة التحديد.
+
+[mikshat_region_name]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Enter a name for the selected area
+ar = اكتب اسمًا للمنطقة المحددة
+
+[mikshat_outdoor_estimated]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Estimated observation
+ar = رصد تقديري
+
+[mikshat_google_earth]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Google Earth
+ar = جوجل إيرث
+
+[mikshat_google_not_configured]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Google satellite imagery is not configured for this build. The existing offline maps remain available.
+ar = صور الأقمار الصناعية من Google غير مهيأة في هذه النسخة. الخرائط الحالية دون إنترنت متاحة.
+
+[mikshat_google_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Google satellite imagery could not be loaded with its current provider credits. Check your connection and try again.
+ar = تعذر تحميل صور Google مع حقوق مزودي الصور للموقع الحالي. تحقق من الاتصال وأعد المحاولة.
+
+[mikshat_offline_google_maps]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download Google maps
+ar = تحميل خرائط جوجل
+
+[mikshat_google_offline_not_available]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Google offline downloads are not available
+ar = تنزيل خرائط Google دون إنترنت غير متاح حاليًا
+
+[mikshat_google_offline_explanation]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = The Google Map Tiles service used for online imagery does not provide an offline-area download licence. Area selection, download and deletion will become available when an approved offline service is configured.
+ar = خدمة Google Map Tiles المستخدمة لعرض الصور عبر الإنترنت لا توفر ترخيصًا لتنزيل مناطق للاستخدام دون إنترنت. سيتاح تحديد المناطق وتنزيلها وحذفها عند تهيئة خدمة معتمدة تدعم ذلك.
+
+[mikshat_google_online_explanation]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = When Google imagery is configured, open it from the map layers menu while connected to the internet. A successful session test does not enable offline downloads.
+ar = عند تهيئة صور Google، يمكن عرضها من قائمة طبقات الخريطة مع الاتصال بالإنترنت. نجاح اختبار الاتصال لا يفعّل التنزيل دون إنترنت.
+
+[mikshat_google_bundled_maps_note]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Your existing downloaded maps and the four bundled supplementary maps remain available offline.
+ar = الخرائط الحالية التي نزلتها والخرائط الإضافية الأربع المرفقة تبقى متاحة دون إنترنت.
+
+[mikshat_rain_title]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Rainfall forecast
+ar = توقعات الأمطار
+
+[mikshat_rain_timeline]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Rain timeline
+ar = الخط الزمني للأمطار
+
+[mikshat_rain_play]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Play available frames
+ar = تشغيل اللقطات المتاحة
+
+[mikshat_rain_pause]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Pause playback
+ar = إيقاف التشغيل مؤقتًا
+
+[mikshat_rain_loading]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Loading available rain data…
+ar = جارٍ تحميل بيانات الأمطار المتاحة…
+
+[mikshat_rain_forecast_note]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Hourly forecasts for this area. Amounts apply to the displayed interval; available points do not imply detailed coverage between them.
+ar = توقعات ساعية للمنطقة. الكمية للفترة المعروضة، والنقاط المتاحة لا تعني تغطية تفصيلية بينها.
+
+[mikshat_rain_location_needed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = A valid current or last known location is needed to load nearby rain forecasts.
+ar = يلزم موقع حالي أو آخر موقع معروف صالح لعرض توقعات الأمطار القريبة.
+
+[mikshat_rain_forecast_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = No rain forecast is available for this period. Connect to the internet or download weather for a covered area.
+ar = لا تتوفر توقعات أمطار لهذه الفترة. اتصل بالإنترنت أو نزّل أحوال الطقس لمنطقة تغطي موقعك.
+
+[mikshat_rain_amount_legend]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Amount over the shown hour (mm): 0 · 1 · 5 · 10 · 20+. Probability, where available, is a percentage.
+ar = كمية المطر خلال الساعة المعروضة (ملم): 0 · 1 · 5 · 10 · +20. احتمال الهطول، إن توفر، نسبة مئوية.
+
+[mikshat_rain_saved]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = saved
+ar = محفوظة بتاريخ
+
+[mikshat_observation_spring]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Spring areas
+ar = مناطق الربيع
+
+[mikshat_observation_water]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Water pools
+ar = مناقع الماء
+
+[mikshat_observation_loading]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Searching available observations…
+ar = جارٍ البحث عن الرصدات المتاحة…
+
+[mikshat_observation_location_needed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = A current valid location is needed to find nearby areas.
+ar = يلزم موقع حالي صالح للبحث عن المناطق القريبة.
+
+[mikshat_observation_provider_unavailable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = The spring and water observation source is unavailable. Downloaded areas remain searchable offline.
+ar = مصدر رصد الربيع والماء غير متاح حاليًا. تبقى المناطق المحفوظة قابلة للبحث دون إنترنت.
+
+[mikshat_observation_updated]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Data updated: %@
+ar = تحديث البيانات: %@
+
+[mikshat_observation_observed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Observation date: %@
+ar = تاريخ الرصد: %@
+
+[mikshat_observation_rain]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Last recorded rain: %@
+ar = آخر أمطار مسجلة: %@
+
+[mikshat_observation_rain_source]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Rain source: %@
+ar = مصدر الأمطار: %@
+
+[mikshat_observation_density]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Estimated greenness density: %@
+ar = كثافة الاخضرار المقدرة: %@
+
+[mikshat_observation_density_light]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Light
+ar = خفيفة
+
+[mikshat_observation_density_moderate]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Moderate
+ar = متوسطة
+
+[mikshat_observation_density_dense]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Dense
+ar = كثيفة
+
+[mikshat_observation_density_unknown]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Unknown
+ar = غير معروفة
+
+[mikshat_observation_trend]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Trend: %@
+ar = التغير: %@
+
+[mikshat_observation_trend_increasing]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Increasing
+ar = متزايد
+
+[mikshat_observation_trend_stable]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Stable
+ar = مستقر
+
+[mikshat_observation_trend_decreasing]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Decreasing
+ar = متناقص
+
+[mikshat_observation_trend_receding]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Receding
+ar = متراجع
+
+[mikshat_observation_trend_unknown]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Unknown
+ar = غير معروف
+
+[mikshat_observation_area]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Approximate area: %@
+ar = المساحة التقريبية: %@
+
+[mikshat_observation_quality]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Observation quality: %@
+ar = جودة الرصد: %@
+
+[mikshat_observation_quality_good]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Good
+ar = جيدة
+
+[mikshat_observation_quality_moderate]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Moderate
+ar = متوسطة
+
+[mikshat_observation_quality_low]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Low
+ar = منخفضة
+
+[mikshat_observation_quality_unknown]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Unknown
+ar = غير معروفة
+
+[mikshat_observation_unknown]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Unknown
+ar = غير معروف
+
+[mikshat_observation_old]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This observation is old; conditions may have changed.
+ar = الرصد قديم؛ قد تختلف حالة الموقع الآن.
+
+[mikshat_observation_cached]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Cached from an earlier search; this is not live monitoring.
+ar = بيانات مخزنة من بحث سابق؛ ليست رصدًا حيًا.
+
+[mikshat_observation_saved_coverage]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Searching downloaded areas only; coverage may be partial.
+ar = البحث ضمن المناطق المحفوظة فقط؛ قد تكون التغطية جزئية.
+
+[mikshat_observation_no_results]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = No matching reliable observations in the available search area.
+ar = لا توجد رصدات موثوقة مطابقة ضمن نطاق البحث المتاح.
+
+[mikshat_observation_refresh_failed]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Refresh failed. Earlier data is shown with its dates.
+ar = تعذر التحديث. تظهر البيانات السابقة مع تاريخها.
+
+[mikshat_observation_water_caution]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This observation does not indicate water depth or crossing safety.
+ar = الرصد لا يحدد عمق الماء أو سلامة العبور.
+
+[mikshat_observation_offline_title]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Spring and water offline
+ar = الربيع والماء دون إنترنت
+
+[mikshat_observation_download_region]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Select an area and download its data
+ar = اختيار منطقة وتحميل بياناتها
+
+[mikshat_observation_offline_info]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download spring and water observations and search metadata for a selected area. Maximum area: 25,000 km².
+ar = حمّل رصدات الربيع ومناقع الماء وبيانات البحث لمنطقة محددة. الحد الأقصى ٢٥٬٠٠٠ كم² للمنطقة.
+
+[mikshat_observation_offline_footer]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved areas contain observations, dates and search data, without the base map. They remain until deleted. Deleting an area preserves favorites, tracks and maps. Swipe an area to refresh or delete it.
+ar = تتضمن المناطق المحفوظة الرصدات وتواريخها وبيانات البحث، ولا تتضمن خريطة الأساس. تبقى حتى تحذفها. حذف منطقة لا يحذف المفضلة أو المسارات أو الخرائط. اسحب المنطقة لتحديثها أو حذفها.
+
+[mikshat_observation_pack_count]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Observations: %@
+ar = عدد الرصدات: %@
+
+[mikshat_observation_saved_at]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saved: %@
+ar = تاريخ الحفظ: %@
+
+[mikshat_observation_refresh]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Refresh
+ar = تحديث
+
+[mikshat_observation_downloading]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Saving area data…
+ar = جارٍ حفظ بيانات المنطقة…
+
+[mikshat_observation_downloaded]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Completed.
+ar = اكتملت العملية.
+
+[mikshat_observation_cancelled]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Download cancelled. Any previous saved version is preserved.
+ar = أُلغي التحميل. تبقى أي نسخة سابقة محفوظة.
+
+[mikshat_observation_saudi_only]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This feature supports Saudi Arabia first. Select an area inside Saudi Arabia.
+ar = تتوفر هذه الميزة داخل السعودية أولًا. اختر منطقة داخل السعودية.
+
+[mikshat_observation_region_large]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This area is too large. Select an area of 25,000 km² or less.
+ar = المنطقة كبيرة. اختر منطقة لا تتجاوز ٢٥٬٠٠٠ كم².
+
+[mikshat_observation_name_invalid]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Enter an area name of up to 100 characters.
+ar = أدخل اسمًا للمنطقة لا يتجاوز ١٠٠ حرف.
+
+[mikshat_observation_storage_limit]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Storage limit reached: 25 areas or 200 MB. Delete a saved area and try again.
+ar = بلغت حد التخزين: ٢٥ منطقة أو ٢٠٠ م.ب. احذف منطقة محفوظة ثم أعد المحاولة.
+
+[mikshat_observation_package_missing]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = This downloaded area is no longer available.
+ar = هذه المنطقة المحفوظة لم تعد متاحة.
+
+[mikshat_observation_network_error]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = Could not reach the observation source. Check your connection and try again.
+ar = تعذر الاتصال بمصدر الرصد. تحقق من الاتصال وأعد المحاولة.
+
+[mikshat_observation_invalid_data]
+comment = Mikshat outdoor tools, observations and offline regional data
+tags = apple-maps
+en = The source observation data could not be accepted. Any previously saved data is preserved.
+ar = تعذر قبول بيانات الرصد من المصدر. بقيت أي بيانات محفوظة سابقة كما هي.
+
+[mikshat_observation_storage_error]
+comment = Mikshat outdoor observation state
+tags = apple-maps
+en = Could not read or save area data. Check available storage and try again.
+ar = تعذر قراءة بيانات المنطقة أو حفظها. تحقق من المساحة المتاحة وأعد المحاولة.
+
+[mikshat_measure_distance]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Measure distance
+ar = قياس المسافة
+
+[mikshat_measure_hint]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Tap to add a point. Drag points to adjust them.
+ar = اضغط لإضافة نقطة، واسحب النقاط لتعديلها
+
+[mikshat_measure_total]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Total distance
+ar = المسافة الإجمالية
+
+[mikshat_measure_undo]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Undo
+ar = تراجع
+
+[mikshat_measure_save]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Save to tracks
+ar = حفظ في المسارات
+
+[mikshat_measure_save_title]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Save track
+ar = حفظ المسار
+
+[mikshat_measure_default_name]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Measured distance
+ar = قياس مسافة
+
+[mikshat_measure_point]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Point
+ar = نقطة
+
+[mikshat_measure_saved]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Track saved
+ar = تم حفظ المسار
+
+[mikshat_measure_save_failed]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Could not save track
+ar = تعذّر حفظ المسار
+
+[mikshat_measure_straight_line]
+comment = Mikshat manual distance measurement
+tags = apple-maps
+en = Straight-line distance between points; does not follow roads.
+ar = مسافة مباشرة بين النقاط، لا تتبع الطرق

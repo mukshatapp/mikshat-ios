@@ -1003,11 +1003,9 @@ private final class ResponsiveUIKitHost {
     XCTAssertEqual(controller.view.bounds.width, size.width, accuracy: 1)
     if !fitContentHeight { XCTAssertEqual(controller.view.bounds.height, size.height, accuracy: 1) }
     ResponsiveFixtureViewport.assertInsets(of: container.view, equalTo: .zero)
-    var expected = fitContentHeight ? UIEdgeInsets.zero : ResponsiveFixtureViewport.insets(for: size)
-    if fitContentHeight {
-      // Intrinsic content may extend below the viewport; UIKit includes that off-viewport area in its inset.
-      expected.bottom += max(0, controller.view.bounds.height - container.view.bounds.height)
-    }
+    // Intrinsic children have no added screen insets. Extending below their parent
+    // within the protected canvas does not create a window unsafe edge.
+    let expected = fitContentHeight ? UIEdgeInsets.zero : ResponsiveFixtureViewport.insets(for: size)
     ResponsiveFixtureViewport.assertInsets(of: controller.view, equalTo: expected)
   }
 

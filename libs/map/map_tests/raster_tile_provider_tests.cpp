@@ -10,6 +10,8 @@
 
 #include "geometry/mercator.hpp"
 
+#include "coding/file_writer.hpp"
+
 #include "base/file_name_utils.hpp"
 #include "base/math.hpp"
 
@@ -56,10 +58,11 @@ class ControlledDownloader
 public:
   RTP::TDownloadFn GetDownloadFn()
   {
-    return [this](std::string const & url, platform::HttpClient::CompletionHandler handler)
+    return [this](platform::HttpClient const & client, platform::HttpClient::CompletionHandler handler)
     {
       auto request = std::make_shared<Request>();
-      request->m_url = url;
+      request->m_url = client.UrlRequested();
+      request->m_headers = client.GetHeaders();
       request->m_handler = std::move(handler);
       {
         std::lock_guard lock(m_mutex);
@@ -103,10 +106,18 @@ public:
     handler(std::move(result));
   }
 
+  platform::HttpClient::Headers Headers(size_t index)
+  {
+    std::lock_guard lock(m_mutex);
+    TEST_LESS(index, m_requests.size(), ());
+    return m_requests[index]->m_headers;
+  }
+
 private:
   struct Request
   {
     std::string m_url;
+    platform::HttpClient::Headers m_headers;
     platform::HttpClient::CompletionHandler m_handler;
     bool m_cancelled = false;
   };
@@ -359,4 +370,149 @@ UNIT_TEST(RasterTileProvider_ConcurrentCompletionsDeliverEachRequestOnce)
   TEST_EQUAL(ready.Count(), kRequestCount, ());
   for (auto const & key : keys)
     TEST_EQUAL(ready.Count(key), size_t{1}, (key));
+}
+
+UNIT_TEST(RasterTileProvider_EphemeralSourceNeverReadsOrWritesDisk)
+{
+  std::string const cacheSubdir = "raster_tile_provider_ephemeral_test";
+  std::string const directory = base::JoinPath(GetPlatform().WritableDir(), cacheSubdir);
+  platform::tests_support::ScopedDirCleanup cleanup(directory);
+  // ScopedDirCleanup creates its directory; this test requires an absent cache at startup.
+  TEST(Platform::RmDirRecursively(directory), ());
+  TEST(!Platform::IsFileExistsByFullPath(directory), ());
+  ControlledDownloader downloader;
+  ReadyRecorder ready;
+  std::optional<RTP> providerStorage;
+  Platform::ThreadRunner runner;
+  auto params = TestParams(cacheSubdir);
+  params.m_allowDiskCache = false;
+  auto & provider = providerStorage.emplace(params, ready.GetReadyFn(), downloader.GetDownloadFn());
+  auto const key = OmTileAt(24.7, 46.7, 10);
+  TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(1), ());
+  // A valid 1x1 RGBA PNG. A successful response must reach the renderer without creating cache files.
+  unsigned char const png[] = {137, 80,  78, 71, 13, 10,  26,  10, 0,   0,   0,   13,  73,  72,  68,  82, 0, 0,
+                               0,   1,   0,  0,  0,  1,   8,   6,  0,   0,   0,   31,  21,  196, 137, 0,  0, 0,
+                               13,  73,  68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31,  0,   5,   0,  1, 255,
+                               137, 153, 61, 29, 0,  0,   0,   0,  73,  69,  78,  68,  174, 66,  96,  130};
+  platform::HttpClient::Result result;
+  result.m_success = true;
+  result.m_errorCode = 200;
+  result.m_serverResponse.assign(reinterpret_cast<char const *>(png), sizeof(png));
+  result.m_headers.emplace("Cache-Control", "no-store");
+  downloader.Complete(0, result);
+  TEST_EQUAL(ready.Count(key), size_t{1}, ());
+  TEST(!Platform::IsFileExistsByFullPath(directory), ("Ephemeral imagery must not create a cache directory"));
+
+  // Even a pre-existing valid tile is not read when the source is ephemeral.
+  TEST(Platform::MkDirRecursively(directory), ());
+  auto const source = RTP::ToSourceTile(key, params.m_minZoom, params.m_maxZoom);
+  {
+    FileWriter writer(base::JoinPath(directory, source.GetFileName()));
+    writer.Write(png, sizeof(png));
+  }
+  TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(2), ("A disk cache hit is forbidden for ephemeral imagery"));
+  downloader.Complete(1, result);
+  TEST_EQUAL(ready.Count(key), size_t{2}, ());
+}
+
+UNIT_TEST(RasterTileProvider_ReconfigureCancelsOldAuthenticatedRequests)
+{
+  ControlledDownloader downloader;
+  ReadyRecorder ready;
+  std::optional<RTP> providerStorage;
+  Platform::ThreadRunner runner;
+  auto params = TestParams("raster_tile_provider_ephemeral_reconfigure_test");
+  params.m_allowDiskCache = false;
+  auto & provider = providerStorage.emplace(params, ready.GetReadyFn(), downloader.GetDownloadFn());
+  auto const key = OmTileAt(24.7, 46.7, 10);
+  TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(1), ());
+  provider.Reconfigure({}, 0, false);
+  TEST(downloader.WaitCancelled(0), ());
+  downloader.Complete(0, FailedDownload());
+  TEST_EQUAL(ready.Count(), size_t{0}, ());
+}
+
+UNIT_TEST(RasterTileProvider_IosBundleIdentifierRejectsInvalidHeaderValues)
+{
+  TEST(RTP::IsValidIosBundleIdentifier("app.mikshat.fixture"), ());
+  TEST(RTP::IsValidIosBundleIdentifier("SA.Mikshat-App.123"), ());
+  for (auto const * value : {"", "app", ".app.mikshat", "app..mikshat", "app.mikshat.", "app.*", "app.mikshat_1",
+                             "$(PRODUCT_BUNDLE_IDENTIFIER)", "${PRODUCT_BUNDLE_IDENTIFIER}",
+                             "app.mikshat\r\nInjected: value", "app.mikshat\n"})
+    TEST(!RTP::IsValidIosBundleIdentifier(value), (value));
+}
+
+UNIT_TEST(RasterTileProvider_IosIdentityHeaderIsScopedToOfficialEphemeralGoogleTiles)
+{
+  std::string const cacheSubdir = "raster_tile_provider_ios_identity_test";
+  platform::tests_support::ScopedDirCleanup cleanup(base::JoinPath(GetPlatform().WritableDir(), cacheSubdir));
+  ControlledDownloader downloader;
+  ReadyRecorder ready;
+  std::optional<RTP> providerStorage;
+  Platform::ThreadRunner runner;
+  auto params = TestParams(cacheSubdir);
+  params.m_allowDiskCache = false;
+  auto & provider = providerStorage.emplace(params, ready.GetReadyFn(), downloader.GetDownloadFn());
+  auto const key = OmTileAt(24.7, 46.7, 10);
+  struct Case
+  {
+    std::string m_url;
+    std::string m_identifier;
+    bool m_allowDiskCache;
+    bool m_hasIdentity;
+  };
+  std::vector<Case> const cases = {
+      {"https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=fixture&key=fixture", "app.mikshat.fixture", false, true},
+      {"https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=fixture&key=fixture", "app.mikshat.fixture", true, false},
+      {"https://tiles.test/{z}/{x}/{y}.png", "app.mikshat.fixture", false, false},
+      {"https://tile.googleapis.com.evil.test/v1/2dtiles/{z}/{x}/{y}", "app.mikshat.fixture", false, false},
+      {"https://tile.googleapis.com@evil.test/v1/2dtiles/{z}/{x}/{y}", "app.mikshat.fixture", false, false},
+      {"http://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}", "app.mikshat.fixture", false, false},
+      {"https://tile.googleapis.com/v1/other/{z}/{x}/{y}", "app.mikshat.fixture", false, false},
+      {"https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}", "", false, false},
+      {"https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}", "$(PRODUCT_BUNDLE_IDENTIFIER)", false, false},
+      {"https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}", "app.mikshat\r\nInjected: value", false, false},
+      {"https://tiles.test/{z}/{x}/{y}.png", "app.mikshat.fixture", true, false}};
+  for (size_t i = 0; i < cases.size(); ++i)
+  {
+    auto const & test = cases[i];
+    provider.Reconfigure(test.m_url, 0, test.m_allowDiskCache, test.m_identifier);
+    TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), (i));
+    TEST(downloader.WaitForRequests(i + 1), (i));
+    auto const headers = downloader.Headers(i);
+    TEST_EQUAL(headers.contains("X-Ios-Bundle-Identifier"), test.m_hasIdentity, (i));
+    if (test.m_hasIdentity)
+      TEST_EQUAL(headers.at("X-Ios-Bundle-Identifier"), "app.mikshat.fixture", (i));
+    TEST_EQUAL(headers.contains("Cache-Control"), !test.m_allowDiskCache, (i));
+    downloader.Complete(i, FailedDownload());
+  }
+}
+
+UNIT_TEST(RasterTileProvider_IosIdentityChangeCancelsAuthenticatedRequests)
+{
+  ControlledDownloader downloader;
+  ReadyRecorder ready;
+  std::optional<RTP> providerStorage;
+  Platform::ThreadRunner runner;
+  auto params = TestParams("raster_tile_provider_identity_reconfigure_test");
+  params.m_urlTemplate = "https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=fixture&key=fixture";
+  params.m_allowDiskCache = false;
+  params.m_iosBundleIdentifier = "app.mikshat.first";
+  auto & provider = providerStorage.emplace(params, ready.GetReadyFn(), downloader.GetDownloadFn());
+  auto const key = OmTileAt(24.7, 46.7, 10);
+  TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(1), ());
+  TEST_EQUAL(downloader.Headers(0).at("X-Ios-Bundle-Identifier"), "app.mikshat.first", ());
+  provider.Reconfigure(params.m_urlTemplate, 0, false, "app.mikshat.second");
+  TEST(downloader.WaitCancelled(0), ());
+  TEST(provider.RequestTile(key, dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(2), ());
+  TEST_EQUAL(downloader.Headers(1).at("X-Ios-Bundle-Identifier"), "app.mikshat.second", ());
+  downloader.Complete(0, FailedDownload());
+  TEST_EQUAL(ready.Count(), size_t{0}, ());
+  downloader.Complete(1, FailedDownload());
+  TEST_EQUAL(ready.Count(key), size_t{1}, ());
 }

@@ -15,7 +15,7 @@
     <string name="downloading">ກຳລັງດາວໂຫລດ…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">ກິໂລແມັດ</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">ໄມລ໌</string>
     <!-- Update maps later button text -->
     <string name="later">ພາຍຫຼັງ</string>
@@ -430,10 +430,15 @@
     <string name="current_location_unknown_error_title">ບໍ່ຮູ້ຕຳແໜ່ງປັດຈຸບັນ.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">ກມ/ຊມ</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">ໄມ/ຊມ</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ຊມ</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">ນາທີ</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">ມື້</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">ວິ</string>
     <string name="placepage_more_button">ເພີ່ມເຕີມ</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -683,9 +688,11 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">ຍົກເລີກການເລືອກ</string>
     <string name="select_list">ເລືອກລາຍການ</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">ເສັ້ນລະດັບຄວາມສູງ</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
     <string name="isolines_activation_error_dialog">ການເປີດໃຊ້ເສັ້ນລະດັບຄວາມສູງຕ້ອງດາວໂຫລດຂໍ້ມູນແຜນທີ່ສຳລັບພາກພື້ນນີ້</string>
-    <string name="isolines_location_error_dialog">ເສັ້ນລະດັບຄວາມສູງຍັງບໍ່ທັນມີເທື່ອໃນເຂດນີ້</string>
+    <string name="isolines_location_error_dialog">ອັບເດດເຂດນີ້ເພື່ອເບິ່ງເສັ້ນລະດັບຄວາມສູງ</string>
     <string name="elevation_profile_ascent">ທາງຂຶ້ນ</string>
     <string name="elevation_profile_descent">ທາງລົງ</string>
     <string name="elevation_profile_min_elevation">ລະດັບຄວາມສູງຕ່ຳສຸດ</string>

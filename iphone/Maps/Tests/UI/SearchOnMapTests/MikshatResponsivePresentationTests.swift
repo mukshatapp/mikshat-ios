@@ -515,6 +515,13 @@ final class MikshatMapSceneLayoutTests: XCTestCase {
 
   @MainActor
   func testSelectedPointStaysAttachedAndResponsiveWhileTheSamePageRotatesRepeatedly() async throws {
+    let weatherPreference = MikshatWeatherStrip.visibilityPreference
+    let previousWeatherPreference = UserDefaults.standard.object(forKey: weatherPreference)
+    UserDefaults.standard.set(true, forKey: weatherPreference)
+    defer {
+      if let previousWeatherPreference { UserDefaults.standard.set(previousWeatherPreference, forKey: weatherPreference) }
+      else { UserDefaults.standard.removeObject(forKey: weatherPreference) }
+    }
     RotationPhaseDiagnostics.begin()
     defer { RotationPhaseDiagnostics.end() }
     RotationPhaseDiagnostics.record("scene.attach.begin")
@@ -530,6 +537,20 @@ final class MikshatMapSceneLayoutTests: XCTestCase {
     RotationPhaseDiagnostics.record("renderer.ready.wait")
     try await requireRotationRendererIfRequested(map, window: window)
     RotationPhaseDiagnostics.record("renderer.ready.end")
+    let weatherStrip = try XCTUnwrap(presentationDescendants(map.view).first {
+      $0.accessibilityIdentifier == "mikshat.weatherStrip"
+    })
+    XCTAssertTrue(weatherStrip.window === window)
+    XCTAssertFalse(weatherStrip.isHidden)
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        XCTAssertFalse(Thread.isMainThread)
+        NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: UserDefaults.standard)
+        DispatchQueue.main.async { continuation.resume() }
+      }
+    }
+    XCTAssertTrue(weatherStrip.window === window)
+    XCTAssertFalse(weatherStrip.isHidden, "A background defaults notification must preserve the active map strip")
     try recordRotationRendererIfRequested("ready", map: map, window: window)
     // The physical-device report selected this point before rotating. Keeping
     // the page alive exercises a different path from selecting after rotation.

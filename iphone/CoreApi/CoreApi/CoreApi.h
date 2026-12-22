@@ -17,6 +17,8 @@ FOUNDATION_EXPORT const unsigned char CoreApiVersionString[];
 #import <CoreApi/MWMCarPlayBookmarkObject.h>
 #import <CoreApi/MWMCommon.h>
 #import <CoreApi/MWMFrameworkHelper.h>
+#import <CoreApi/MikshatMapToolsBridge.h>
+#import <CoreApi/MWMMapImageryBridge.h>
 #import <CoreApi/MWMGeoUtil.h>
 #import <CoreApi/MWMMapNodeAttributes.h>
 #import <CoreApi/MWMMapOverlayManager.h>

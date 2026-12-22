@@ -45,7 +45,7 @@ final class MikshatCoordinateInputView: UIStackView, UITextFieldDelegate {
         field.delegate = self
         field.addTarget(self, action: #selector(fieldChanged(_:)), for: .editingChanged)
         field.keyboardType = .decimalPad
-        field.font = .preferredFont(forTextStyle: .title3)
+        field.font = MikshatFont.preferredFont(forTextStyle: .title3)
         field.adjustsFontForContentSizeCategory = true
         field.adjustsFontSizeToFitWidth = true
         field.minimumFontSize = 14

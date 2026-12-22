@@ -15,7 +15,7 @@
     <string name="downloading">Inapakua…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Kilomita</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Maili</string>
     <!-- Update maps later button text -->
     <string name="later">Baadaye</string>
@@ -474,10 +474,15 @@
     <string name="current_location_unknown_error_title">Mahali pa sasa halijulikani.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">maili kwa saa</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">h</string>
-    <string name="minute">kidogo</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">dak</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">s</string>
     <string name="placepage_more_button">Zaidi</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -721,9 +726,11 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Ondoa uteuzi</string>
     <string name="select_list">Chagua orodha</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Topografia</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
     <string name="isolines_activation_error_dialog">Kuamilisha na kutumia tabaka la nchi tafadhali sasisha au pakua ramani ya eneo hilo</string>
-    <string name="isolines_location_error_dialog">Mistari ya mwinuko bado haipatikani katika eneo hili</string>
+    <string name="isolines_location_error_dialog">Sasisha eneo hili ili kuona mistari ya mwinuko</string>
     <string name="elevation_profile_ascent">Upandaji</string>
     <string name="elevation_profile_descent">Ushukaji</string>
     <string name="elevation_profile_min_elevation">Min. mwinuko</string>

@@ -125,7 +125,12 @@ UpdateDialog::UpdateDialog(QWidget * parent, Framework & framework, QLocale cons
   // We want to receive all download progress and result events.
   using namespace std::placeholders;
   m_observerSlotId = GetStorage().Subscribe(bind(&UpdateDialog::OnCountryChanged, this, _1),
-                                            bind(&UpdateDialog::OnCountryDownloadProgress, this, _1, _2));
+                                            [this](CountryId const & countryId, storage::Progress const & progress)
+  {
+    auto const combined = progress.GetCombined();
+    if (combined.m_bytesTotal > 0)
+      OnCountryDownloadProgress(countryId, combined);
+  });
 }
 
 UpdateDialog::~UpdateDialog()

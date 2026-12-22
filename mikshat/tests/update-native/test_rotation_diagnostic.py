@@ -351,7 +351,7 @@ class ProductionGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             report = self.evaluate(Path(temp), self.phases(), self.log().replace(original, "testUnrelatedMapCase"))
         self.assertFalse(report["passed"])
-        self.assertEqual(report["nativeExecution"]["casesStarted"], 37)
+        self.assertEqual(report["nativeExecution"]["casesStarted"], 38)
         self.assertEqual(report["nativeExecution"]["missingCases"], ["MikshatSupplementaryMapsTests." + original])
         self.assertEqual(report["nativeExecution"]["unexpectedCases"], ["MikshatSupplementaryMapsTests.testUnrelatedMapCase"])
 
@@ -370,16 +370,19 @@ class ProductionGateTests(unittest.TestCase):
             report = self.evaluate(Path(temp), self.phases(), log)
         self.assertFalse(report["passed"])
 
-    def test_production_filters_select_all_37_declared_methods_and_no_probe_case(self):
+    def test_production_filters_select_all_38_declared_methods_and_no_probe_case(self):
         filters = rotation_diagnostic.testing_filters(True)
-        self.assertEqual(len(filters), 37)
-        self.assertEqual(len(set(filters)), 37)
+        self.assertEqual(len(filters), 38)
+        self.assertEqual(len(set(filters)), 38)
+        self.assertIn("-only-testing:OMapsTests/MikshatOutdoorIntegrationTests/"
+                      "testSettingsOutdoorRowsNavigateAndWeatherStripSwitchPersists", filters)
         self.assertEqual(rotation_diagnostic.testing_filters(False), [
             "-only-testing:OMapsTests/MikshatMapSceneLayoutTests/" + rotation_diagnostic.CASE])
         files = {
             "MikshatMapSceneLayoutTests": "UI/SearchOnMapTests/MikshatResponsivePresentationTests.swift",
             "MikshatResponsivePresentationTests": "UI/SearchOnMapTests/MikshatResponsivePresentationTests.swift",
             "MikshatResponsivePlaceCoordinatesTests": "UI/SearchOnMapTests/MikshatResponsiveUITests.swift",
+            "MikshatOutdoorIntegrationTests": "UI/MikshatOutdoorIntegrationTests.swift",
             "SearchHistoryOnlyTests": "UI/SearchOnMapTests/SearchHistoryOnlyTests.swift",
             "SearchOnMapTests": "UI/SearchOnMapTests/SearchOnMapTests.swift",
             "MikshatSupplementaryMapsTests": "Core/Storage/MikshatSupplementaryMapsTests.swift",
@@ -395,12 +398,12 @@ class ProductionGateTests(unittest.TestCase):
                 declaration = "- (void)" + method if path.suffix == ".mm" else "func " + method + "("
                 self.assertIn(declaration, source)
 
-    def test_tablets_require_36_component_cases_and_actual_locale_without_claiming_scene_rotation(self):
+    def test_tablets_require_37_component_cases_and_actual_locale_without_claiming_scene_rotation(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             report = self.evaluate(directory, [], language="en", profile="tablet-en", family="tablet")
             self.assertTrue(report["passed"])
-            self.assertEqual(report["nativeExecution"]["expectedTotal"], 36)
+            self.assertEqual(report["nativeExecution"]["expectedTotal"], 37)
             self.assertFalse(report["productionEvidence"]["phoneSceneRotationRequired"])
             self.assertIsNone(report["productionEvidence"]["rotationPatternMatched"])
             for changes in ({"language": "ar"}, {"direction": "RTL"}, {"idiom": "phone"},
@@ -415,7 +418,9 @@ class ProductionGateTests(unittest.TestCase):
             self.assertFalse(self.evaluate(directory, [], no_marker, language="en", profile="tablet-en",
                                            family="tablet")["passed"])
         filters = rotation_diagnostic.testing_filters(True, "tablet")
-        self.assertEqual(len(filters), 36)
+        self.assertEqual(len(filters), 37)
+        self.assertIn("-only-testing:OMapsTests/MikshatOutdoorIntegrationTests/"
+                      "testSettingsOutdoorRowsNavigateAndWeatherStripSwitchPersists", filters)
         self.assertFalse(any(rotation_diagnostic.CASE in item for item in filters))
 
     def test_installed_phone_and_tablet_types_are_required(self):
@@ -613,13 +618,15 @@ class PhasedProductionEvidenceTests(unittest.TestCase):
                 language=profile["language"], profile=profile["id"], family=profile["family"])
             rotation_diagnostic.save_profile_result(directory, receipt, result)
 
-    def test_finalize_requires_all_146_executed_native_cases(self):
+    def test_finalize_requires_all_150_executed_native_cases(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             receipt = {"buildId": "one-immutable-build"}
             self.fixture(directory, receipt)
             results = rotation_diagnostic.load_profile_results(directory, receipt)
-            self.assertEqual([row["nativeExecution"]["casesStarted"] for row in results], [37, 37, 36, 36])
+            counts = [row["nativeExecution"]["casesStarted"] for row in results]
+            self.assertEqual(counts, [38, 38, 37, 37])
+            self.assertEqual(sum(counts), 150)
             self.assertEqual(rotation_diagnostic.classify(results, True), "productionLayoutSimulatorPassed")
             (directory / "tablet-en/result.json").unlink()
             with self.assertRaises(FileNotFoundError):

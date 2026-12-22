@@ -15,7 +15,7 @@
     <string name="downloading">جاري التنزيل…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">الكيلومترات</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">الأميال</string>
     <!-- Update maps later button text -->
     <string name="later">لاحقاً</string>
@@ -69,11 +69,11 @@
     <!-- "Add new bookmark list" dialog title -->
     <string name="add_new_set">إضافة قائمة جديدة</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
-    <string name="bookmark_set_name">اسم قائمة الإشارات المرجعية</string>
+    <string name="bookmark_set_name">اسم قائمة المفضلة</string>
     <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">الإشارات المرجعية</string>
+    <string name="bookmarks">المفضلة</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
-    <string name="bookmarks_and_tracks">الإشارات المرجعية والمسارات</string>
+    <string name="bookmarks_and_tracks">المفضلة والمسارات</string>
     <!-- Add bookmark dialog - bookmark name -->
     <string name="name">الاسم</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
@@ -154,11 +154,11 @@
     <string name="share_bookmarks_email_subject">تم مشاركة إشارات Organic Maps المرجعية معك</string>
     <string name="share_bookmarks_email_body">مرحباً! ْ\n\n تم إرفاق إشاراتي المرجعية من تطبيق Organic Maps. الرجاء فتحهم إذا لديك تطبيق Organic Maps مثبتاً. أو، إذا لم يكن مثبتاً، قم بتنزيل التطبيق لنظام iOS أو أندرويد من خلال الضغط على هذا الرابط: https://omaps.app/get?kmz \n\nاستمتع بالسفر مع Organic Maps!</string>
     <!-- message title of loading file -->
-    <string name="load_kmz_title">يتم تحميل الإشارات المرجعية</string>
+    <string name="load_kmz_title">يتم تحميل المفضلة</string>
     <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">تم تحميل الإشارات المرجعية بنجاح! يمكنك العثور عليها على الخريطة أو على شاشة إدارة الإشارات المرجعية.</string>
+    <string name="load_kmz_successful">تم تحميل المفضلة بنجاح! يمكنك العثور عليها على الخريطة أو على شاشة إدارة المفضلة.</string>
     <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">فشلت عملية تحميل الإشارات المرجعية. قد يكون الملف تالف أو غير صالح.</string>
+    <string name="load_kmz_failed">فشلت عملية تحميل المفضلة. قد يكون الملف تالف أو غير صالح.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">لم يتعرف التطبيق على نوع الملف:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -346,7 +346,7 @@
     <!-- Tracks are recorded or imported GPS paths. -->
     <string name="bookmarks_backup_title">النسخ الاحتياطي للإشارات المرجعية والمسارات</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_description">يمكن تضمين الإشارات المرجعية والمسارات في النسخ الاحتياطية لنظام Android عندما يكون النسخ الاحتياطي مفعّلًا على هذا الجهاز ولا تتجاوز حدّ الحجم المسموح به.</string>
+    <string name="bookmarks_backup_description">يمكن تضمين المفضلة والمسارات في النسخ الاحتياطية لنظام Android عندما يكون النسخ الاحتياطي مفعّلًا على هذا الجهاز ولا تتجاوز حدّ الحجم المسموح به.</string>
     <string name="search_history_text">عرض عمليات البحث الأخيرة.</string>
     <string name="clear_search">مسح سجل البحث</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">الموقع الحالي غير معروف.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">كم/ساعة</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">ميل/ساعة</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">س</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">د</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">يوم</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">ث</string>
     <string name="placepage_more_button">المزيد</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -523,7 +528,7 @@
     <string name="mobile_data_option_not_today">عدم الاستخدام اليوم</string>
     <string name="mobile_data">بيانات الجوال</string>
     <!-- NOTE to translators: please synchronize your translation with the English one. -->
-    <string name="mobile_data_description">إننا نحتاج بيانات الجوال لعرض معلومات تفصيلية عن الأماكن والإشارات المرجعية.</string>
+    <string name="mobile_data_description">إننا نحتاج بيانات الجوال لعرض معلومات تفصيلية عن الأماكن والمفضلة.</string>
     <string name="mobile_data_option_never">عدم الاستخدام مطلقًا</string>
     <string name="mobile_data_option_ask">السؤال دوماً</string>
     <string name="big_font">زيادة حجم الخط على الخريطة</string>
@@ -561,7 +566,7 @@
     </plurals>
     <string name="bookmarks_create_new_group">إنشاء قائمة جديدة</string>
     <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">استيراد الإشارات المرجعية والمسارات</string>
+    <string name="bookmarks_import">استيراد المفضلة والمسارات</string>
     <string name="bookmarks_error_message_share_general">تعذرت المشاركة بسبب خطأ في التطبيق</string>
     <string name="bookmarks_error_title_share_empty">خطأ في المشاركة</string>
     <string name="bookmarks_error_message_share_empty">لا يمكن مشاركة قائمة فارغة</string>
@@ -614,9 +619,9 @@
     <string name="button_layer_subway">مترو الانفاق</string>
     <string name="layers_title">أنماط الخريطة وطبقاتها</string>
     <string name="bookmarks_empty_list_title">هذه اللائحة فارغة</string>
-    <string name="bookmarks_empty_list_message">لإضافة إشارة مرجعية ، اضغط على مكان على الخريطة ثم انقر على رمز النجمة</string>
+    <string name="bookmarks_empty_list_message">لإضافة موقع مفضل ، اضغط على مكان على الخريطة ثم انقر على رمز النجمة</string>
     <!-- Button to change the color of all bookmarks in the current list -->
-    <string name="change_all_bookmarks_color">تغيير لون جميع الإشارات المرجعية</string>
+    <string name="change_all_bookmarks_color">تغيير لون جميع المفضلة</string>
     <!-- Button to change the color of all tracks in the current list -->
     <string name="change_all_tracks_color">تغيير لون جميع المسارات</string>
     <string name="category_desc_more">…المزيد</string>
@@ -643,8 +648,8 @@
     <string name="power_managment_setting_auto">تلقائي</string>
     <string name="power_managment_setting_manual_max">توفير الطاقة الأقصى</string>
     <!-- Settings/Bookmark Text Placement -->
-    <string name="bookmarks_text_placement_title">أسماء الإشارات المرجعية على الخريطة</string>
-    <string name="bookmarks_text_placement_description">إذا كان هناك عدد كبير جدًا من الإشارات المرجعية، فقد يؤدي عرض أسمائها على الخريطة إلى إبطاء التطبيق.</string>
+    <string name="bookmarks_text_placement_title">أسماء المفضلة على الخريطة</string>
+    <string name="bookmarks_text_placement_description">إذا كان هناك عدد كبير جدًا من المفضلة، فقد يؤدي عرض أسمائها على الخريطة إلى إبطاء التطبيق.</string>
     <string name="show_to_the_right">عرض إلى اليمين</string>
     <string name="show_at_the_bottom">اعرض في الأسفل</string>
     <string name="enable_logging_warning_message">هذا الخيار يقوم ببدأ تسجيل سجلات التطبيق لإغراض التشخيصة. يمكن أن يكون مفيدًا لفريق الدعم الخاص بنا لحل المشاكل التي تواجهكم داخل التطبيق. قم بتفعيل هذا الخيار بشكل مؤقت فقط في حالة طلب الدعم من Organic Maps.</string>
@@ -746,9 +751,11 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">إلغاء تحديد الكل</string>
     <string name="select_list">اختر القائمة</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">تضاريس</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
     <string name="isolines_activation_error_dialog">لتفعيل الطبقة الطبوغرافية واستخدامها ، يرجى تحديث أو تنزيل خريطة المنطقة</string>
-    <string name="isolines_location_error_dialog">الطبقة الطبوغرافية ليست متاحة بعد في هذه المنطقة</string>
+    <string name="isolines_location_error_dialog">حدِّث هذه المنطقة لرؤية خطوط الكفاف</string>
     <string name="elevation_profile_ascent">تصاعدي</string>
     <string name="elevation_profile_descent">تنازلي</string>
     <string name="elevation_profile_min_elevation">أقل ارتفاع</string>
@@ -777,7 +784,7 @@
     <!-- OpenStreetMap text on splash screen -->
     <string name="splash_subtitle">بيانات الخريطة من خريطة الشارع المفتوحة</string>
     <!-- Telegram group url for the "?" About page -->
-    <string name="telegram_url">https://t.me/OrganicMapsApp</string>
+    <string name="telegram_url">https://t.me/OrganicMapsAR</string>
     <!-- Instagram account url for the "?" About page -->
     <string name="instagram_url">https://www.instagram.com/organicmaps.app</string>
     <!-- A link to the TTS FAQ -->
@@ -830,7 +837,7 @@
     <string name="browser_not_available">متصفح الويب غير متوفر</string>
     <string name="volume">مستوى الصوت</string>
     <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">تصدير كافة الإشارات المرجعية والمسارات</string>
+    <string name="bookmarks_export">تصدير كافة المفضلة والمسارات</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">إعدادات تركيب الكلام النظام</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->
@@ -906,7 +913,7 @@
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">مستخدمة مؤخراً</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
-    <string name="toast_bookmarks_color_changed">تم تغيير لون الإشارات المرجعية</string>
+    <string name="toast_bookmarks_color_changed">تم تغيير لون المفضلة</string>
     <!-- Toast message shown when track colors are changed in category settings -->
     <string name="toast_tracks_color_changed">تم تغيير لون المسارات</string>
     <!-- Tab label for the spectrum color picker mode -->

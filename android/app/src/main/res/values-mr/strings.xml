@@ -15,7 +15,7 @@
     <string name="downloading">डाउनलोड करत आहे…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">किलोमीटर</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">मैल</string>
     <!-- Update maps later button text -->
     <string name="later">नंतर</string>
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">वर्तमान स्थान अज्ञात आहे.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">तास</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">मिनिट</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">दि</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">सेकंद</string>
     <string name="placepage_more_button">अधिक</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -730,9 +735,11 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">निवड रद्द करा</string>
     <string name="select_list">यादी निवडा</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">भूप्रदेश</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
     <string name="isolines_activation_error_dialog">भूस्वरूप स्तर वापरण्यासाठी कृपया नकाशा डाउनलोड किंवा अद्ययावत करा</string>
-    <string name="isolines_location_error_dialog">या भागात भूस्वरूप स्तर अद्याप उपलब्ध नाही</string>
+    <string name="isolines_location_error_dialog">समोच्च रेषा पाहण्यासाठी हा भाग अपडेट करा</string>
     <string name="elevation_profile_ascent">चढण</string>
     <string name="elevation_profile_descent">उतरण</string>
     <string name="elevation_profile_min_elevation">किमान उंची</string>

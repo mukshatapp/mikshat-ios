@@ -204,7 +204,7 @@ final class CarPlayTripInfoView: UIView {
     guard compact != isCompact || width != availableWidth else { return }
     isCompact = compact
     availableWidth = width
-    let valueFont = UIFont.monospacedDigitSystemFont(ofSize: (width ?? 264) < 180 ? 16 : 18, weight: .semibold)
+    let valueFont = MikshatFont.monospacedDigits(ofSize: (width ?? 264) < 180 ? 16 : 18, weight: .semibold)
     arrivalValueLabel.font = valueFont
     distanceValueLabel.font = valueFont
     invalidateIntrinsicContentSize()
@@ -246,22 +246,27 @@ final class CarPlayTripInfoView: UIView {
     let stack = UIStackView(arrangedSubviews: fields)
     stack.axis = .horizontal
     stack.distribution = .fillEqually
-    stack.spacing = 12
+    // Keep localized arrival times within their existing minimum text scale
+    // when the adjacent speed card leaves the smallest available HUD width.
+    stack.spacing = 8
     stack.translatesAutoresizingMaskIntoConstraints = false
     addSubview(stack)
     NSLayoutConstraint.activate([
       stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
       stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-      stack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-      stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
+      // Center natural font heights inside the compact HUD instead of adding
+      // fixed vertical padding that can make the 56-point card grow.
+      stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+      stack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor),
+      stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
     ])
     update(.empty)
     updateAppearance()
   }
 
   private func field(title: UILabel, value: UILabel, identifier: String) -> UIStackView {
-    title.font = .systemFont(ofSize: 11, weight: .semibold)
-    value.font = .monospacedDigitSystemFont(ofSize: 18, weight: .semibold)
+    title.font = MikshatFont.font(ofSize: 11, weight: .semibold)
+    value.font = MikshatFont.monospacedDigits(ofSize: 18, weight: .semibold)
     for label in [title, value] {
       label.textAlignment = .center
       label.numberOfLines = 1

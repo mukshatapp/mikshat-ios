@@ -1,4 +1,9 @@
-Zain-Bold.ttf
+00_NotoNaskhArabic-Regular.ttf (Zain-Bold)
+Zain-ExtraLight.ttf
+Zain-Light.ttf
+Zain-Regular.ttf
+Zain-ExtraBold.ttf
+Zain-Black.ttf
 Copyright 2024 The Zain Project Authors (https://github.com/googlefonts/zain)
 This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
 https://openfontlicense.org

@@ -125,7 +125,8 @@ class RendererPlanTests(unittest.TestCase):
 
 
 class RendererEvidenceTests(unittest.TestCase):
-    def records(self):
+    @staticmethod
+    def records():
         def record(event, **extra):
             return dict(event=event, timestamp=1, rendererReady=True, graphicsReady=True, active=True,
                         windowAttached=True, layer="CAMetalLayer", direction="RTL", language="ar", **extra)
@@ -168,7 +169,8 @@ class RendererEvidenceTests(unittest.TestCase):
 
 
 class RendererNativeInventoryTests(unittest.TestCase):
-    def log(self):
+    @staticmethod
+    def log():
         events = []
         for name, methods in RENDERER.CASES.items():
             for method in methods:
@@ -204,6 +206,93 @@ class RendererNativeInventoryTests(unittest.TestCase):
         routing = (RENDERER.ROOT / "iphone/Maps/Tests/Core/Routing/MikshatRoutingEntryTests.mm").read_text()
         for method in RENDERER.CASES["MikshatVehicleRoutingEntryTests"]:
             self.assertIn("- (void)" + method, routing)
+
+
+class RendererVerificationTests(unittest.TestCase):
+    def prepare_evidence(self, root):
+        root = root.resolve()
+        output = root / "evidence"
+        screenshots = output / "screenshots"
+        screenshots.mkdir(parents=True)
+        image = screenshots / "renderer.png"
+        image.write_bytes(b"\x89PNG\r\n\x1a\n")
+        capture = dict(exitStatus=0, width=393, height=852, startedAt=5, completedAt=5.1, file=str(image))
+        (screenshots / "captures.jsonl").write_text(json.dumps(capture) + "\n")
+        (output / "xcodebuild-renderer.log").write_text(RendererNativeInventoryTests.log())
+        container = root / "container"
+        source = container / "Documents/mikshat-renderer-rotation.jsonl"
+        source.parent.mkdir(parents=True)
+        source.write_text("".join(json.dumps(record) + "\n" for record in RendererEvidenceTests.records()))
+        return output, container, source
+
+    def verify(self, output, container, outcome="success"):
+        with patch.object(RENDERER, "simctl", return_value=SimpleNamespace(stdout=str(container))):
+            RENDERER.verify(SimpleNamespace(output_dir=output, udid="isolated", test_outcome=outcome))
+
+    def test_missing_journal_reports_native_crash_without_creating_coverage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output, container, source = self.prepare_evidence(Path(directory))
+            source.unlink()
+            case = f"-[OMapsTests.MikshatMapSceneLayoutTests {RENDERER.CASE}]"
+            failure = f"<unknown>:0: error: {case} : Map tools must run on the main thread (NSInternalInconsistencyException)"
+            (output / "xcodebuild-renderer.log").write_text(
+                f"Test Case '{case}' started.\n{failure}\n** TEST EXECUTE FAILED **\n")
+            with patch("builtins.print") as printed, self.assertRaisesRegex(SystemExit, "Missing evidence:"):
+                self.verify(output, container, outcome="failure")
+            report = json.loads((output / "summary.json").read_text())
+            self.assertFalse(report["passed"])
+            self.assertEqual(report["missingEvidence"], [str(source)])
+            self.assertEqual(report["records"], 0)
+            self.assertFalse(report["nativeExecution"]["passed"])
+            self.assertEqual(report["nativeExecution"]["casesStarted"], 1)
+            self.assertIn(failure, report["nativeExecution"]["testFailures"])
+            self.assertTrue(any("Map tools must run on the main thread" in call.args[0]
+                                for call in printed.call_args_list))
+            self.assertFalse((output / "coverage.jsonl").exists())
+
+    def test_invalid_or_missing_native_log_cannot_pass_complete_renderer_evidence(self):
+        for log in ("not a native test result", "** TEST EXECUTE SUCCEEDED **\n", None):
+            with self.subTest(log=log), tempfile.TemporaryDirectory() as directory:
+                output, container, source = self.prepare_evidence(Path(directory))
+                path = output / "xcodebuild-renderer.log"
+                if log is None:
+                    path.unlink()
+                else:
+                    path.write_text(log)
+                with patch("builtins.print"), self.assertRaises(SystemExit):
+                    self.verify(output, container)
+                report = json.loads((output / "summary.json").read_text())
+                self.assertFalse(report["passed"])
+                self.assertFalse(report["nativeExecution"]["passed"])
+                self.assertEqual(report["missingEvidence"], [str(path)] if log is None else [])
+                self.assertEqual((output / "coverage.jsonl").read_bytes(), source.read_bytes())
+
+    def test_missing_capture_manifest_cannot_pass_native_and_renderer_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output, container, _ = self.prepare_evidence(Path(directory))
+            path = output / "screenshots/captures.jsonl"
+            path.unlink()
+            with patch("builtins.print"), self.assertRaises(SystemExit):
+                self.verify(output, container)
+            report = json.loads((output / "summary.json").read_text())
+            self.assertFalse(report["passed"])
+            self.assertEqual(report["missingEvidence"], [str(path)])
+            self.assertTrue(report["nativeExecution"]["passed"])
+            self.assertEqual(report["screenshotsDuringTest"], 0)
+
+    def test_complete_native_renderer_and_screenshot_evidence_still_passes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output, container, source = self.prepare_evidence(Path(directory))
+            with patch("builtins.print"):
+                self.verify(output, container)
+            report = json.loads((output / "summary.json").read_text())
+            self.assertTrue(report["passed"])
+            self.assertEqual(report["missingEvidence"], [])
+            self.assertTrue(report["nativeExecution"]["passed"])
+            self.assertEqual(report["nativeExecution"]["expectedTotal"], 3)
+            self.assertEqual(report["records"], 14)
+            self.assertEqual(report["screenshotsDuringTest"], 1)
+            self.assertEqual((output / "coverage.jsonl").read_bytes(), source.read_bytes())
 
 
 if __name__ == "__main__":

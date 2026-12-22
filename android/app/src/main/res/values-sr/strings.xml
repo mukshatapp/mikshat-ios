@@ -15,7 +15,7 @@
     <string name="downloading">Преузимање…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Километри</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Миље</string>
     <!-- Update maps later button text -->
     <string name="later">Касније</string>
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">Тренутна локација није позната.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">км/ч</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">ми/ч</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ч</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">мин</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">д</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">с</string>
     <string name="placepage_more_button">Више</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -734,9 +739,11 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Поништи избор</string>
     <string name="select_list">Изаберите листу</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Изолиније</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
     <string name="isolines_activation_error_dialog">Приказивање изолинија захтева преузмање података са мапе за ову област</string>
-    <string name="isolines_location_error_dialog">Изолиније нису доступне за ову област</string>
+    <string name="isolines_location_error_dialog">Ажурирајте ову област да бисте видели изолиније</string>
     <string name="elevation_profile_ascent">Успон</string>
     <string name="elevation_profile_descent">Спуст</string>
     <string name="elevation_profile_min_elevation">Минимална висина</string>

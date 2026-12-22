@@ -15,7 +15,7 @@
     <string name="downloading">Загружается…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Километры</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Мили</string>
     <!-- Update maps later button text -->
     <string name="later">Не сейчас</string>
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">Местоположение не найдено.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">км/ч</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">ми/ч</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ч</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">мин</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">д</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">с</string>
     <string name="placepage_more_button">Ещё</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -739,9 +744,11 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Отменить выбор</string>
     <string name="select_list">Выбрать список</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">Высоты</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
     <string name="isolines_activation_error_dialog">Чтобы воспользоваться линиями высот, обновите или загрузите карту нужной местности</string>
-    <string name="isolines_location_error_dialog">Линии высот пока не доступны в этом регионе</string>
+    <string name="isolines_location_error_dialog">Обновите этот регион, чтобы увидеть линии высот</string>
     <string name="elevation_profile_ascent">Подъём</string>
     <string name="elevation_profile_descent">Спуск</string>
     <string name="elevation_profile_min_elevation">Мин. высота</string>

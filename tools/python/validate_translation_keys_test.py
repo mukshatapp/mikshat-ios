@@ -245,6 +245,220 @@ class IosMatcherTest(unittest.TestCase):
         self.assertEqual(v._ios_source_matcher('let u = URL(string: "https")'), {})
 
 
+class IndirectIosMatcherTest(unittest.TestCase):
+    def test_nested_condition_uses_only_the_ternary_values(self):
+        source = ('L(check("not_a_key") && bookmark != FrameworkHelper.invalidBookmarkId() ?\n'
+                  '  "saved" :\n'
+                  '  "failed")')
+        self.assertEqual(v._ios_source_matcher(source), {"saved": 1, "failed": 2})
+
+    def test_optional_cast_and_nested_ternary(self):
+        source = 'L(error as? RainError == .missing ? "location" : history ? "past" : "forecast")'
+        self.assertEqual(v._ios_source_matcher(source), {"location": 0, "past": 0, "forecast": 0})
+
+    def test_optional_invocation_inside_a_condition(self):
+        self.assertEqual(v._ios_source_matcher('L(check?() == true ? "yes" : "no")'), {"yes": 0, "no": 0})
+
+    def test_language_argument_is_not_a_key(self):
+        self.assertEqual(v._ios_source_matcher('L("tip", languageCode: "ar")'), {"tip": 0})
+
+    def test_concatenated_prefix_is_not_a_complete_key(self):
+        self.assertEqual(v._ios_source_matcher('L("prefix_" + value.rawValue)'), {})
+
+    def test_source_comments_do_not_hide_literal_key_values(self):
+        source = ('L("used" /* translation note */)\n'
+                  'L(check() ? "yes" : "no" /* final branch */)')
+        self.assertEqual(v._ios_source_matcher(source), {"used": 0, "yes": 1, "no": 1})
+
+    def test_bundle_default_table_belongs_to_maps(self):
+        source = ('english.localizedString(forKey: "finish", value: nil, table: nil)\n'
+                  'bundle.localizedString(forKey: "CFBundleDisplayName", value: nil, table: "InfoPlist")')
+        self.assertEqual(v._ios_source_matcher(source), {"finish": 0})
+
+    def test_helper_must_be_owned_and_localize_its_key(self):
+        source = ('class MikshatAboutViewController {\n'
+                  '  configure(label, key: "about", identifier: "not_a_key")\n'
+                  '  func configure(_ label: UILabel, key: String) { label.text = L(key) }\n'
+                  '}\n'
+                  'class Unrelated {\n'
+                  '  configure(label, key: "unrelated")\n'
+                  '  func configure(_ label: UILabel, key: String) { label.text = L(key) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"about": 1})
+        self.assertEqual(v._ios_source_matcher(source.replace('label.text = L(key)', 'label.text = key')), {})
+
+    def test_options_and_satellite_messages_keep_their_source_lines(self):
+        source = ('class MikshatSaveShareViewController {\n'
+                  '  option("share", symbol: "square")\n'
+                  '  func option(_ key: String) { button(L(key)) }\n'
+                  '}\n'
+                  'class MikshatSatelliteController {\n'
+                  '  showMessage(key: "unavailable")\n'
+                  '  func showMessage(key: String) { alert(L(key)) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"share": 1, "unavailable": 5})
+
+    def test_only_qualified_observation_field_owns_a_key(self):
+        source = ('MikshatObservationPresentation.field("area", value: "not_a_key")\n'
+                  'OtherPresentation.field("unrelated", value: "value")')
+        self.assertEqual(v._ios_source_matcher(source), {"area": 0})
+
+    def test_helpers_do_not_treat_concatenated_prefixes_as_complete_keys(self):
+        source = ('MikshatObservationPresentation.field("prefix_" + kind, value: value)\n'
+                  'class MikshatSatelliteController {\n'
+                  '  showMessage(key: "prefix_" + value)\n'
+                  '  func showMessage(key: String) { alert(L(key)) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {})
+
+    def test_helper_label_must_be_a_top_level_argument(self):
+        source = ('class MikshatAboutViewController {\n'
+                  '  configure(makeLabel(key: "not_a_key"), key: "about")\n'
+                  '  func configure(_ label: UILabel, key: String) { label.text = L(key) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"about": 1})
+
+    def test_error_mapping_requires_its_localization_consumer(self):
+        source = ('class MikshatOfflineWeatherViewController {\n'
+                  '  func showError(_ error: Error) {\n'
+                  '    case .missing: key = "missing"\n'
+                  '    default: key = "failed"\n'
+                  '    alert(message: L(key))\n'
+                  '  }\n'
+                  '  func unrelated() { key = "not_a_key" }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"missing": 2, "failed": 3})
+        self.assertEqual(v._ios_source_matcher(source.replace('L(key)', 'key')), {})
+
+    def test_literal_list_requires_localization_inside_its_loop(self):
+        source = ('class MikshatOfflineMapsViewController {\n'
+                  '  for key in ["offline",\n'
+                  '              "online"] { label.text = L(key) }\n'
+                  '  for key in ["unused"] { print(key) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"offline": 1, "online": 2})
+
+    def test_coordinate_row_keys_exclude_placeholders(self):
+        source = ('class MikshatCoordinateInputView {\n'
+                  '  for (degrees, minutes, direction, placeholders, keys) in [\n'
+                  '    (lat, minute, north, ["00", "000"], ["latitude", "minutes"]),\n'
+                  '  ] { field.accessibilityLabel = L(keys[index]) }\n'
+                  '  let unrelated = (value, ["not_a_key"])\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"latitude": 2, "minutes": 2})
+        self.assertEqual(v._ios_source_matcher(source.replace('L(keys[index])', 'keys[index]')), {})
+
+    def test_heading_table_requires_indexed_localization(self):
+        source = ('class MikshatToolsViewController {\n'
+                  '  let modeKeys = ["sensor", "auto"]\n'
+                  '  label.text = L(modeKeys[indexPath.row])\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"sensor": 1, "auto": 1})
+        self.assertEqual(v._ios_source_matcher(source.replace('L(modeKeys[indexPath.row])', 'modeKeys[0]')), {})
+
+    def test_cardinal_dictionary_requires_localization_of_its_values(self):
+        source = ('class MikshatCompassDial {\n'
+                  '  let direction = [0: "north", 90: "east"][degree]\n'
+                  '  let text = direction.map { L($0) }\n'
+                  '}')
+        self.assertEqual(v._ios_source_matcher(source), {"north": 1, "east": 1})
+        self.assertEqual(v._ios_source_matcher(source.replace('L($0)', '$0')), {})
+
+    def test_unused_title_metadata_does_not_keep_a_translation_alive(self):
+        source = ('struct MikshatSupplementaryMap { let titleKey: String }\n'
+                  'let catalog: [MikshatSupplementaryMap] = [.init(titleKey: "unused")]')
+        self.assertEqual(v._ios_source_matcher(source), {})
+
+
+class FiniteIosValidationTest(unittest.TestCase):
+    _validate = staticmethod(QtValidationTest._validate)
+
+    @staticmethod
+    def _observation_sources(expression='"quality_" + properties.quality.rawValue'):
+        return {
+            "iphone/Maps/Models.swift": 'enum MikshatObservationQuality: String {\n  case good, low\n}',
+            "iphone/Maps/Views.swift": 'class ObservationCell {\n  label.text = L(' + expression + ')\n}',
+        }
+
+    def test_finite_enum_values_are_checked_at_their_consumer(self):
+        result, output = self._validate(
+            {"quality_good": "apple-maps"}, self._observation_sources(),
+        )
+        self.assertEqual(result, 1, output)
+        self.assertIn('quality_low at ', output)
+        self.assertIn('Views.swift:2', output)
+        self.assertNotIn('- quality_ at ', output)
+
+    def test_enum_family_still_requires_the_exact_apple_target(self):
+        result, output = self._validate(
+            {"quality_good": "apple-maps", "quality_low": "apple-chart"},
+            self._observation_sources(),
+        )
+        self.assertEqual(result, 1, output)
+        self.assertIn('quality_low (apple-maps)', output)
+        self.assertIn('quality_low (apple-chart)', output)
+
+    def test_unconsumed_enum_does_not_keep_definitions_alive(self):
+        sources = self._observation_sources()
+        sources.pop("iphone/Maps/Views.swift")
+        result, output = self._validate({"quality_good": "apple-maps"}, sources)
+        self.assertEqual(result, 1, output)
+        self.assertIn('no longer used in the codebase', output)
+
+    def test_unrelated_raw_value_expression_is_not_treated_as_an_observation(self):
+        result, output = self._validate(
+            {"quality_good": "apple-maps"},
+            self._observation_sources('"quality_" + unrelated.rawValue'),
+        )
+        self.assertEqual(result, 1, output)
+        self.assertIn('no longer used in the codebase', output)
+
+    def test_unknown_catalog_suffix_is_not_blessed_by_the_family(self):
+        result, output = self._validate(
+            {"quality_good": "apple-maps", "quality_low": "apple-maps", "quality_unused": "apple-maps"},
+            self._observation_sources(),
+        )
+        self.assertEqual(result, 1, output)
+        self.assertIn('- quality_unused', output)
+        self.assertIn('no longer used in the codebase', output)
+
+    def test_density_and_conditional_trend_resolve_all_finite_cases(self):
+        sources = {
+            "iphone/Maps/Models.swift": ('enum MikshatObservationDensity: String {\n case light, unknown\n}\n'
+                                        'enum MikshatObservationTrend: String {\n case increasing, decreasing, unknown\n}'),
+            "iphone/Maps/Views.swift": ('class ObservationCell {\n'
+                                       ' let trendKey = feature.kind == .water && properties.trend == .decreasing ? "receding" : properties.trend.rawValue\n'
+                                       ' L("density_" + (properties.density ?? .unknown).rawValue)\n'
+                                       ' L("trend_" + trendKey)\n}'),
+        }
+        definitions = {key: "apple-maps" for key in (
+            "density_light", "density_unknown", "trend_increasing", "trend_decreasing", "trend_unknown", "trend_receding",
+        )}
+        result, output = self._validate(definitions, sources)
+        self.assertEqual(result, 0, output)
+
+    def test_prayer_keys_come_from_the_actual_enum_and_consumer(self):
+        sources = {
+            "iphone/Maps/Models.swift": ('enum MikshatPrayer: String {\n case dawn, sunset = "evening"\n'
+                                        ' var localizationKey: String { "prayer_" + rawValue }\n}'),
+            "iphone/Maps/Views.swift": 'class MikshatPrayerTimesView { label.text = L(prayer.localizationKey) }',
+        }
+        result, output = self._validate({"prayer_dawn": "apple-maps", "prayer_evening": "apple-maps"}, sources)
+        self.assertEqual(result, 0, output)
+        sources["iphone/Maps/Views.swift"] = 'class Unrelated { label.text = L(prayer.localizationKey) }'
+        result, output = self._validate({"prayer_dawn": "apple-maps"}, sources)
+        self.assertEqual(result, 1, output)
+        self.assertIn('no longer used in the codebase', output)
+
+    def test_missing_helper_key_is_rejected_with_its_source_line(self):
+        result, output = self._validate({}, {
+            "iphone/Maps/Views.swift": 'MikshatObservationPresentation.field(\n "missing", value: "text")',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- missing at ', output)
+        self.assertIn('Views.swift:2', output)
+
+
 class WeatherMatcherTest(unittest.TestCase):
     def test_condition_assignments_keep_their_source_lines(self):
         source = (
@@ -373,6 +587,198 @@ class AndroidMatcherTest(unittest.TestCase):
             '<TextView android:text="@string/real"/>\n'
         )
         self.assertEqual(match(source), {"real": 3})
+
+
+class AndroidResourceValidationTest(unittest.TestCase):
+    _validate = staticmethod(QtValidationTest._validate)
+
+    def test_java_kotlin_literals_include_project_namespaces_and_resource_kinds(self):
+        source = ('getString(R.string.message);\n'
+                  'resources.getQuantityString(R.plurals.count, count)\n'
+                  'app.organicmaps.sdk.R.string.type_amenity_atm\n'
+                  'android.R.string.ok\n'
+                  'com.google.android.material.R.string.library_text')
+        self.assertEqual(v._android_resource_matcher(source), {
+            "string/message": 0, "plurals/count": 1, "string/type_amenity_atm": 2,
+        })
+
+    def test_comments_and_quoted_examples_are_not_android_consumers(self):
+        source = ('// R.string.commented\n'
+                  'String example = "R.string.example";\n'
+                  'R.string.actual; /* R.plurals.commented */')
+        self.assertEqual(v._android_resource_matcher(source), {"string/actual": 2})
+
+    def test_foreign_r_import_is_not_assumed_to_be_this_projects_resources(self):
+        source = ('import third.party.R;\n'
+                  'R.string.external;\n'
+                  'app.organicmaps.sdk.R.string.local')
+        self.assertEqual(v._android_resource_matcher(source), {"string/local": 2})
+
+    def test_commented_or_quoted_foreign_import_cannot_hide_a_missing_resource(self):
+        examples = (
+            '/*\nimport third.party.R;\n*/\n',
+            '// import third.party.R;\n',
+            'String example = "import third.party.R;";\n',
+            'val example = """a quoted marker "\nimport third.party.R\n"""\n',
+        )
+        for prefix in examples:
+            with self.subTest(prefix=prefix):
+                source = prefix + 'setMessage(R.string.missing);'
+                self.assertEqual(v._android_resource_matcher(source), {"string/missing": prefix.count('\n')})
+
+    def test_nested_kotlin_comments_cannot_expose_a_fake_foreign_import(self):
+        source = '/* outer\n/* inner */\nimport third.party.R\n*/\nR.string.missing'
+        self.assertEqual(v._android_resource_matcher(source, kotlin=True), {"string/missing": 4})
+
+    def test_java_comment_markers_do_not_nest(self):
+        source = '/* ordinary Java /* marker */\nR.string.missing;'
+        self.assertEqual(v._android_resource_matcher(source), {"string/missing": 1})
+
+    def test_java_text_block_escaped_quotes_do_not_expose_a_fake_import(self):
+        prefix = 'String example = """\ntext ' + '\\' + '"""\nimport third.party.R;\n""";\n'
+        self.assertEqual(v._android_resource_matcher(prefix + 'R.string.missing;'), {
+            "string/missing": prefix.count('\n'),
+        })
+
+    def test_kotlin_raw_string_backslash_does_not_escape_its_closing_quotes(self):
+        source = 'val example = """text ' + '\\' + '"""\nR.string.missing'
+        self.assertEqual(v._android_resource_matcher(source, kotlin=True), {"string/missing": 1})
+
+    def test_character_literals_do_not_open_strings_or_comments(self):
+        source = "char quote = '\"'; R.string.missing; char slash = '/';"
+        self.assertEqual(v._android_resource_matcher(source), {"string/missing": 0})
+
+    def test_project_kotlin_r_alias_requires_its_actual_import(self):
+        source = ('import app.organicmaps.sdk.R as SdkR\n'
+                  'getString(SdkR.string.core_my_position)\n'
+                  'getQuantityString(SdkR.plurals.count, n)\n'
+                  'OtherR.string.unrelated\n'
+                  'external.SdkR.string.also_unrelated')
+        self.assertEqual(v._android_resource_matcher(source), {
+            "string/core_my_position": 1, "plurals/count": 2,
+        })
+        self.assertEqual(v._android_resource_matcher(source.split('\n', 1)[1]), {})
+
+    def test_foreign_kotlin_alias_does_not_suppress_bare_project_r(self):
+        source = ('import third.party.R as ForeignR\n'
+                  'ForeignR.string.external\n'
+                  'R.string.missing')
+        self.assertEqual(v._android_resource_matcher(source), {"string/missing": 2})
+
+    def test_commented_project_alias_does_not_register_a_resource_owner(self):
+        source = ('/* import app.organicmaps.sdk.R as SdkR */\n'
+                  'SdkR.string.unrelated\n'
+                  'R.string.actual')
+        self.assertEqual(v._android_resource_matcher(source), {"string/actual": 2})
+
+    def test_fake_foreign_import_missing_resource_fails_validation(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": '/*\nimport third.party.R;\n*/\nsetMessage(R.string.missing);',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/missing at ', output)
+        self.assertIn('Activity.java:4', output)
+
+    def test_project_alias_missing_resource_fails_validation(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.kt": 'import app.organicmaps.sdk.R as SdkR\ngetString(SdkR.string.missing)',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/missing at ', output)
+        self.assertIn('Activity.kt:2', output)
+
+    def test_xml_resource_names_are_normalized_without_truncating_dots(self):
+        source = ('<!-- @string/commented -->\n'
+                  '<TextView tools:text="@string/type.amenity.atm"\n'
+                  '          android:text="@android:string/ok"\n'
+                  '          custom:label="@plurals/count"/>')
+        self.assertEqual(v._android_resource_matcher(source, xml=True), {
+            "string/type_amenity_atm": 1, "plurals/count": 3,
+        })
+
+    def test_missing_android_resource_reports_the_literal_consumer_line(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": '// Header\nsetMessage(R.string.missing);',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('referenced by Android but missing from its resource sources', output)
+        self.assertIn('- string/missing at ', output)
+        self.assertIn('Activity.java:2', output)
+
+    def test_catalog_definition_works_before_generated_xml_exists(self):
+        result, output = self._validate({"contour_error": "android-app"}, {
+            "android/app/src/main/java/Activity.java": 'setMessage(R.string.contour_error);',
+        })
+        self.assertEqual(result, 0, output)
+
+    def test_stale_generated_xml_cannot_hide_a_deleted_catalog_definition(self):
+        sources = {
+            "android/app/src/main/java/Activity.java": 'setMessage(R.string.deleted);',
+            "android/app/src/main/res/values/strings.xml": '<resources><string name="deleted">Stale</string></resources>',
+        }
+        result, output = self._validate({}, sources)
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/deleted at ', output)
+
+    def test_untranslated_manual_and_handwritten_module_strings_are_valid_sources(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.preference; R.plurals.count; R.string.alias; R.string.app_name;',
+            "android/app/src/main/res/values/donottranslate.xml": (
+                '<resources><string name="preference" translatable="false">Pref</string>'
+                '<plurals name="count"><item quantity="other">%d</item></plurals>'
+                '<item type="string" name="alias">@string/preference</item></resources>'
+            ),
+            "android/wear/src/main/res/values/strings.xml": '<resources><string name="app_name">Maps</string></resources>',
+        })
+        self.assertEqual(result, 0, output)
+
+    def test_type_catalog_supplies_java_underscores_and_xml_dotted_names(self):
+        result, output = self._validate({}, {
+            "data/strings/types_strings.txt": '[[Types]]\n\n[type.amenity.atm]\nen = ATM\n',
+            "android/app/src/main/java/Activity.kt": 'val name = app.organicmaps.sdk.R.string.type_amenity_atm',
+            "android/app/src/main/res/layout/preview.xml": '<TextView text="@string/type.amenity.atm"/>',
+        })
+        self.assertEqual(result, 0, output)
+
+    def test_generated_type_xml_is_not_a_source_of_truth(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.type_deleted;',
+            "android/sdk/src/main/res/values/types_strings.xml": '<resources><string name="type.deleted">Stale</string></resources>',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/type_deleted at ', output)
+
+    def test_gradle_resvalues_are_resource_definitions(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.app_id; R.string.flavor_name;',
+            "android/app/build.gradle": (
+                'variant.makeResValueKey("string", "app_id")\n'
+                'resValue "string", "flavor_name", "Web"\n'
+            ),
+        })
+        self.assertEqual(result, 0, output)
+
+    def test_commented_gradle_values_do_not_define_resources(self):
+        source = ('// resValue "string", "deleted", "Old"\n'
+                  '/* variant.makeResValueKey("string", "also_deleted") */\n'
+                  'resValue("string", "active", "Text")')
+        self.assertEqual(v._android_gradle_resources(source), {"string/active"})
+
+    def test_unrelated_resource_types_do_not_define_string_fields(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.items;',
+            "android/app/src/main/res/values/arrays.xml": '<resources><string-array name="items"><item>Text</item></string-array></resources>',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/items at ', output)
+
+    def test_string_and_plural_resource_types_are_checked_separately(self):
+        result, output = self._validate({}, {
+            "android/app/src/main/java/Activity.java": 'R.string.count;',
+            "android/app/src/main/res/values/quantities.xml": '<resources><plurals name="count"><item quantity="other">%d</item></plurals></resources>',
+        })
+        self.assertEqual(result, 1, output)
+        self.assertIn('- string/count at ', output)
 
 
 class PlistAndXibMatcherTest(unittest.TestCase):

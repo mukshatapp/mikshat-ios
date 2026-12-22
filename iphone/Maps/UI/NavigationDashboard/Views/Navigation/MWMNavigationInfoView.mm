@@ -312,12 +312,12 @@ CGFloat ScaledTurnsWidth(UIView * view)
     UIFontMetrics * metrics = [UIFontMetrics defaultMetrics];
     NSDictionary * turnNumberAttributes = @{
       NSForegroundColorAttributeName: [UIColor whitePrimary],
-      NSFontAttributeName: [metrics scaledFontForFont:[UIFont boldSystemFontOfSize:tabletLayout ? 36 : 28]
+      NSFontAttributeName: [metrics scaledFontForFont:[MikshatFont fontOfSize:tabletLayout ? 36 : 28 weight:UIFontWeightBold]
                        compatibleWithTraitCollection:self.traitCollection]
     };
     NSDictionary * turnLegendAttributes = @{
       NSForegroundColorAttributeName: [UIColor whitePrimary],
-      NSFontAttributeName: [metrics scaledFontForFont:[UIFont boldSystemFontOfSize:tabletLayout ? 24 : 16]
+      NSFontAttributeName: [metrics scaledFontForFont:[MikshatFont fontOfSize:tabletLayout ? 24 : 16 weight:UIFontWeightBold]
                        compatibleWithTraitCollection:self.traitCollection]
     };
 

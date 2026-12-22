@@ -42,7 +42,7 @@ final class SearchHistoryOnlyTests: XCTestCase {
     super.tearDown()
   }
 
-  func test_LegacyCategoryAndInvalidIndicesOpenDirectHistoryWithoutPager() throws {
+  func test_LegacyCategoryAndInvalidIndicesOpenHistoryWithOutdoorTabsWithoutPager() throws {
     for oldIndex in [-99, 0, 1, 99] {
       defaults.set(oldIndex, forKey: selectedIndexKey)
       let controller = makeController()
@@ -53,17 +53,34 @@ final class SearchHistoryOnlyTests: XCTestCase {
       XCTAssertTrue(descendants(of: UICollectionView.self, in: controller.view).isEmpty)
       XCTAssertEqual(HistoryOnlyFrameworkStub.categoryRequests, 0)
 
-      // The first history row begins directly below the existing search header;
-      // there is no retained 46-point tab bar or horizontal page to consume space.
+      let tabs = try XCTUnwrap(descendants(of: UISegmentedControl.self, in: controller.view).first)
+      XCTAssertEqual(tabs.numberOfSegments, 3)
+      XCTAssertEqual(tabs.selectedSegmentIndex, 0)
+      let page = try XCTUnwrap(history.view.superview)
       for size in [CGSize(width: 320, height: 480), CGSize(width: 480, height: 220)] {
         controller.view.frame = CGRect(origin: .zero, size: size)
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
-        XCTAssertEqual(history.view.frame, controller.view.bounds)
+        XCTAssertEqual(history.view.frame, page.bounds)
+        XCTAssertGreaterThanOrEqual(history.view.convert(history.view.bounds, to: controller.view).minY, tabs.frame.maxY)
         XCTAssertEqual(table.frame, history.view.bounds)
         XCTAssertFalse(table.isPagingEnabled)
       }
     }
+  }
+
+  func test_RoutePointHistoryRestrictionCanBeLiftedForOrdinarySearch() throws {
+    let controller = makeController()
+    let tabs = try XCTUnwrap(descendants(of: UISegmentedControl.self, in: controller.view).first)
+    controller.restrictToHistory()
+    XCTAssertEqual(tabs.selectedSegmentIndex, 0)
+    XCTAssertFalse(tabs.isEnabledForSegment(at: 1))
+    XCTAssertFalse(tabs.isEnabledForSegment(at: 2))
+    controller.setOutdoorTabsEnabled(true)
+    XCTAssertTrue(tabs.isEnabledForSegment(at: 1))
+    XCTAssertTrue(tabs.isEnabledForSegment(at: 2))
+    XCTAssertEqual(controller.children.count, 1)
+    XCTAssertTrue(controller.children.first is SearchHistoryViewController)
   }
 
   func test_HistorySelectionAndCoordinateDirectionTargetRemainIntact() throws {

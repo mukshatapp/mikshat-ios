@@ -53,8 +53,12 @@ final class MikshatSupplementaryMapsTests: XCTestCase {
     controller.loadViewIfNeeded()
     let button = try XCTUnwrap(descendants(in: controller.view).compactMap { $0 as? UIButton }
       .first { $0.accessibilityIdentifier == "map.layers" })
-    XCTAssertNil(button.menu, "The satellite button must not expose optional map choices")
-    XCTAssertFalse(button.showsMenuAsPrimaryAction)
+    let menu = try XCTUnwrap(button.menu)
+    let titles = menu.children.compactMap { ($0 as? UIAction)?.title }
+    XCTAssertEqual(Set(titles), Set([L("mikshat_observation_spring"), L("mikshat_observation_water"),
+                                    L("mikshat_rain_title"), L("mikshat_measure_distance"), L("mikshat_google_earth")]))
+    XCTAssertEqual(titles.count, 5, "Map tools must not expose bundled maps as optional selections")
+    XCTAssertTrue(button.showsMenuAsPrimaryAction)
     XCTAssertTrue(MikshatSupplementaryMaps.shared.enableAll())
     XCTAssertEqual(MikshatSupplementaryMaps.shared.enabledIDs, Set(MikshatSupplementaryMaps.catalog.map(\.id)))
 

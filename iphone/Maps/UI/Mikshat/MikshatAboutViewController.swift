@@ -106,7 +106,7 @@ final class MikshatAboutViewController: UIViewController {
     let preferredWidth = scrollView.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor, constant: -32)
     preferredWidth.priority = .defaultHigh
     let preferredLogoHeight = logoView.heightAnchor.constraint(equalTo: logoView.widthAnchor, multiplier: 0.9)
-    preferredLogoHeight.priority = .defaultHigh
+    preferredLogoHeight.priority = UILayoutPriority(751)
     NSLayoutConstraint.activate([
       preferredWidth,
       scrollView.widthAnchor.constraint(lessThanOrEqualToConstant: 640),
@@ -156,16 +156,16 @@ final class MikshatAboutViewController: UIViewController {
   private func updateFonts() {
     // Bound the header and action so the page stays scrollable in a short window.
     titleLabel.font = UIFontMetrics(forTextStyle: .title1)
-      .scaledFont(for: .systemFont(ofSize: 30, weight: .semibold), maximumPointSize: 42, compatibleWith: traitCollection)
+      .scaledFont(for: MikshatFont.font(ofSize: 30, weight: .semibold), maximumPointSize: 42, compatibleWith: traitCollection)
     nameLabel.font = UIFontMetrics(forTextStyle: .title1)
-      .scaledFont(for: .systemFont(ofSize: 34, weight: .bold), compatibleWith: traitCollection)
+      .scaledFont(for: MikshatFont.font(ofSize: 34, weight: .bold), compatibleWith: traitCollection)
     descriptionLabel.font = UIFontMetrics(forTextStyle: .body)
-      .scaledFont(for: .systemFont(ofSize: 21), compatibleWith: traitCollection)
+      .scaledFont(for: MikshatFont.font(ofSize: 21), compatibleWith: traitCollection)
     developerLabel.font = UIFontMetrics(forTextStyle: .headline)
-      .scaledFont(for: .systemFont(ofSize: 20, weight: .bold), compatibleWith: traitCollection)
+      .scaledFont(for: MikshatFont.font(ofSize: 20, weight: .bold), compatibleWith: traitCollection)
 
     let actionFont = UIFontMetrics(forTextStyle: .headline)
-      .scaledFont(for: .systemFont(ofSize: 20), maximumPointSize: 28, compatibleWith: traitCollection)
+      .scaledFont(for: MikshatFont.font(ofSize: 20), maximumPointSize: 28, compatibleWith: traitCollection)
     var configuration = UIButton.Configuration.filled()
     configuration.title = L("mikshat_about_store")
     configuration.baseBackgroundColor = MikshatStyle.green

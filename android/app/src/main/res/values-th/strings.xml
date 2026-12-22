@@ -15,7 +15,7 @@
     <string name="downloading">กำลังดาวน์โหลด…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">กิโลเมตร</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">ไมล์</string>
     <!-- Update maps later button text -->
     <string name="later">ภายหลัง</string>
@@ -476,10 +476,15 @@
     <string name="current_location_unknown_error_title">ไม่ทราบชื่อของที่ตั้งปัจจุบัน</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">กม./ชม.</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">ไมล์/ชม.</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ชม.</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">น.</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">วัน</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">วิ</string>
     <string name="placepage_more_button">เพิ่มเติม</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -728,9 +733,11 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">ยกเลิกการเลือก</string>
     <string name="select_list">เลือกรายการ</string>
+    <!-- Contour-lines layer label on Android and desktop -->
     <string name="button_layer_isolines">ความสูง</string>
+    <!-- Android contour-lines activation requires the map for the selected area -->
     <string name="isolines_activation_error_dialog">ในการเปิดใช้งานเลเยอร์แผนที่ภูมิประเทศโปรดอัปเดตหรือดาวน์โหลดแผนที่ของบริเวณนั้น</string>
-    <string name="isolines_location_error_dialog">เลเยอร์แผนที่ภูมิประเทศยังใช้งานไม่ได้ในพื้นที่นี้</string>
+    <string name="isolines_location_error_dialog">อัปเดตพื้นที่นี้เพื่อดูเส้นชั้นความสูง</string>
     <string name="elevation_profile_ascent">การขึ้น</string>
     <string name="elevation_profile_descent">การลง</string>
     <string name="elevation_profile_min_elevation">ต่ำสุด</string>

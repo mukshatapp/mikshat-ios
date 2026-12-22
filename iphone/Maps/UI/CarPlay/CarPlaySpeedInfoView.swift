@@ -213,9 +213,9 @@ final class CarPlaySpeedInfoView: UIView {
     cameraSpacingConstraint.constant = showsCameraOrLimit ? cameraSpacing : 0
     speedLabelHeightConstraint.constant = isCompact ? 40 : 48
     unitLabelHeightConstraint.constant = isCompact ? 18 : 20
-    currentSpeedLabel.font = .monospacedDigitSystemFont(ofSize: isCompact ? 32 : 38, weight: .bold)
-    speedUnitLabel.font = .systemFont(ofSize: isCompact ? 12 : 14, weight: .semibold)
-    speedCamLimitLabel.font = .monospacedDigitSystemFont(ofSize: isCompact ? 15 : 17, weight: .bold)
+    currentSpeedLabel.font = MikshatFont.monospacedDigits(ofSize: isCompact ? 32 : 38, weight: .bold)
+    speedUnitLabel.font = MikshatFont.font(ofSize: isCompact ? 12 : 14, weight: .semibold)
+    speedCamLimitLabel.font = MikshatFont.monospacedDigits(ofSize: isCompact ? 15 : 17, weight: .bold)
     speedLabelWidthConstraint.constant = threeDigitWidth
     unitLabelWidthConstraint.constant = unitWidth
     cardWidthConstraint.constant = preferredCardWidth

@@ -9,6 +9,9 @@
 
 #include "generator/generator_tests_support/test_with_classificator.hpp"
 
+#include <string>
+#include <vector>
+
 namespace feature_types_test
 {
 using namespace generator::tests_support;
@@ -18,7 +21,7 @@ namespace
 class FaydaSample : public osm::MapObject
 {
 public:
-  FaydaSample(base::StringIL const & path, std::string_view name, feature::GeomType geometry)
+  FaydaSample(std::vector<std::string> const & path, std::string_view name, feature::GeomType geometry)
   {
     m_geomType = geometry;
     m_points = {{0.0, 0.0}, {0.01, 0.01}};
@@ -47,7 +50,7 @@ UNIT_CLASS_TEST(TestWithClassificator, Feature_NamedFaydaSelector)
     TEST(!selector->Test(*ft, 9), (name));
     TEST(negativeSelector->Test(*ft, 9), (name));
   }
-  for (auto const & path : std::vector<base::StringIL>{{"place", "village"}, {"waterway", "stream"}})
+  for (auto const & path : std::vector<std::vector<std::string>>{{"place", "village"}, {"waterway", "stream"}})
   {
     auto const geometry = path.begin()[0] == "waterway" ? feature::GeomType::Line : feature::GeomType::Point;
     auto ft = FeatureType::CreateFromMapObject(FaydaSample(path, "فيضة الخويش", geometry));

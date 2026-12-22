@@ -1,8 +1,8 @@
 final class NavigationControlView: SolidTouchView {
   private enum Constants {
     static let buttonContentInset: CGFloat = 7
-    static var metricFont: UIFont { UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 38, weight: .regular)) }
-    static var metricLegendFont: UIFont { UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 18, weight: .regular)) }
+    static var metricFont: UIFont { UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 38, weight: .regular)) }
+    static var metricLegendFont: UIFont { UIFontMetrics.default.scaledFont(for: MikshatFont.font(ofSize: 18, weight: .regular)) }
   }
 
   @IBOutlet private var distanceLabel: UILabel!
@@ -290,7 +290,7 @@ final class NavigationControlView: SolidTouchView {
     if stopButton.titleLabel?.adjustsFontForContentSizeCategory == true {
       stopButton.titleLabel?.adjustsFontForContentSizeCategory = false
     }
-    let stopFont = metrics.scaledFont(for: .systemFont(ofSize: 18), maximumPointSize: 22, compatibleWith: traitCollection)
+    let stopFont = metrics.scaledFont(for: MikshatFont.font(ofSize: 18), maximumPointSize: 22, compatibleWith: traitCollection)
     if stopButton.titleLabel?.font != stopFont { stopButton.titleLabel?.font = stopFont }
     let category = traitCollection.preferredContentSizeCategory
     if let previous = lastMetricsLayout, previous.width == bounds.width, previous.category == category { return }
@@ -299,11 +299,11 @@ final class NavigationControlView: SolidTouchView {
     let valueLimit = max(24, min(56, columnWidth * 0.65))
     let legendLimit = max(12, min(24, columnWidth * 0.36))
     for label in [distanceLabel!, speedLabel!, timeLabel!] {
-      label.font = metrics.scaledFont(for: .systemFont(ofSize: 38), maximumPointSize: valueLimit, compatibleWith: traitCollection)
+      label.font = metrics.scaledFont(for: MikshatFont.font(ofSize: 38), maximumPointSize: valueLimit, compatibleWith: traitCollection)
     }
     for label in [distanceLegendLabel!, speedLegendLabel!, timeLegend] {
       label.adjustsFontForContentSizeCategory = false
-      label.font = metrics.scaledFont(for: .systemFont(ofSize: 18), maximumPointSize: legendLimit, compatibleWith: traitCollection)
+      label.font = metrics.scaledFont(for: MikshatFont.font(ofSize: 18), maximumPointSize: legendLimit, compatibleWith: traitCollection)
       label.configureSingleLineAutoScaling()
     }
   }

@@ -15,6 +15,8 @@ import xml.etree.ElementTree as ET
 
 MODULE = "MikshatWeatherUIProbe"
 BUNDLE = "com.mikshat.weather-ui-probe"
+PRODUCTION_SOURCES = ("MikshatWeatherData.swift", "MikshatWeatherForecast.swift", "MikshatOfflineWeather.swift",
+                      "MikshatWeatherViewController.swift", "MikshatFont.swift", "ApplicationBridges.swift")
 
 
 def object_id(name):
@@ -41,10 +43,11 @@ def prepare_host_project(directory, language):
         raise ValueError("The actual weather test language must be en or ar")
     production = directory / "Sources" / MODULE
     tests = directory / "Tests" / (MODULE + "Tests")
-    required = [production / name for name in (
-        "MikshatWeatherData.swift", "MikshatWeatherViewController.swift", "ApplicationBridges.swift")]
+    required = [production / name for name in PRODUCTION_SOURCES]
     required += [tests / name for name in ("MikshatWeatherViewTests.swift", "ResponsiveFixtureViewport.swift")]
     required += [production / "Resources" / (locale + ".lproj") / "Localizable.strings" for locale in ("en", "ar")]
+    required += [production / "Resources" / "fonts" / (name + ".ttf") for name in (
+        "Zain-ExtraLight", "Zain-Light", "Zain-Regular", "00_NotoNaskhArabic-Regular", "Zain-ExtraBold", "Zain-Black")]
     missing = [str(path.relative_to(directory)) for path in required if not path.is_file()]
     if missing:
         raise ValueError("Prepare actual probe sources before creating the host: " + ", ".join(missing))
@@ -128,7 +131,7 @@ final class WeatherProbeSceneDelegate: UIResponder, UIWindowSceneDelegate {
         objects[key] = {"isa": isa, **fields}
         return key
 
-    source_names = ("MikshatWeatherData.swift", "MikshatWeatherViewController.swift", "ApplicationBridges.swift")
+    source_names = PRODUCTION_SOURCES
     app_refs = [add("source:" + name, "PBXFileReference", lastKnownFileType="sourcecode.swift", path=name,
                     sourceTree="<group>") for name in source_names]
     app_group = add("group:app", "PBXGroup", children=app_refs, name="Production weather sources",
@@ -147,11 +150,12 @@ final class WeatherProbeSceneDelegate: UIResponder, UIWindowSceneDelegate {
                         path=locale + ".lproj/Localizable.strings", sourceTree="<group>") for locale in ("en", "ar")]
     strings_group = add("strings:variant", "PBXVariantGroup", children=strings_refs, name="Localizable.strings",
                         sourceTree="<group>")
-    resource_group = add("group:resources", "PBXGroup", children=[strings_group], name="Actual localization resources",
+    fonts_ref = add("fonts:folder", "PBXFileReference", lastKnownFileType="folder", path="fonts", sourceTree="<group>")
+    resource_group = add("group:resources", "PBXGroup", children=[strings_group, fonts_ref], name="Actual localization resources",
                          path="Sources/" + MODULE + "/Resources", sourceTree="<group>")
     framework_refs = [add("framework:" + name, "PBXFileReference", lastKnownFileType="wrapper.framework", name=name,
                           path="System/Library/Frameworks/" + name, sourceTree="SDKROOT")
-                      for name in ("UIKit.framework", "Foundation.framework", "Network.framework")]
+                      for name in ("UIKit.framework", "Foundation.framework", "Network.framework", "CoreText.framework")]
     framework_group = add("group:frameworks", "PBXGroup", children=framework_refs, name="Apple SDK frameworks", sourceTree="<group>")
     app_product = add("product:app", "PBXFileReference", explicitFileType="wrapper.application", includeInIndex=0,
                       path=MODULE + ".app", sourceTree="BUILT_PRODUCTS_DIR")
@@ -167,7 +171,7 @@ final class WeatherProbeSceneDelegate: UIResponder, UIWindowSceneDelegate {
     app_sources = add("phase:app:sources", "PBXSourcesBuildPhase", buildActionMask=2147483647,
                       files=build_files("app:sources", app_refs + [delegate_ref]), runOnlyForDeploymentPostprocessing=0)
     app_resources = add("phase:app:resources", "PBXResourcesBuildPhase", buildActionMask=2147483647,
-                        files=build_files("app:resources", [strings_group]), runOnlyForDeploymentPostprocessing=0)
+                        files=build_files("app:resources", [strings_group, fonts_ref]), runOnlyForDeploymentPostprocessing=0)
     app_frameworks = add("phase:app:frameworks", "PBXFrameworksBuildPhase", buildActionMask=2147483647,
                          files=build_files("app:frameworks", framework_refs), runOnlyForDeploymentPostprocessing=0)
     test_sources = add("phase:tests:sources", "PBXSourcesBuildPhase", buildActionMask=2147483647,

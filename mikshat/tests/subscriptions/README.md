@@ -1,6 +1,6 @@
 # Subscription verification
 
-Run `bash mikshat/tests/subscriptions/run.sh` on macOS with Xcode. The script runs the app's entitlement XCTest cases against the actual production decision code, then typechecks the StoreKit service, Objective-C lifecycle bridge and UIKit paywall against the iOS 15 SDK. The paywall's shared green color and an imported `CoreApi.Product` name-collision fixture are supplied as small standalone stubs. This requires subscription code to distinguish `StoreKit.Product` from the existing app type. Linux with Swift can run the entitlement cases but cannot perform iOS SDK checks.
+Run `bash mikshat/tests/subscriptions/run.sh` on macOS with Xcode. The script runs the app's entitlement XCTest cases against the actual production decision code, then typechecks the StoreKit service, Objective-C lifecycle bridge, UIKit paywall and its production font factory against the iOS 15 SDK. The paywall's shared green color and an imported `CoreApi.Product` name-collision fixture are supplied as small standalone stubs. This requires subscription code to distinguish `StoreKit.Product` from the existing app type. Linux with Swift can run the entitlement cases but cannot perform iOS SDK checks.
 
 This focused check does not replace building the complete app or testing Apple purchase sheets. It does not verify any App Store Connect product, Saudi storefront price, banking agreement or signed archive.
 

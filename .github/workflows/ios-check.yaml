@@ -98,7 +98,7 @@ jobs:
           # the master DerivedData it just restored from (via restore-keys).
           delete-used-deriveddata-cache: ${{ github.ref == 'refs/heads/master' }}
 
-      - name: Build and Run Tests (Debug)
+      - name: Build (Debug)
         if: matrix.buildType == 'Debug'
         shell: bash
         run: |

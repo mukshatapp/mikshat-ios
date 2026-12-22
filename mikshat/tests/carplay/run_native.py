@@ -41,7 +41,7 @@ NATIVE_CLASS_SOURCES = {
     "NavigationDashboardLifecycleTests": ROOT / "iphone/Maps/Tests/Core/Routing/NavigationDashboardLifecycleTests.swift",
 }
 APP_REGRESSION_CLASSES = {
-    "SearchHistoryOnlyTests": ("UI/SearchOnMapTests/SearchHistoryOnlyTests.swift", 14),
+    "SearchHistoryOnlyTests": ("UI/SearchOnMapTests/SearchHistoryOnlyTests.swift", 15),
     "SearchOnMapTests": ("UI/SearchOnMapTests/SearchOnMapTests.swift", 40),
     "MikshatResponsiveCompassTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 8),
     "MikshatResponsivePlaceCoordinatesTests": ("UI/SearchOnMapTests/MikshatResponsiveUITests.swift", 3),
@@ -59,7 +59,19 @@ APP_REGRESSION_CLASSES = {
     "GeoNavigationToOMURLConverterTests": (
         "Core/GeoNavigationToOMURLConverterTests/GeoNavigationToOMURLConverterTests.swift", 11),
     "MikshatSupplementaryMapsTests": ("Core/Storage/MikshatSupplementaryMapsTests.swift", 4),
+    "MikshatMeasurementTests": ("UI/SearchOnMapTests/MikshatMeasurementTests.swift", 5),
+    "MikshatObservationsTests": ("Core/MikshatObservationsTests.swift", 14),
+    "MikshatOfflineWeatherTests": ("UI/Weather/MikshatOfflineWeatherTests.swift", 3),
+    "MikshatPrayerTimesViewTests": ("UI/PrayerTimes/MikshatPrayerTimesViewTests.swift", 6),
+    "MikshatRainImageryTests": ("UI/SearchOnMapTests/MikshatRainImageryTests.swift", 10),
+    "MikshatTypographyTests": ("UI/MikshatTypographyTests.swift", 6),
+    "MikshatOutdoorIntegrationTests": ("UI/MikshatOutdoorIntegrationTests.swift", 8),
 }
+OUTDOOR_IMAGES = frozenset({
+    "outdoor-settings.png", "outdoor-region-selection.png",
+    "outdoor-observation-cards-fixture.png", "outdoor-offline-observations-fixture.png",
+    "outdoor-offline-weather-confirm-fixture.png", "outdoor-rain-unavailable.png",
+})
 RESPONSIVE_CLASS = "MikshatResponsiveNavigationTests"
 INTERRUPTED_CASE_EVENT = re.compile(
     r"^(?P<event>Test Case[ \t]+(?P<quote>['\"])-\[[^\r\n'\"]+\](?P=quote))"
@@ -153,6 +165,23 @@ def analyze(log, cases):
     return result
 
 
+def prepare_host(udid, derived, directory):
+    report = {"bundleIdentifier": native.BUNDLE, "installed": False,
+              "locationGrantCommandSucceeded": False}
+    try:
+        _, _, app = native.compiled_outputs(derived, production=True)
+        native.install_app(udid, app, directory)
+        report["installed"] = True
+        # A fresh simulator otherwise leaves the location prompt over the host.
+        # These app regressions require a foreground window, not permission UI.
+        native.command(["xcrun", "simctl", "privacy", udid, "grant", "location", native.BUNDLE],
+                       capture_output=True, timeout=30)
+        report["locationGrantCommandSucceeded"] = True
+        return report
+    finally:
+        (directory / "host-preparation.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
 def collect_settings_images(udid, directory):
     container = Path(native.output(["xcrun", "simctl", "get_app_container", udid,
                                     "com.mikshat.maps.debug", "data"]).strip())
@@ -174,6 +203,40 @@ def collect_settings_images(udid, directory):
                         "sha256": hashlib.sha256(payload).hexdigest()})
     (directory / "manifest.json").write_text(json.dumps({"images": records}, indent=2) + "\n")
     return records
+
+
+def collect_outdoor_images(udid, directory):
+    from collect_native_images import inspect_png
+
+    container = Path(native.output(["xcrun", "simctl", "get_app_container", udid,
+                                    "com.mikshat.maps.debug", "data"]).strip())
+    source = container / "Documents/MikshatOutdoorTestImages"
+    manifest = json.loads((source / "manifest.json").read_text())
+    images = manifest.get("images", [])
+    names = [item.get("name") for item in images]
+    actual = {path.name for path in source.glob("*.png") if path.is_file()}
+    if len(names) != len(set(names)) or set(names) != OUTDOOR_IMAGES or actual != OUTDOOR_IMAGES:
+        raise ValueError("Expected the exact six actual outdoor UIKit captures")
+    records = []
+    for item in sorted(images, key=lambda record: record["name"]):
+        path = source / item["name"]
+        payload = path.read_bytes()
+        if len(payload) != item.get("bytes"):
+            raise ValueError("Outdoor UIKit capture size does not match its manifest: " + path.name)
+        decoded = inspect_png(path)
+        if not decoded["nonBlank"]:
+            raise ValueError("Outdoor UIKit capture is blank: " + path.name)
+        records.append({"name": path.name, "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest(),
+                        "width": decoded["width"], "height": decoded["height"]})
+    directory.mkdir(parents=True, exist_ok=True)
+    for previous in directory.glob("*.png"):
+        previous.unlink()
+    for record in records:
+        shutil.copy2(source / record["name"], directory / record["name"])
+    report = {"passed": True, "images": records,
+              "scope": "Actual app-hosted UIKit with explicit data fixtures; no active Metal or physical-device assertion"}
+    (directory / "manifest.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
 
 
 def main():
@@ -228,6 +291,7 @@ def main():
             plans.append(plan)
         if len(plans) != 1:
             raise RuntimeError("Expected exactly one original compiled OMapsTests plan")
+        summary["hostPreparation"] = prepare_host(udid, options.derived_data, directory)
         plan = localized_plan(plans[0], options.language, region)
         plan_path = products / ("MikshatCarPlay-" + options.language + ".xctestrun")
         plan_path.write_bytes(plistlib.dumps(plan))
@@ -272,12 +336,14 @@ def main():
                     print(line, flush=True)
             collector = ROOT / "mikshat/tests/carplay/collect_native_images.py"
             with (directory / "carplay-native-images.log").open("w") as images_log:
-                native.command([sys.executable, str(collector), udid, str(directory / "images/carplay")],
+                native.command([sys.executable, str(collector), udid, str(directory / "images/carplay"),
+                                "--language", options.language],
                                stdout=images_log, stderr=subprocess.STDOUT, timeout=120)
             image_lines = (directory / "carplay-native-images.log").read_text().splitlines()
             prefix = "MIKSHAT_CARPLAY_IMAGE_MANIFEST "
             manifests = [json.loads(line[len(prefix):]) for line in image_lines if line.startswith(prefix)]
-            if len(manifests) != 1 or not manifests[0].get("passed"):
+            if (len(manifests) != 1 or not manifests[0].get("passed")
+                    or manifests[0].get("language") != options.language):
                 raise RuntimeError("Missing exact native CarPlay component image manifest")
             summary["nativeCarPlayImages"] = manifests[0]
             summary["nativeCarPlayImagesVerified"] = True
@@ -285,6 +351,7 @@ def main():
                 if line.startswith("MIKSHAT_CARPLAY_PREVIEW ") and len(line) <= 200_000:
                     print(line, flush=True)
             summary["nativeSettingsImages"] = collect_settings_images(udid, directory / "settings-images")
+            summary["nativeOutdoorImages"] = collect_outdoor_images(udid, directory / "outdoor-images")
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         summary["passed"] = False
         summary["error"] = str(error)

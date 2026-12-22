@@ -3,7 +3,7 @@ import Foundation
 import FoundationNetworking
 #endif
 
-private enum MikshatWeatherTime {
+enum MikshatWeatherTime {
   static func isValid(_ unixTime: Double) -> Bool {
     unixTime.isFinite && unixTime >= 0 && unixTime <= 253_402_300_799
   }
@@ -41,7 +41,7 @@ struct MikshatWeatherSample: Codable, Equatable, Sendable {
   let weatherCode: Int?
   let isDay: Bool?
 
-  fileprivate var isValid: Bool {
+  var isValid: Bool {
     MikshatWeatherTime.isValid(time.timeIntervalSince1970) &&
       [temperatureC, windSpeedKmh, windDirectionDegrees, windGustsKmh].allSatisfy { $0?.isFinite ?? true } &&
       (windSpeedKmh.map { $0 >= 0 } ?? true) && (windGustsKmh.map { $0 >= 0 } ?? true)
@@ -165,7 +165,7 @@ struct MikshatOpenMeteoClient: MikshatWeatherClient {
 }
 
 // The delegate stops receiving at the byte limit, before constructing an unbounded Data response.
-private final class MikshatWeatherBoundedRequest: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+final class MikshatWeatherBoundedRequest: NSObject, URLSessionDataDelegate, @unchecked Sendable {
   private let lock = NSLock()
   private var continuation: CheckedContinuation<(Data, HTTPURLResponse), Error>?
   private var session: URLSession?
