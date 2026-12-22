@@ -8,9 +8,12 @@ provide this detection dataset or permit offline copying of Google imagery.
 
 ## Endpoint configuration
 
-Set the optional app Info.plist string `MikshatObservationFeedURL` to the operator's HTTPS endpoint.
-There is no default endpoint. HTTP URLs, credentials embedded in URLs and redirects to another host
-are rejected. Do not put a private backend credential in this client configuration.
+Set build variable `MIKSHAT_OBSERVATION_FEED_URL` to the operator's HTTPS endpoint. The app build writes
+the public `MikshatObservationFeedURL` field into `MikshatServiceConfiguration.plist`; the same string
+in Info.plist remains a legacy fallback. There is no default endpoint. HTTP URLs, credentials embedded
+in URLs and redirects to another host are rejected. Do not put a private backend credential in this
+client configuration. The [Copernicus backend](../services/observations/README.md) provides bounded
+acquisition, real mask application and this API, but no live coverage or evaluated detector is included.
 
 The GET request includes:
 

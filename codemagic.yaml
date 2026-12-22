@@ -111,6 +111,7 @@ workflows:
           clang -std=c11 -Wall -Wextra -Wno-cast-function-type mikshat/tests/ThemeSwizzleRuntimeTests.c -lobjc -o /tmp/mikshat-theme-runtime-tests
           /tmp/mikshat-theme-runtime-tests
           bash mikshat/tests/weather-data/run.sh
+          python3 mikshat/tests/rain-imagery/run.py
           python3 -m unittest discover -s tools/python/mikshat -p 'test_*.py'
       - name: Check Xcode and Metal
         script: |

@@ -1,7 +1,7 @@
 # Mikshat outdoor tools
 
 Implementation branch: `feature/mikshat-outdoor-tools`, based on `3c7474126af1e8248938dcea829fb69bd442bc0b`.
-The app and widget version remain **4.6.24**. This work does not upload a build or change CI workflows.
+The app and widget version remain **4.6.25**. These source changes do not start a release or upload.
 
 ## App integration
 
@@ -18,9 +18,9 @@ The app and widget version remain **4.6.24**. This work does not upload a build 
 
 ### Spring and temporary water
 
-No production observation vendor or processing backend was supplied. The app therefore displays an explicit unavailable state until a real provider is configured; it never substitutes demonstration locations.
+The bounded [Copernicus worker and API](../services/observations/README.md) implement real acquisition and processing. No live dataset, masks or deployed endpoint are supplied. The app displays an explicit unavailable state until an eligible real feed is configured; it never substitutes demonstration locations. Default experimental detections remain low quality and are intentionally excluded from native map/search eligibility until scoped evaluation supports a calibrated profile.
 
-Set the `MikshatObservationFeedURL` Info.plist value to an authorized HTTPS service implementing [the observation feed contract](MIKSHAT_OBSERVATION_FEED.md). The service must perform real imagery analysis and Saudi/urban/farm/permanent-water/irrigation masking. The client verifies the feed schema, provenance, exclusion attestation, quality, coordinate rings and date relationships. Client validation cannot independently prove that a provider performed the satellite analysis correctly.
+Set build variable `MIKSHAT_OBSERVATION_FEED_URL` to an authorized HTTPS service implementing [the observation feed contract](MIKSHAT_OBSERVATION_FEED.md). The app build packages it as `MikshatObservationFeedURL` in `MikshatServiceConfiguration.plist`; the legacy Info.plist field remains a fallback. The service must perform real imagery analysis and Saudi/urban/farm/permanent-water/irrigation masking. The client verifies the feed schema, provenance, exclusion attestation, quality, coordinate rings and date relationships. Client validation cannot independently prove that a provider performed the satellite analysis correctly.
 
 The shared decoder also supports importing genuine collections for validation and local tests. `mikshat/tools/observations/ValidateObservationFeed.swift` validates the same contract used by the app. No synthetic collection is bundled as production data.
 
@@ -32,7 +32,9 @@ Five-day forecasts use the existing Open-Meteo provider, with bounded spatial sa
 
 ### Google imagery
 
-The official Map Tiles API client can be injected through `googleClientProvider`. A runtime `GOOGLE_API_KEY` is supported for development, but an environment variable on a build machine is **not automatically available inside an installed iOS app**. A production configuration/delivery mechanism and appropriate Google restrictions must be supplied before this is ready for an installed release. No key is written to this repository or UserDefaults.
+The app build packages the explicit `MIKSHAT_GOOGLE_IOS_API_KEY` variable in `MikshatServiceConfiguration.plist`. Only a dedicated restricted mobile key belongs there: the app bundle is public and extractable. A general `GOOGLE_API_KEY` is never packaged automatically; its runtime fallback is limited to DEBUG builds. No key is written to the repository or UserDefaults. See [installation and service setup](MIKSHAT_SERVICE_SETUP_AR.md).
+
+Session, viewport and tile requests include `X-Ios-Bundle-Identifier` from the installed app's own Info.plist. Tile identity headers are restricted to the official HTTPS tile path and ephemeral transport. Configure the key for Map Tiles API and the actual release bundle ID `com.mikshat.maps`. Live verification must confirm that correct identity succeeds and missing/wrong identities are rejected by each endpoint before relying on this mobile restriction; otherwise use an authenticated proxy. That endpoint enforcement has not been verified in this environment.
 
 Satellite display requires a successful official session, logo and viewport attribution. Credentials and authenticated tiles use memory-only transport/cache paths, with no persisted sessions, no tile disk cache and no redirect forwarding. No live Google request was made during this implementation because a credential was not available in this task.
 
@@ -46,7 +48,7 @@ Executed locally with the official Swift 6.0.3 Linux toolchain in Swift 5 compat
 * Prayer calculations against an independent Riyadh reference, Ramadan Isha rules, tomorrow Fajr, midnight/DST, invalid/polar positions, wind origin/map rotation and saved-hour coverage.
 * Measurement geodesic sums, invalid/duplicate points, dragging, undo, closed paths and antimeridian/antipodal cases.
 * Fourteen observation XCTest cases for GeoJSON rings/holes, masks, dates, quality/country exclusions, persistent local search, overlap deduplication, deletion, atomic refresh failure and absent providers.
-* Seven rain/imagery XCTest cases for sessions, expiry, redaction, viewport validation, actual 24-hour intervals and separation of model forecasts from observed radar.
+* The original seven rain/imagery XCTest cases for sessions, expiry, redaction, viewport validation, actual 24-hour intervals and separation of model forecasts from observed radar. Three configuration cases have since been added; their Swift execution awaits an iOS/Swift-capable worker.
 
 Also checked: actual font metadata/licensing and numeric glyph features; weather-probe Python tests; exact native-test inventory and runner validation; project references/target memberships/public bridge headers; Arabic/English localization generation; Swift syntax and C++ raster syntax.
 
@@ -63,7 +65,7 @@ python3 -m unittest discover -s mikshat/tests/fonts
 python3 tools/python/generate_ios_localizations.py --check
 ```
 
-The first PR validation built iOS Debug and Release successfully, but used `xcodebuild build`, not XCTest execution. The follow-up enables the real app-hosted simulator gate on this branch. Its registered inventory is **36 classes / 389 cases per language**, including eight new outdoor UIKit interaction tests and six required, nonblank native captures. A successful simulator run does not establish active Metal rendering, physical rotation, live provider accuracy or physical-device acceptance. No TestFlight upload has occurred.
+The first PR validation built iOS Debug and Release successfully, but used `xcodebuild build`, not XCTest execution. The follow-up enables the real app-hosted simulator gate on this branch. Its current registered inventory is **36 classes / 392 cases per language**, including eight outdoor UIKit interaction tests and six required, nonblank native captures. A successful simulator run does not establish active Metal rendering, physical rotation, live provider accuracy or physical-device acceptance. Earlier TestFlight uploads do not verify the newer source changes.
 
 The follow-up also updates Android/Qt callers to the current synchronous route-restore and combined map/terrain progress APIs, and fixes translation-key extraction for finite enum values and known helpers. Missing keys and incorrect platform tags remain strict failures. Full cross-platform catalogs are regenerated separately from source changes.
 
