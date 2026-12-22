@@ -6,6 +6,7 @@ import Darwin
 /// Captures WindowServer pixels from the normal Release app, not a UIKit mock map.
 final class MikshatLiveGoogleTests: XCTestCase {
   private let application = XCUIApplication(bundleIdentifier: "com.mikshat.maps")
+  private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let metadataKeys: Set<String> = [
     "bundleIdentifier", "language", "testRendererDisabled", "rendererReady", "metalLayer", "windowAttached",
     "enabled", "tilesEnabled", "attributionCoversViewport", "logoVisible", "copyrightPresent", "copyrightEmpty",
@@ -17,6 +18,7 @@ final class MikshatLiveGoogleTests: XCTestCase {
   private var currentPhase = "application-foreground"
   private var verificationCompleted = false
   private var failureCaptured = false
+  private var systemMapOpenConfirmed = false
 
   private enum VerificationError: Error { case waitDidNotComplete }
 
@@ -138,13 +140,46 @@ final class MikshatLiveGoogleTests: XCTestCase {
   private func waitForMetadata(phase: String, _ predicate: @escaping ([String: Any]) -> Bool) throws -> [String: Any] {
     currentPhase = phase
     let condition = NSPredicate { [weak self] _, _ in
-      guard let self, let values = self.readMetadata() else { return false }
+      guard let self else { return false }
+      if phase == "baseline-camera" { self.confirmMapOpenIfPresented() }
+      guard let values = self.readMetadata() else { return false }
       return predicate(values)
     }
     let expectation = XCTNSPredicateExpectation(predicate: condition, object: nil)
     try requireCompleted(XCTWaiter.wait(for: [expectation], timeout: 45), phase: phase,
                          message: "The real renderer or live Google controller did not reach the required state")
     return try metadata()
+  }
+
+  @MainActor
+  private func confirmMapOpenIfPresented() {
+    guard !systemMapOpenConfirmed else { return }
+    // The captured iOS dialog was exactly `Open in “Mikshat”?`. Accept only
+    // that target-specific opening question (including localized equivalents)
+    // with the two Open/Cancel actions. Never accept an arbitrary system alert.
+    let titles: Set<String> = ["Open in \"Mikshat\"?", "فتح في \"Mikshat\"؟",
+                               "هل تريد الفتح في \"Mikshat\"؟"]
+    let openLabels = ["Open", "فتح"]
+    let cancelLabels = ["Cancel", "إلغاء"]
+    for owner in [springboard, application] {
+      for alert in owner.alerts.allElementsBoundByIndex where alert.exists {
+        let labels = [alert.label] + alert.staticTexts.allElementsBoundByIndex.map(\.label)
+        let isMapOpen = labels.contains { text in
+          let normalized = text.replacingOccurrences(of: "“", with: "\"")
+            .replacingOccurrences(of: "”", with: "\"")
+            .replacingOccurrences(of: "«", with: "\"")
+            .replacingOccurrences(of: "»", with: "\"")
+          return titles.contains(normalized)
+        }
+        guard isMapOpen, alert.buttons.count == 2 else { continue }
+        let open = alert.buttons.matching(NSPredicate(format: "label IN %@", openLabels as NSArray)).firstMatch
+        let cancel = alert.buttons.matching(NSPredicate(format: "label IN %@", cancelLabels as NSArray)).firstMatch
+        guard open.exists, cancel.exists, open.isHittable else { continue }
+        systemMapOpenConfirmed = true
+        open.tap()
+        return
+      }
+    }
   }
 
   private func requireNormalRenderer(_ values: [String: Any]) throws {

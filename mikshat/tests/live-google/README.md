@@ -17,6 +17,8 @@ Bounded diagnostics retain their stage and known configuration filenames, hiding
 The app launches normally, with Drape/Metal enabled. The runner grants location on its owned simulator
 and responds to one test marker by opening the registered `om://map` link for a fixed Riyadh viewport,
 after the UI test confirms that the map renderer, window and layers control are ready.
+Within the existing camera wait, it accepts the normal iOS opening confirmation once only when
+the complete question names Mikshat and the alert has exactly the Open/Cancel actions.
 The single-point URL's native zoom is17. The UI test closes optional subscription/place-page UI,
 requires the active renderer and stable baseline pixels, uses the real layers menu to enable Google,
 requires actual viewport attribution coverage and the unmodified Google Maps logo, then disables Google.
