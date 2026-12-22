@@ -2,7 +2,7 @@ import UIKit
 
 /// Map Tiles API sessions permit online display. They do not grant a Google offline-area download licence.
 @MainActor
-final class MikshatOfflineMapsViewController: UIViewController {
+final class MikshatOfflineMapsViewController: MWMViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     title = L("mikshat_offline_google_maps")

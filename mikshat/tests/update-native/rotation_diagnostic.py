@@ -49,6 +49,8 @@ PRODUCTION_CASES = {
         "testSearchSheetAndNativeHeaderStayCenteredWhenTheContainerRotates",),
     "MikshatResponsivePlaceCoordinatesTests": (
         "testInformationEndsWithOneAccessibleWeatherActionAndNoDuplicateCoordinateRows",),
+    "MikshatOutdoorIntegrationTests": (
+        "testSettingsOutdoorRowsNavigateAndWeatherStripSwitchPersists",),
     "MikshatSupplementaryMapsTests": (
         "testEveryBundledMapCanActivateDeactivateAndReactivateWithoutDeletingItsFile",
         "testAllBundledMapsActivateOnceIgnoringLegacySelections",

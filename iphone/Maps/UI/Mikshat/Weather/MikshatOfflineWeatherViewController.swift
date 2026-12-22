@@ -1,7 +1,7 @@
 import UIKit
 
 @MainActor
-final class MikshatOfflineWeatherViewController: UITableViewController {
+final class MikshatOfflineWeatherViewController: MWMTableViewController {
   typealias RegionSelector = (UIViewController, @escaping (MikshatWeatherRegionBounds, String) -> Void) -> Void
 
   private let store: MikshatOfflineWeatherStore
@@ -224,7 +224,7 @@ final class MikshatOfflineWeatherViewController: UITableViewController {
 
 /// Opens saved data without requesting the network or silently replacing the selected package.
 @MainActor
-private final class MikshatOfflineWeatherDetailViewController: UITableViewController {
+private final class MikshatOfflineWeatherDetailViewController: MWMTableViewController {
   private let pack: MikshatOfflineWeatherPack
   private let forecast: MikshatWeatherForecast?
 

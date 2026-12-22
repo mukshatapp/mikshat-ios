@@ -1,7 +1,7 @@
 import UIKit
 
 @MainActor
-final class MikshatOfflineObservationsViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+final class MikshatOfflineObservationsViewController: MWMViewController, UITableViewDataSource, UITableViewDelegate {
   typealias RegionSelector = (UIViewController, @escaping (MikshatObservationRegion, String) -> Void) -> Void
   private let store: MikshatObservationsStore
   private let selectRegion: RegionSelector

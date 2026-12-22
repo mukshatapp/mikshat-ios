@@ -13,7 +13,7 @@ final class MikshatOutdoorIntegrationTests: XCTestCase {
     let previous = UserDefaults.standard.object(forKey: key)
     defer { restorePreference(previous, key: key) }
     let settings = try XCTUnwrap(SettingsBuilder.buildRoot() as? RootSettingsViewController)
-    let navigation = UINavigationController(rootViewController: settings)
+    let navigation = MWMNavigationController(rootViewController: settings)
     let host = try OutdoorUIKitHost(navigation)
     defer { host.close() }
     let source = try await settingsSource(settings)
@@ -43,6 +43,7 @@ final class MikshatOutdoorIntegrationTests: XCTestCase {
         navigation.topViewController.map { type(of: $0) == expectedType } == true &&
           navigation.topViewController?.viewIfLoaded?.window === host.window
       }
+      XCTAssertFalse(navigation.isNavigationBarHidden, "Offline managers must satisfy the app navigation contract")
       if let weather = navigation.topViewController as? MikshatOfflineWeatherViewController {
         XCTAssertTrue(weather.navigationItem.rightBarButtonItem?.isEnabled == true,
                       "Settings must supply the actual map region selector")
