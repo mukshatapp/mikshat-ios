@@ -87,13 +87,16 @@ final class MikshatLiveGoogleTests: XCTestCase {
     try requireNormalRenderer(enabledMetadata)
     try requireSameCamera(baselineMetadata, enabledMetadata)
     XCTAssertTrue(application.images["map.google.logo"].exists)
-    let enabled = try waitForPixels(baselinePixels, changed: true, phase: "google-enabled-pixels")
+    _ = try waitForPixels(baselinePixels, changed: true, phase: "google-enabled-pixels")
     let actualEnabledMetadata = try metadata()
     try requireNormalRenderer(actualEnabledMetadata)
     for key in ["enabled", "tilesEnabled", "attributionCoversViewport", "logoVisible", "copyrightPresent"] {
       XCTAssertEqual(actualEnabledMetadata[key] as? Bool, true, key)
     }
     try requireSameCamera(baselineMetadata, actualEnabledMetadata)
+    try requireCreditsAboveHomeNavigation(actualEnabledMetadata)
+    let enabled = application.screenshot()
+    XCTAssertGreaterThanOrEqual(changedFraction(baselinePixels, try samples(enabled)), 0.45)
     try capture(enabled, phase: "enabled", metadata: actualEnabledMetadata)
 
     try toggleGoogle(phase: "google-disable-menu-action")
@@ -217,6 +220,30 @@ final class MikshatLiveGoogleTests: XCTestCase {
     for (left, right) in zip(first, second) { XCTAssertEqual(left, right, accuracy: 0.0000001) }
     XCTAssertEqual(try XCTUnwrap(expected["nativeZoom"] as? Double),
                    try XCTUnwrap(actual["nativeZoom"] as? Double), accuracy: 0.000001)
+  }
+
+  @MainActor
+  private func requireCreditsAboveHomeNavigation(_ values: [String: Any]) throws {
+    let logo = application.images["map.google.logo"]
+    XCTAssertTrue(logo.exists)
+    var creditElements = [logo]
+    if values["copyrightEmpty"] as? Bool == false {
+      let copyright = application.staticTexts["map.google.copyright"]
+      XCTAssertTrue(copyright.exists, "The provider's actual copyright text must remain accessible")
+      creditElements.append(copyright)
+    }
+    for identifier in ["home.settings", "home.saveShare", "home.search", "home.record", "home.bookmarks"] {
+      let button = application.buttons[identifier]
+      XCTAssertTrue(button.exists, identifier)
+      XCTAssertTrue(button.isHittable, identifier)
+      XCTAssertFalse(button.frame.isEmpty, identifier)
+      for element in creditElements {
+        XCTAssertFalse(element.frame.isEmpty)
+        XCTAssertTrue(application.frame.contains(element.frame), "Provider credits must stay on the actual app screen")
+        XCTAssertLessThanOrEqual(element.frame.maxY, button.frame.minY,
+                                 "Provider credits must be above the complete home controls, including the raised search circle")
+      }
+    }
   }
 
   @MainActor

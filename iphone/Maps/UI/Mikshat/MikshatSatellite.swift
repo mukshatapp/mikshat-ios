@@ -19,6 +19,7 @@ final class MikshatSatelliteController {
   private var tilesEnabled = false
   private var enabled = false
   private var credits: UIStackView?
+  private var creditsObstructionConstraints: [NSLayoutConstraint] = []
   private var copyrightLabel: UILabel?
   private var googleLogo: UIImage?
 
@@ -58,7 +59,17 @@ final class MikshatSatelliteController {
   }
 
   func updateLayout(in view: UIView) {
-    topConstraint?.constant = view.bounds.width > view.bounds.height ? 8 : 58
+    let top: CGFloat = view.bounds.width > view.bounds.height ? 8 : 58
+    if topConstraint?.constant != top { topConstraint?.constant = top }
+    guard let credits else { return }
+    let obstructions = MikshatHomeControls.homeNavigationObstructions(in: view)
+    let previous = creditsObstructionConstraints.compactMap { $0.secondItem as? UIView }
+    guard previous.count != obstructions.count || !zip(previous, obstructions).allSatisfy({ $0.0 === $0.1 }) else { return }
+    NSLayoutConstraint.deactivate(creditsObstructionConstraints)
+    creditsObstructionConstraints = obstructions.map {
+      credits.bottomAnchor.constraint(lessThanOrEqualTo: $0.topAnchor, constant: -8)
+    }
+    NSLayoutConstraint.activate(creditsObstructionConstraints)
   }
 
   func buttonFrame(in view: UIView) -> CGRect? {
@@ -112,6 +123,7 @@ final class MikshatSatelliteController {
 
   private func refreshViewport() {
     guard enabled, let client, let session else { return }
+    if let mapView { updateLayout(in: mapView) }
     guard session.expiresAt.timeIntervalSinceNow > 60 else { disableGoogle(); return }
     let bounds = MapImageryBridge.viewportBounds().map(\.doubleValue)
     guard bounds.count == 4 else { return }
@@ -161,6 +173,8 @@ final class MikshatSatelliteController {
     viewportTimer?.invalidate()
     viewportTimer = nil
     MapImageryBridge.clearEphemeralTiles()
+    NSLayoutConstraint.deactivate(creditsObstructionConstraints)
+    creditsObstructionConstraints = []
     credits?.removeFromSuperview()
     credits = nil
     copyrightLabel = nil
@@ -205,13 +219,19 @@ final class MikshatSatelliteController {
     stack.translatesAutoresizingMaskIntoConstraints = false
     stack.isHidden = true
     mapView.addSubview(stack)
+    // Prefer the map's bottom edge when home navigation is absent. Required
+    // constraints above every real home control take precedence when present.
+    let preferredBottom = stack.bottomAnchor.constraint(equalTo: mapView.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+    preferredBottom.priority = .defaultHigh
     NSLayoutConstraint.activate([
       stack.leadingAnchor.constraint(equalTo: mapView.safeAreaLayoutGuide.leadingAnchor, constant: 10),
-      stack.bottomAnchor.constraint(equalTo: mapView.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+      preferredBottom,
+      stack.bottomAnchor.constraint(lessThanOrEqualTo: mapView.safeAreaLayoutGuide.bottomAnchor, constant: -8),
       stack.trailingAnchor.constraint(lessThanOrEqualTo: mapView.safeAreaLayoutGuide.trailingAnchor, constant: -10),
     ])
     credits = stack
     copyrightLabel = label
+    updateLayout(in: mapView)
   }
 
   // Opt-in UI verification reads facts from the normal controller and renderer;

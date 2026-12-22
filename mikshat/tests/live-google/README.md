@@ -22,6 +22,10 @@ the complete question names Mikshat and the alert has exactly the Open/Cancel ac
 The single-point URL's native zoom is17. The UI test closes optional subscription/place-page UI,
 requires the active renderer and stable baseline pixels, uses the real layers menu to enable Google,
 requires actual viewport attribution coverage and the unmodified Google Maps logo, then disables Google.
+The same UI case checks that the actual logo and nonempty provider copyright sit above all five home
+navigation buttons, including the raised search circle, and that those buttons remain hittable. Credits
+follow the real navigation anchors as layout changes; the enabled capture is taken after these checks
+and must independently satisfy the existing pixel-change gate.
 
 Three **WindowServer screenshots** are collected: before, enabled and disabled. A bounded PNG checker
 requires meaningful textured changes in the central map crop and restoration after disabling imagery.

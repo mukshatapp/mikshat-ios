@@ -125,6 +125,20 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     ViewportObserver(in: parent, onChange: onChange)
   }
 
+  static func homeNavigationObstructions(in view: UIView) -> [UIView] {
+    guard let bar = BottomTabBarViewController.controller?.viewIfLoaded,
+          bar.isDescendant(of: view), !bar.bounds.isEmpty else { return [] }
+    let identifiers: Set<String> = ["home.bottomBar.content", "home.settings", "home.saveShare",
+                                    "home.search", "home.record", "home.bookmarks"]
+    func controls(in root: UIView) -> [UIView] {
+      let matching = root.accessibilityIdentifier.map { identifiers.contains($0) } == true ? [root] : []
+      return matching + root.subviews.flatMap { controls(in: $0) }
+    }
+    // Use the actual button anchors: the search circle extends above its
+    // container, and its diameter/offset change in the compact phone layout.
+    return controls(in: bar)
+  }
+
   @objc(updateNavigationObstruction:frame:)
   static func updateNavigationObstruction(_ view: UIView, frame: CGRect) {
     let source: UIView? = frame.isEmpty ? nil : view
@@ -320,11 +334,11 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     }
     let topInset = top - safe.minY
     if topConstraint?.constant != topInset { topConstraint?.constant = topInset }
+    MikshatSatelliteController.shared.updateLayout(in: parent)
     let category = traitCollection.preferredContentSizeCategory
     if let previous = lastControlStyle, previous.mode == mode, previous.landscape == landscape,
        previous.buttonSize == buttonSize, previous.category == category { return }
     lastControlStyle = (mode, landscape, buttonSize, category)
-    MikshatSatelliteController.shared.updateLayout(in: parent)
     let previousMode = layoutMode
     layoutMode = mode
     nativeButtonSize = buttonSize
