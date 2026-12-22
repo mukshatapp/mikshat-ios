@@ -1867,12 +1867,6 @@
 "mikshat_rain_title" = "Rainfall forecast";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_past24" = "Past 24 hours";
-
-/* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_next5" = "Next 5 days";
-
-/* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_timeline" = "Rain timeline";
 
 /* Mikshat outdoor tools, observations and offline regional data */
@@ -1885,22 +1879,13 @@
 "mikshat_rain_loading" = "Loading available rain data…";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_observed_note" = "Observed rain data. Playback shows available timestamps only; missing periods are not filled.";
-
-/* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_forecast_note" = "Hourly forecasts for this area. Amounts apply to the displayed interval; available points do not imply detailed coverage between them.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_location_needed" = "A valid current or last known location is needed to load nearby rain forecasts.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_history_unavailable" = "Observed rain history is unavailable. A radar provider with Saudi coverage and a 24-hour archive has not been configured, or its feed could not be reached.";
-
-/* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_forecast_unavailable" = "No rain forecast is available for this period. Connect to the internet or download weather for a covered area.";
-
-/* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_rate_legend" = "Rain rate (mm/h): 0 · 1 · 5 · 10 · 20+";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_amount_legend" = "Amount over the shown hour (mm): 0 · 1 · 5 · 10 · 20+. Probability, where available, is a percentage.";

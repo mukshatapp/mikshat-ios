@@ -1867,12 +1867,6 @@
 "mikshat_rain_title" = "توقعات الأمطار";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_past24" = "آخر 24 ساعة";
-
-/* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_next5" = "الأيام الخمسة القادمة";
-
-/* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_timeline" = "الخط الزمني للأمطار";
 
 /* Mikshat outdoor tools, observations and offline regional data */
@@ -1885,22 +1879,13 @@
 "mikshat_rain_loading" = "جارٍ تحميل بيانات الأمطار المتاحة…";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_observed_note" = "بيانات أمطار مرصودة. يعرض التشغيل الأوقات المتاحة فقط دون استكمال الفترات المفقودة.";
-
-/* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_forecast_note" = "توقعات ساعية للمنطقة. الكمية للفترة المعروضة، والنقاط المتاحة لا تعني تغطية تفصيلية بينها.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_location_needed" = "يلزم موقع حالي أو آخر موقع معروف صالح لعرض توقعات الأمطار القريبة.";
 
 /* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_history_unavailable" = "سجل الأمطار المرصودة غير متاح. لم يُهيأ مزود رادار يغطي السعودية مع أرشيف 24 ساعة، أو تعذر الوصول إلى بياناته.";
-
-/* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_forecast_unavailable" = "لا تتوفر توقعات أمطار لهذه الفترة. اتصل بالإنترنت أو نزّل أحوال الطقس لمنطقة تغطي موقعك.";
-
-/* Mikshat outdoor tools, observations and offline regional data */
-"mikshat_rain_rate_legend" = "شدة المطر (ملم/ساعة): 0 · 1 · 5 · 10 · +20";
 
 /* Mikshat outdoor tools, observations and offline regional data */
 "mikshat_rain_amount_legend" = "كمية المطر خلال الساعة المعروضة (ملم): 0 · 1 · 5 · 10 · +20. احتمال الهطول، إن توفر، نسبة مئوية.";
