@@ -102,7 +102,7 @@ class FakeTransport:
         if url == TOKEN_URL:
             return "application/json", b'{"access_token":"test-token","expires_in":300}'
         if url == CATALOG_URL:
-            return "application/json", json.dumps(self.catalog).encode()
+            return "application/geo+json", json.dumps(self.catalog).encode()
         if url == PROCESS_URL:
             return "application/x-tar", self.process
         raise AssertionError("Unexpected network endpoint")
@@ -169,6 +169,7 @@ class ProviderTests(unittest.TestCase):
         value = self.client.scene(self.grid, AT - timedelta(days=2), AT, 20)
         bands, provenance = self.client.raster(self.grid, value)
         self.assertEqual([c[0] for c in self.transport.calls], [TOKEN_URL, CATALOG_URL, PROCESS_URL])
+        self.assertNotIn("Accept", self.transport.calls[1][2])
         self.assertEqual(bands.shape, (6, self.grid.height, self.grid.width))
         self.assertEqual(provenance["observedAt"], iso(AT))
         payload = json.loads(self.transport.calls[-1][1])
@@ -188,6 +189,30 @@ class ProviderTests(unittest.TestCase):
         self.transport.catalog["features"][0]["geometry"] = mapping(box(46, 24, 46.005, 24.005))
         with self.assertRaisesRegex(Unavailable, "single-tile"):
             self.client.scene(self.grid, AT - timedelta(days=2), AT, 20)
+
+    def test_process_negotiates_archive_and_rejects_a_lone_geotiff(self):
+        with tarfile.open(fileobj=io.BytesIO(self.transport.process), mode="r:") as archive:
+            raster = archive.extractfile("default.tif").read()
+
+        def negotiated(url, body, headers, maximum):
+            if url == PROCESS_URL and headers.get("Accept") != "application/tar":
+                return "image/tiff", raster
+            return self.transport(url, body, headers, maximum)
+
+        client = CDSE(negotiated, "test-id", "test-secret")
+        bands, metadata = client.raster(self.grid, scene(AT))
+        self.assertEqual(bands.shape, (6, self.grid.height, self.grid.width))
+        self.assertEqual(metadata["observedAt"], iso(AT))
+        self.assertNotIn("Accept", self.transport.calls[0][2])
+        self.assertEqual(self.transport.calls[-1][2]["Accept"], "application/tar")
+
+        def incomplete(url, body, headers, maximum):
+            if url == PROCESS_URL:
+                return "image/tiff", raster
+            return self.transport(url, body, headers, maximum)
+
+        with self.assertRaisesRegex(Unavailable, "capture metadata"):
+            CDSE(incomplete, "test-id", "test-secret").raster(self.grid, scene(AT))
 
     def test_process_rejects_mixed_dates_multiple_granules_and_wrong_dimensions(self):
         variants = (

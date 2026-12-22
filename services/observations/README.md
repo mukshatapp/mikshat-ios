@@ -18,7 +18,7 @@ The implementation uses the exact URLs in the current official examples:
 | Catalog search | `https://sh.dataspace.copernicus.eu/catalog/v1/search` | [Catalog examples](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Catalog.html) |
 | Process | `https://sh.dataspace.copernicus.eu/process/v1` | [Sentinel-2 L2A examples](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Process/Examples/S2L2A.html) |
 
-These differ from older `/api/v1/...` examples. Tokens are cached until shortly before expiry. No provider error body or credential is logged; redirects are refused. HTTP failures stop the job without retrying a potentially quota-consuming request.
+These differ from older `/api/v1/...` examples. Process requests explicitly negotiate `Accept: application/tar` to receive both the GeoTIFF and capture metadata; a lone TIFF remains incomplete. OAuth/Catalog content negotiation is unchanged (the live Catalog returns `application/geo+json`). Tokens are cached until shortly before expiry. No provider error body or credential is logged; redirects are refused. HTTP failures stop the job without retrying a potentially quota-consuming request.
 
 ## Actual masks are required
 
@@ -111,4 +111,6 @@ For Google Cloud, the requested project is **`mukshat`**. No cloud identity, IAM
 
 An initial Cloud Run deployment can use 1 CPU, 1 GiB RAM, concurrency 1 and max instances 1 for the read-only API, and a separately invoked 1 GiB worker with a short execution timeout. Set `OBSERVATION_SNAPSHOT` to the mounted file and put the final HTTPS `/observations` URL into the iOS configuration only after `/readyz` succeeds and evaluated results pass the native validator. Use least-privilege runtime service accounts, not a downloaded account key or a private credential in the mobile app. Do not expose the `process` command through the public API.
 
-No real provider request has been run: account/OAuth, real licensed masks (especially irrigation/terrain and current development), scoped detector evaluation, Cloud IAM/storage integration and an authorized deployment remain outstanding. Tests use temporary synthetic rasters and masks solely to verify behavior. The canonical native JSON Schema is checked in tests; Swift is not installed in this execution environment, so the Swift decoder must also be run by the iOS-capable CI before activation.
+A credentialed interoperability probe verified real OAuth, Catalog and one tiny Process image through this worker. The successful Process result contained six finite bands on an 11×12 grid, 132 valid pixels, and capture metadata for `2026-12-20T07:43:13.758Z`. No credentials/tokens were printed or persisted. This is raw-image interoperability evidence, not detection accuracy, coverage, mask validation or app activation.
+
+Real licensed masks (especially irrigation/terrain and current development), scoped detector evaluation, Cloud IAM/storage integration and an authorized deployment remain outstanding. Unit tests use temporary synthetic rasters and masks solely to verify behavior. The canonical native JSON Schema is checked in tests; Swift is not installed in this execution environment, so the Swift decoder must also be run by the iOS-capable CI before activation.

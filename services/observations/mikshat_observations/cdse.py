@@ -108,6 +108,8 @@ class CDSE:
         if self.requests > 12:
             raise Unavailable("Worker request budget exhausted (12 requests per job)")
         headers = {"Content-Type": "application/x-www-form-urlencoded" if form else "application/json"}
+        if url == PROCESS_URL:
+            headers["Accept"] = "application/tar"
         if not form:
             if not self.token or time.monotonic() >= self.expires:
                 _, data = self._send(
