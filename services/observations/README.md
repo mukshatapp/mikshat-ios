@@ -59,6 +59,8 @@ python -m mikshat_observations mask-raster --source /data/WorldCover.tif \
 
 This creates `urban.geojson` and `urban.coverage.geojson`. It does not create a complete mask bundle or claim source rights. Inputs are bounded to 100 km² and five million native raster pixels. Mosaicking and updating source rasters are operator tasks.
 
+Some classified products encode no-data as a class without declaring TIFF nodata. Supply those actual legend values using `--nodata-values`, in addition to intrinsic raster masks. For example, the JRC 2024 seasonality legend identifies 255 as no-data, so that product requires `--nodata-values 255`; zero is valid "Not water" and remains covered. Check the exact product legend rather than transferring codes between seasonality/transition products. Selecting a declared no-data class as an exclusion is rejected. Polygonization preserves original global pixel indices and the source affine before AOI clipping, avoiding coverage lost through a rounded crop origin.
+
 ## Processing and limits
 
 Run from this directory with Python 3.12:

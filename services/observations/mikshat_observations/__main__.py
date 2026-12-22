@@ -18,13 +18,15 @@ def main():
     mask.add_argument("--source", required=True)
     mask.add_argument("--bbox", required=True, type=lambda s: [float(v) for v in s.split(",")])
     mask.add_argument("--classes", required=True, type=lambda s: [int(v) for v in s.split(",")])
+    mask.add_argument("--nodata-values", default=[], type=lambda s: [int(v) for v in s.split(",")],
+                      help="Additional no-data class codes from the source product's published legend")
     mask.add_argument("--output", required=True)
     args = parser.parse_args()
     try:
         if args.command == "serve":
             serve()
         elif args.command == "mask-raster":
-            convert(args.source, args.bbox, args.classes, args.output)
+            convert(args.source, args.bbox, args.classes, args.output, nodata_values=args.nodata_values)
         else:
             publish(run(read_json(args.job)), args.output)
             print("Published complete observation snapshot")

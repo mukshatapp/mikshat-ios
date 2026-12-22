@@ -13,8 +13,10 @@ import unittest
 from unittest.mock import patch
 from urllib import error, request
 import numpy as np
+from affine import Affine
 from jsonschema import Draft202012Validator, FormatChecker
 from rasterio.io import MemoryFile
+from rasterio.windows import Window
 from shapely.geometry import MultiPolygon, Polygon, box, mapping, shape
 from mikshat_observations.api import RequestError, handler, load_snapshot, observations
 from mikshat_observations.cdse import CATALOG_URL, PROCESS_URL, TOKEN_URL, CDSE, Grid
@@ -361,6 +363,105 @@ class ProcessingTests(unittest.TestCase):
         self.assertGreater(surface_area(excluded), 0)
         self.assertFalse(coverage.covers(box(*AOI)))
         self.assertLess(surface_area(excluded), surface_area(coverage))
+
+    def test_raster_import_respects_semantic_nodata_without_tiff_nodata(self):
+        affine = Affine(0.001, 0, 46, 0, -0.001, 24.01)
+        source, output = self.root / "seasonality.tif", self.root / "seasonality.geojson"
+        values = np.zeros((10, 10), dtype="uint8")
+        values[2, 2], values[5, 5] = 12, 255
+        with MemoryFile() as memory:
+            with memory.open(driver="GTiff", count=1, height=10, width=10, dtype="uint8",
+                             crs="EPSG:4326", transform=affine) as dataset:
+                dataset.write(values, 1)
+                self.assertIsNone(dataset.nodata)
+            source.write_bytes(memory.read())
+        convert(source, AOI, [12], output, nodata_values=[255])
+        from mikshat_observations.common import load_geometry
+
+        coverage = load_geometry(output.with_name("seasonality.coverage.geojson"))
+        excluded = load_geometry(output)
+        missing = Polygon([affine * p for p in ((5, 5), (6, 5), (6, 6), (5, 6))])
+        nonwater = Polygon([affine * p for p in ((7, 7), (8, 7), (8, 8), (7, 8))])
+        self.assertFalse(coverage.intersects(missing.representative_point()))
+        self.assertTrue(coverage.covers(nonwater.representative_point()))
+        self.assertLess(surface_area(excluded), surface_area(coverage))
+        with self.assertRaisesRegex(Unavailable, "no-data"):
+            convert(source, AOI, [255], output, nodata_values=[255])
+
+    def test_raster_import_retains_worldcover_global_pixel_edges(self):
+        # Real N24E045 grid metadata, with a sparse synthetic class patch only.
+        affine = Affine(8.333333333333333e-05, 0, 45, 0, -8.333333333333333e-05, 27)
+        bounds = [46.001, 24.001, 46.002, 24.002]
+        source, output = self.root / "global-grid.tif", self.root / "global-import.geojson"
+        with MemoryFile() as memory:
+            with memory.open(
+                driver="GTiff", count=1, height=36000, width=36000, dtype="uint8", nodata=0,
+                crs="EPSG:4326", transform=affine, tiled=True, blockxsize=256, blockysize=256,
+                compress="deflate", SPARSE_OK=True,
+            ) as dataset:
+                dataset.write(np.full((12, 12), 50, dtype="uint8"), 1, window=Window(12012, 35976, 12, 12))
+            source.write_bytes(memory.read())
+        convert(source, bounds, [50], output)
+        from mikshat_observations.common import load_geometry
+
+        excluded = load_geometry(output)
+        coverage = load_geometry(output.with_name("global-import.coverage.geojson"))
+        expected = box(*bounds)
+        self.assertTrue(coverage.covers(expected))
+        self.assertTrue(expected.covers(coverage))
+        self.assertEqual(coverage.bounds, tuple(bounds))
+        self.assertTrue(excluded.equals(coverage))
+
+    def test_raster_import_rotated_and_sheared_grids_preserve_holes_and_clip(self):
+        bounds = [46.003, 24.006, 46.018, 24.018]
+        aoi = box(*bounds)
+        affines = (
+            Affine.translation(46, 24.02) * Affine.rotation(10) * Affine.scale(0.001, -0.001),
+            Affine(0.001, 0.00015, 46, 0.0002, -0.001, 24.02),
+        )
+        for index, affine in enumerate(affines):
+            with self.subTest(affine=affine):
+                source, output = self.root / f"oriented-{index}.tif", self.root / f"oriented-{index}.geojson"
+                values = np.full((20, 20), 50, dtype="uint8")
+                values[8, 8] = 0
+                with MemoryFile() as memory:
+                    with memory.open(
+                        driver="GTiff", count=1, height=20, width=20, dtype="uint8", nodata=0,
+                        crs="EPSG:4326", transform=affine,
+                    ) as dataset:
+                        dataset.write(values, 1)
+                    source.write_bytes(memory.read())
+                convert(source, bounds, [50], output)
+                from mikshat_observations.common import load_geometry
+
+                coverage = load_geometry(output.with_name(f"oriented-{index}.coverage.geojson"))
+                excluded = load_geometry(output)
+                hole = Polygon([affine * p for p in ((8, 8), (9, 8), (9, 9), (8, 9))])
+                expected = aoi.difference(hole)
+                self.assertTrue(coverage.equals(expected))
+                self.assertTrue(excluded.equals(expected))
+                self.assertEqual(len(coverage.interiors), 1)
+                self.assertFalse(coverage.intersects(hole.representative_point()))
+                self.assertTrue(aoi.covers(coverage))
+
+    def test_raster_import_rejects_transforms_unsupported_by_bounds_windowing(self):
+        affines = (
+            Affine(-0.001, 0, 46.02, 0, -0.001, 24.02),
+            Affine(0.001, 0, 46, 0, 0.001, 24),
+            Affine(0.001, 0.001, 46, -0.001, -0.001, 24.02),
+        )
+        for index, affine in enumerate(affines):
+            with self.subTest(affine=affine):
+                source = self.root / f"unsupported-{index}.tif"
+                with MemoryFile() as memory:
+                    with memory.open(
+                        driver="GTiff", count=1, height=20, width=20, dtype="uint8", nodata=0,
+                        crs="EPSG:4326", transform=affine,
+                    ) as dataset:
+                        dataset.write(np.full((20, 20), 50, dtype="uint8"), 1)
+                    source.write_bytes(memory.read())
+                with self.assertRaisesRegex(Unavailable, "transform.*bounds windowing"):
+                    convert(source, [46.003, 24.006, 46.018, 24.018], [50], self.root / "unsupported.geojson")
 
     def test_api_partial_coverage_duplicates_and_clipping(self):
         snapshot = run(self.job, FakeClient(), AT)
