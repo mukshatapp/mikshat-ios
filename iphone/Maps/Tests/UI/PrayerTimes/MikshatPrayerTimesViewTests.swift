@@ -115,6 +115,13 @@ final class MikshatPrayerTimesViewTests: XCTestCase {
     let window = try XCTUnwrap(MapsAppDelegate.theApp().window)
     window.makeKeyAndVisible()
     let attachedStrip = try XCTUnwrap(find("mikshat.weatherStrip", in: map.view))
+    // Making the window visible can precede UIKit's foreground activation.
+    let foreground = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      UIApplication.shared.applicationState == .active && window.isKeyWindow && !window.isHidden
+        && attachedStrip.window === window
+    }, object: nil)
+    let activation = await XCTWaiter.fulfillment(of: [foreground], timeout: 20)
+    XCTAssertEqual(activation, .completed, "The real map window must become active before testing its weather strip")
     XCTAssertTrue(attachedStrip.window === window)
     XCTAssertEqual(UIApplication.shared.applicationState, .active)
     UserDefaults.standard.set(false, forKey: key)
