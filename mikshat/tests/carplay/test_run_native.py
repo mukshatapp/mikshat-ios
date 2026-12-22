@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import plistlib
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -43,8 +44,63 @@ class AppNativeInventoryTests(unittest.TestCase):
                 self.assertEqual(len(cases[name]), count)
 
 
+class NativeHostPreparationTests(unittest.TestCase):
+    def test_installs_the_verified_host_then_grants_location_on_the_isolated_device(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            derived, app = directory / "derived", directory / "host.app"
+            events = []
+            with patch.object(run_native.native, "compiled_outputs", return_value=(None, None, app)) as compiled, patch.object(
+                    run_native.native, "install_app", side_effect=lambda *args: events.append(("install", args))) as install, patch.object(
+                    run_native.native, "command", side_effect=lambda args, **kwargs: events.append(("command", args))) as command:
+                report = run_native.prepare_host("isolated-udid", derived, directory)
+            compiled.assert_called_once_with(derived, production=True)
+            install.assert_called_once_with("isolated-udid", app, directory)
+            command.assert_called_once_with(
+                ["xcrun", "simctl", "privacy", "isolated-udid", "grant", "location", run_native.native.BUNDLE],
+                capture_output=True, timeout=30)
+            self.assertEqual([event[0] for event in events], ["install", "command"])
+            self.assertTrue(report["installed"])
+            self.assertTrue(report["locationGrantCommandSucceeded"])
+            self.assertEqual(json.loads((directory / "host-preparation.json").read_text()), report)
+
+    def test_invalid_compiled_host_blocks_installation_and_permission_changes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            with patch.object(run_native.native, "compiled_outputs", side_effect=RuntimeError("wrong host")), patch.object(
+                    run_native.native, "install_app") as install, patch.object(run_native.native, "command") as command:
+                with self.assertRaisesRegex(RuntimeError, "wrong host"):
+                    run_native.prepare_host("isolated-udid", directory / "derived", directory)
+            install.assert_not_called()
+            command.assert_not_called()
+            self.assertFalse(json.loads((directory / "host-preparation.json").read_text())["installed"])
+
+    def test_failed_install_never_grants_location(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            with patch.object(run_native.native, "compiled_outputs", return_value=(None, None, directory / "host.app")), patch.object(
+                    run_native.native, "install_app", side_effect=RuntimeError("install failed")), patch.object(
+                    run_native.native, "command") as command:
+                with self.assertRaisesRegex(RuntimeError, "install failed"):
+                    run_native.prepare_host("isolated-udid", directory / "derived", directory)
+            command.assert_not_called()
+            self.assertFalse(json.loads((directory / "host-preparation.json").read_text())["locationGrantCommandSucceeded"])
+
+    def test_permission_failure_remains_a_failure_with_no_successful_preparation_record(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            with patch.object(run_native.native, "compiled_outputs", return_value=(None, None, directory / "host.app")), patch.object(
+                    run_native.native, "install_app"), patch.object(
+                    run_native.native, "command", side_effect=subprocess.CalledProcessError(1, ["simctl", "privacy"])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    run_native.prepare_host("isolated-udid", directory / "derived", directory)
+            report = json.loads((directory / "host-preparation.json").read_text())
+            self.assertTrue(report["installed"])
+            self.assertFalse(report["locationGrantCommandSucceeded"])
+
+
 class CarPlayNativeImageLanguageTests(unittest.TestCase):
-    def run_collection(self, language, manifests):
+    def run_collection(self, language, manifests, preparation_error=None):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             directory = root / "evidence"
@@ -56,6 +112,18 @@ class CarPlayNativeImageLanguageTests(unittest.TestCase):
             runtime = {"isAvailable": True, "version": "27.0",
                        "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-0"}
             collector_commands = []
+            events = []
+
+            def prepare_host(*args):
+                events.append("prepare")
+                if preparation_error:
+                    raise preparation_error
+                return {"installed": True, "locationGrantCommandSucceeded": True}
+
+            def process(arguments, **kwargs):
+                if arguments[:2] == ["xcodebuild", "test-without-building"]:
+                    events.append("test")
+                return SimpleNamespace(returncode=0)
 
             def output(arguments):
                 return "Xcode 27.0" if arguments == ["xcodebuild", "-version"] else json.dumps({"runtimes": [runtime]})
@@ -82,7 +150,8 @@ class CarPlayNativeImageLanguageTests(unittest.TestCase):
                 stack.enter_context(patch.object(run_native, "create_booted_simulator", return_value="test-udid"))
                 stack.enter_context(patch.object(run_native, "native_target", return_value=plan))
                 stack.enter_context(patch.object(run_native, "localized_plan", return_value=plan))
-                stack.enter_context(patch.object(run_native.subprocess, "run", return_value=SimpleNamespace(returncode=0)))
+                stack.enter_context(patch.object(run_native, "prepare_host", side_effect=prepare_host))
+                stack.enter_context(patch.object(run_native.subprocess, "run", side_effect=process))
                 stack.enter_context(patch.object(run_native, "analyze", return_value={"passed": True}))
                 settings = stack.enter_context(patch.object(run_native, "collect_settings_images", return_value=["settings"]))
                 outdoor = stack.enter_context(patch.object(run_native, "collect_outdoor_images", return_value={"passed": True}))
@@ -92,8 +161,10 @@ class CarPlayNativeImageLanguageTests(unittest.TestCase):
                 except SystemExit as error:
                     self.assertIn("did not establish", str(error))
                 report = json.loads((directory / "summary.json").read_text())
-            self.assertEqual(len(collector_commands), 1)
-            self.assertEqual(collector_commands[0][-2:], ["--language", language])
+            self.assertEqual(events, ["prepare"] if preparation_error else ["prepare", "test"])
+            self.assertEqual(len(collector_commands), 0 if preparation_error else 1)
+            if collector_commands:
+                self.assertEqual(collector_commands[0][-2:], ["--language", language])
             return report, settings.called, outdoor.called
 
     def test_collector_receives_requested_language_and_matching_manifest_passes(self):
@@ -122,6 +193,15 @@ class CarPlayNativeImageLanguageTests(unittest.TestCase):
                     self.assertNotIn("nativeCarPlayImagesVerified", report)
                     self.assertFalse(settings)
                     self.assertFalse(outdoor)
+
+    def test_failed_host_preparation_never_starts_xctest_or_collects_success_evidence(self):
+        report, settings, outdoor = self.run_collection(
+            "ar", [{"passed": True, "language": "ar"}], RuntimeError("location preparation failed"))
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["classification"], "infrastructureFailed")
+        self.assertNotIn("nativeExecution", report)
+        self.assertFalse(settings)
+        self.assertFalse(outdoor)
 
 
 class CarPlayNativeResultTests(unittest.TestCase):

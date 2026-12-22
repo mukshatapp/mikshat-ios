@@ -121,6 +121,19 @@ final class MikshatPrayerTimesViewTests: XCTestCase {
         && attachedStrip.window === window
     }, object: nil)
     let activation = await XCTWaiter.fulfillment(of: [foreground], timeout: 20)
+    if activation != .completed {
+      let state: [String: Any] = [
+        "applicationState": UIApplication.shared.applicationState.rawValue,
+        "locationAuthorization": CLLocationManager().authorizationStatus.rawValue,
+        "windowKey": window.isKeyWindow, "windowHidden": window.isHidden,
+        "stripAttached": attachedStrip.window === window,
+        "sceneStates": UIApplication.shared.connectedScenes.map { $0.activationState.rawValue }.sorted(),
+      ]
+      if let data = try? JSONSerialization.data(withJSONObject: state, options: [.sortedKeys]),
+         let text = String(data: data, encoding: .utf8) {
+        print("MIKSHAT_WEATHER_STRIP_HOST " + text)
+      }
+    }
     XCTAssertEqual(activation, .completed, "The real map window must become active before testing its weather strip")
     XCTAssertTrue(attachedStrip.window === window)
     XCTAssertEqual(UIApplication.shared.applicationState, .active)

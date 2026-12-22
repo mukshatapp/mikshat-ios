@@ -165,6 +165,23 @@ def analyze(log, cases):
     return result
 
 
+def prepare_host(udid, derived, directory):
+    report = {"bundleIdentifier": native.BUNDLE, "installed": False,
+              "locationGrantCommandSucceeded": False}
+    try:
+        _, _, app = native.compiled_outputs(derived, production=True)
+        native.install_app(udid, app, directory)
+        report["installed"] = True
+        # A fresh simulator otherwise leaves the location prompt over the host.
+        # These app regressions require a foreground window, not permission UI.
+        native.command(["xcrun", "simctl", "privacy", udid, "grant", "location", native.BUNDLE],
+                       capture_output=True, timeout=30)
+        report["locationGrantCommandSucceeded"] = True
+        return report
+    finally:
+        (directory / "host-preparation.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
 def collect_settings_images(udid, directory):
     container = Path(native.output(["xcrun", "simctl", "get_app_container", udid,
                                     "com.mikshat.maps.debug", "data"]).strip())
@@ -274,6 +291,7 @@ def main():
             plans.append(plan)
         if len(plans) != 1:
             raise RuntimeError("Expected exactly one original compiled OMapsTests plan")
+        summary["hostPreparation"] = prepare_host(udid, options.derived_data, directory)
         plan = localized_plan(plans[0], options.language, region)
         plan_path = products / ("MikshatCarPlay-" + options.language + ".xctestrun")
         plan_path.write_bytes(plistlib.dumps(plan))
