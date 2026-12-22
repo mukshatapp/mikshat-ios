@@ -163,10 +163,16 @@ final class MikshatGoogleTileClient {
 
   func attribution(for viewport: MikshatImageryViewport, session: MikshatGoogleTileSession) async throws -> String {
     let data = try await response(for: attributionRequest(for: viewport, session: session), maximumBytes: 256 * 1024)
+    return try Self.decodeAttribution(data)
+  }
+
+  static func decodeAttribution(_ data: Data) throws -> String {
     guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let copyright = object["copyright"] as? String, !copyright.trimmingCharacters(in: .whitespaces).isEmpty else {
+          let copyright = object["copyright"] as? String else {
       throw MikshatImageryError.invalidResponse
     }
+    // Google can return an empty string at overview zooms. Preserve the supplied
+    // attribution exactly; the controller still requires the Google Maps logo.
     return copyright
   }
 

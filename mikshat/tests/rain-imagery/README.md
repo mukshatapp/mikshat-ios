@@ -16,6 +16,10 @@ They also verify packaged mobile configuration, actual app identity headers, inv
 rejection and the DEBUG-only runtime environment fallback. Codemagic's signed and native-validation
 workflows run this portable check.
 
+Viewport attribution tests preserve the provider's string exactly, including an explicit empty
+overview-zoom value, and reject missing/nonstring fields, nonobject JSON and malformed JSON. The
+controller still requires the official Google Maps logo and successfully credited viewport coverage.
+
 Native raster cache tests live in `libs/map/map_tests/raster_tile_provider_tests.cpp`:
 
 ```sh

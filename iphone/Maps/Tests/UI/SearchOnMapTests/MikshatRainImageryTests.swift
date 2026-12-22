@@ -108,6 +108,17 @@ final class MikshatRainImageryTests: XCTestCase {
     XCTAssertFalse(MikshatImageryViewport(south: 25, west: 45, north: 23, east: 47, zoom: 10).isValid)
     XCTAssertFalse(MikshatImageryViewport(south: 23, west: 179, north: 25, east: -179, zoom: 10).isValid)
     XCTAssertFalse(MikshatImageryViewport(south: .nan, west: 45, north: 25, east: 47, zoom: 10).isValid)
+    for copyright in ["", "  Fixture imagery attribution  "] {
+      let data = try JSONSerialization.data(withJSONObject: ["copyright": copyright])
+      XCTAssertEqual(try MikshatGoogleTileClient.decodeAttribution(data), copyright)
+    }
+    let invalidCopyrights: [[String: Any]] = [[:], ["copyright": NSNull()], ["copyright": 123]]
+    for object in invalidCopyrights {
+      let data = try JSONSerialization.data(withJSONObject: object)
+      XCTAssertThrowsError(try MikshatGoogleTileClient.decodeAttribution(data))
+    }
+    XCTAssertThrowsError(try MikshatGoogleTileClient.decodeAttribution(Data("[]".utf8)))
+    XCTAssertThrowsError(try MikshatGoogleTileClient.decodeAttribution(Data("not JSON".utf8)))
   }
 
   func testArchiveKeepsOnlyRealPast24HourFramesAndDoesNotFillGaps() throws {
