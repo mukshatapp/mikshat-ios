@@ -60,16 +60,33 @@ def configuration(environment, *, require_google=False, require_observations=Fal
     return result
 
 
-def write_configuration(path, values, temporary_directory=None):
+def write_configuration(path, values, temporary_directory=None, *, temporary_file=None):
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    scratch = Path(temporary_directory) if temporary_directory is not None else path.parent
-    scratch.mkdir(parents=True, exist_ok=True)
-    temporary = None
+    if temporary_directory is not None and temporary_file is not None:
+        raise ConfigurationError("Choose a temporary file or directory, not both")
+    declared = Path(temporary_file) if temporary_file is not None else None
+    if declared is not None and declared.resolve() == path.resolve():
+        raise ConfigurationError("Temporary file must differ from the configuration output")
+    if declared is not None and declared.is_symlink():
+        raise ConfigurationError("Temporary file must not be a symbolic link")
+    if not path.parent.is_dir():
+        path.parent.mkdir(parents=True, exist_ok=True)
+    scratch = declared.parent if declared is not None else (
+        Path(temporary_directory) if temporary_directory is not None else path.parent)
+    if not scratch.is_dir():
+        scratch.mkdir(parents=True, exist_ok=True)
+    temporary = declared
     try:
-        with tempfile.NamedTemporaryFile(dir=scratch, prefix=".mikshat-services-", delete=False) as stream:
-            temporary = Path(stream.name)
-            plistlib.dump(values, stream, fmt=plistlib.FMT_BINARY)
+        if declared is not None:
+            # Xcode's sandbox can authorize this exact staging leaf as an
+            # output, without guessing that a not-yet-created path is a directory.
+            declared.unlink(missing_ok=True)
+            with declared.open("xb") as stream:
+                plistlib.dump(values, stream, fmt=plistlib.FMT_BINARY)
+        else:
+            with tempfile.NamedTemporaryFile(dir=scratch, prefix=".mikshat-services-", delete=False) as stream:
+                temporary = Path(stream.name)
+                plistlib.dump(values, stream, fmt=plistlib.FMT_BINARY)
         # These are public mobile-client fields, not server credentials.
         # Match standard readable app-resource permissions after installation.
         temporary.chmod(0o644)
@@ -82,7 +99,9 @@ def write_configuration(path, values, temporary_directory=None):
 def main(argv=None, *, environment=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--temporary-directory", type=Path)
+    staging = parser.add_mutually_exclusive_group()
+    staging.add_argument("--temporary-directory", type=Path)
+    staging.add_argument("--temporary-file", type=Path)
     parser.add_argument("--check-only", action="store_true")
     parser.add_argument("--require-google", action="store_true")
     parser.add_argument("--require-observations", action="store_true")
@@ -94,7 +113,8 @@ def main(argv=None, *, environment=None):
                                require_google=options.require_google,
                                require_observations=options.require_observations)
         if not options.check_only:
-            write_configuration(options.output, values, options.temporary_directory)
+            write_configuration(options.output, values, options.temporary_directory,
+                                temporary_file=options.temporary_file)
     except ConfigurationError as error:
         print("Service configuration failed: " + str(error))
         return 1

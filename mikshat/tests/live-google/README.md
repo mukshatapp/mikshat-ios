@@ -11,6 +11,8 @@ The separate standalone UI-test target leaves the ordinary36-class/392-case suit
 The build selects arm64 for its M2 host. Metal preparation requires both SDK compiler probes and
 the real `shaders_metal` target through Xcode, including a fresh compiled library. Recovery outcomes
 are retained without exporting the component tool's raw commands or streams.
+Mobile configuration uses an exact declared staging file before atomic replacement into the app.
+Bounded diagnostics retain their stage and known configuration filenames, hiding random paths and credentials.
 
 The app launches normally, with Drape/Metal enabled. The runner grants location on its owned simulator
 and responds to one test marker by opening the registered `om://map` link for a fixed Riyadh viewport.

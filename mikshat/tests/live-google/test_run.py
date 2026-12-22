@@ -129,6 +129,27 @@ class LiveRunnerTests(unittest.TestCase):
         self.assertEqual(len(commands.diagnostics), 20)
         self.assertTrue(all(len(value) <= 1024 for value in commands.diagnostics))
 
+    def test_sandbox_diagnostics_keep_only_known_leaf_names_without_random_paths(self):
+        prefix = "error: Sandbox: Python deny file-write-create /Users/builder/clone/build/private/"
+        for name in ("MikshatServiceConfiguration.plist", "MikshatServiceConfiguration.tmp.plist",
+                     "MikshatServiceConfiguration"):
+            result = runner.redact_diagnostic(prefix + name, {})
+            self.assertIn("[PATH]/" + name, result)
+            self.assertNotIn("/Users/builder", result)
+        result = runner.redact_diagnostic(prefix + ".mikshat-services-opaqueRandomSuffix", {})
+        self.assertIn(".mikshat-services-[RANDOM]", result)
+        self.assertNotIn("opaqueRandomSuffix", result)
+        opaque = "q" * 24 + "/" + "x" * 24
+        self.assertNotIn(opaque, runner.redact_diagnostic("file.swift: error: " + opaque, {}))
+
+    def test_recovered_stage_diagnostics_do_not_lose_their_stage(self):
+        commands = runner.Commands({"stages": []})
+        with redirect_stdout(io.StringIO()):
+            commands.run("metal-preflight", [sys.executable, "-c", "print('error: earlier probe failure')"], 5)
+            commands.run("build-release-for-testing", [sys.executable, "-c", "print('error: current build failure')"], 5)
+        self.assertTrue(commands.diagnostics[0].startswith("[metal-preflight]"))
+        self.assertTrue(commands.diagnostics[1].startswith("[build-release-for-testing]"))
+
     def test_bounded_output_never_prints_raw_lines_and_rejects_oversized_native_lines(self):
         commands = runner.Commands({"stages": []})
         script = "print('fixture-private-raw');print(" + repr(event(runner.CLASS, "started")) + ");print(" + repr(runner.MARKER) + ");print(" + repr(event(runner.CLASS, "passed")) + ")"

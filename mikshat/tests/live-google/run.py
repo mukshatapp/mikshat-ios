@@ -157,7 +157,26 @@ def redact_diagnostic(line, environment=None):
     line = re.sub(r"(?i)\bbearer\s+\S+", "Bearer [REDACTED]", line)
     line = re.sub(r"(?i)([\"']?(?:access_token|token|session|key|client_secret)[\"']?\s*[:=]\s*)[^,\s}]+",
                   r"\1[REDACTED]", line)
-    return re.sub(r"[A-Za-z0-9_./+\-=]{32,}", "[TOKEN]", line)[:1024]
+    paths = []
+    def protect_known_path(match):
+        name = Path(match.group()).name
+        location = re.search(r"(?::\d+){1,2}:?$", name)
+        suffix = location.group() if location else ""
+        name = name[:-len(suffix)] if suffix else name
+        if name.startswith(".mikshat-services-"):
+            name = ".mikshat-services-[RANDOM]"
+        elif name.endswith(".pyc"):
+            name = "[PYTHON-BYTECODE]"
+        elif name not in {"MikshatServiceConfiguration", "MikshatServiceConfiguration.plist",
+                          "MikshatServiceConfiguration.tmp.plist", "prepare_service_configuration.py", "__pycache__"}:
+            return match.group()
+        paths.append("[PATH]/" + name + suffix)
+        return "[FILEPATH" + str(len(paths) - 1) + "]"
+    line = re.sub(r"/(?:Users|Applications|private|var|tmp|workspace)/[^\s<>\"']+", protect_known_path, line)
+    line = re.sub(r"[A-Za-z0-9_./+\-=]{32,}", "[TOKEN]", line)
+    for index, path in enumerate(paths):
+        line = line.replace("[FILEPATH" + str(index) + "]", path)
+    return line[:1024]
 
 
 def _execute(args, timeout, consume, *, stderr=subprocess.DEVNULL):
@@ -216,10 +235,11 @@ class Commands:
             raise RuntimeError("Overall live-test budget exhausted")
         return result
 
-    def record_line(self, line, on_map=None):
+    def record_line(self, line, on_map=None, *, stage=None):
         diagnostic = redact_diagnostic(line)
         if diagnostic:
-            self.diagnostics.append(diagnostic)
+            prefix = "[" + stage + "] " if stage else ""
+            self.diagnostics.append((prefix + diagnostic)[:1024])
         if on_map is None:
             return
         for match in CASE_EVENT.finditer(line):
@@ -253,14 +273,14 @@ class Commands:
                         buffer.extend(part)
                 if index < len(parts) - 1:
                     if not discarding:
-                        self.record_line(buffer.decode(errors="replace").strip(), on_map)
+                        self.record_line(buffer.decode(errors="replace").strip(), on_map, stage=stage)
                     buffer.clear()
                     discarding = False
         code = None
         try:
             code, incomplete = _execute(args, limit, consume, stderr=subprocess.STDOUT)
             if buffer and not discarding:
-                self.record_line(buffer.decode(errors="replace").strip(), on_map)
+                self.record_line(buffer.decode(errors="replace").strip(), on_map, stage=stage)
             if incomplete:
                 row["readerIncomplete"] = True
         except subprocess.TimeoutExpired:

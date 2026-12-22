@@ -4645,12 +4645,12 @@
 			);
 			name = "Prepare mobile service configuration";
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/MikshatServiceConfiguration",
+				"$(DERIVED_FILE_DIR)/MikshatServiceConfiguration.tmp.plist",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MikshatServiceConfiguration.plist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\npython3 \"${SRCROOT}/../../mikshat/prepare_service_configuration.py\" --temporary-directory \"${DERIVED_FILE_DIR}/MikshatServiceConfiguration\" --output \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MikshatServiceConfiguration.plist\"\n";
+			shellScript = "set -eu\npython3 \"${SRCROOT}/../../mikshat/prepare_service_configuration.py\" --temporary-file \"${DERIVED_FILE_DIR}/MikshatServiceConfiguration.tmp.plist\" --output \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MikshatServiceConfiguration.plist\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
