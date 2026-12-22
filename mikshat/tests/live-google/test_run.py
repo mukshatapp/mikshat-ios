@@ -18,6 +18,7 @@ sys.path.insert(0, str(DIRECTORY))
 SPEC = importlib.util.spec_from_file_location("live_google_runner", DIRECTORY / "run.py")
 runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)
+from test_evidence import png  # Explicit unit fixture; production captures are never generated here.
 HEAD = "a" * 40
 
 
@@ -38,6 +39,198 @@ def manifest():
     return {"schemaVersion": 1, "sourceHead": HEAD, "case": runner.FULL_CASE, "completed": True,
             "language": "ar", "runtimeVersion": "27.0", "deviceModel": "iPhone", "phases": phases,
             "scope": runner.NATIVE_SCOPE}
+
+
+def failure_manifest(state=None):
+    return {"schemaVersion": 1, "sourceHead": HEAD, "case": runner.FULL_CASE, "completed": False,
+            "language": "ar", "runtimeVersion": "27.0", "deviceModel": "iPhone", "phase": "baseline-camera",
+            "capturedAt": 100, "file": runner.FAILURE_IMAGE, "state": state}
+
+
+class FailureEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.container, self.output = self.root / "container", self.root / "output"
+        self.source = self.container / "Documents/MikshatLiveGoogleEvidence"
+        self.source.mkdir(parents=True)
+        self.output.mkdir()
+        self.write_failure()
+
+    def write_failure(self, value=None):
+        (self.source / runner.FAILURE_METADATA).write_text(json.dumps(failure_manifest() if value is None else value))
+        (self.source / runner.FAILURE_IMAGE).write_bytes(png())
+
+    def collect(self):
+        return runner.collect_failure_evidence(self.container, self.output, HEAD, "ar", 99, 103)
+
+    def test_real_capture_copy_is_diagnostic_only_and_cannot_satisfy_success_manifest(self):
+        with patch.object(runner, "verify_triplet", side_effect=AssertionError("Diagnostics must not run the success pixel gate")):
+            result = self.collect()
+        self.assertTrue(result["available"])
+        self.assertTrue(result["diagnosticOnly"])
+        self.assertEqual((result["width"], result["height"]), (60, 60))
+        self.assertEqual({p.name for p in self.output.iterdir()}, {runner.FAILURE_METADATA, runner.FAILURE_IMAGE})
+        self.assertEqual((self.output / runner.FAILURE_IMAGE).read_bytes(), (self.source / runner.FAILURE_IMAGE).read_bytes())
+        saved = json.loads((self.output / runner.FAILURE_METADATA).read_text())
+        self.assertIs(saved["completed"], False)
+        with self.assertRaises(ValueError):
+            runner.validate_manifest(saved, HEAD, "ar")
+        self.assertNotIn(runner.FAILURE_IMAGE, runner.IMAGES)
+
+    def test_partial_renderer_state_and_every_known_failure_phase_are_allowed(self):
+        state = manifest()["phases"][0]["state"]
+        state.update(language="", rendererReady=False, metalLayer=False, windowAttached=False, viewport=[], nativeZoom=0)
+        for phase in runner.FAILURE_PHASES:
+            value = failure_manifest(state)
+            value["phase"] = phase
+            self.assertEqual(runner.validate_failure_manifest(value, HEAD, "ar", 99, 103), value)
+        self.write_failure(failure_manifest(state))
+        self.assertTrue(self.collect()["available"])
+
+    def test_identity_schema_time_and_credential_fields_are_rejected_without_export(self):
+        changes = (("schemaVersion", True), ("sourceHead", "b" * 40), ("case", "other.test"),
+                   ("language", "en"), ("runtimeVersion", "26.0"), ("deviceModel", "iPad"),
+                   ("completed", True), ("phase", "https://fixture-private.test/token"), ("phase", []),
+                   ("file", "../google-enabled.png"), ("capturedAt", True), ("capturedAt", float("nan")),
+                   ("capturedAt", 1), ("capturedAt", 999))
+        for field, replacement in changes:
+            with self.subTest(field=field, replacement=replacement):
+                value = failure_manifest()
+                value[field] = replacement
+                self.write_failure(value)
+                self.assertEqual(self.collect(), {"available": False, "status": "invalid"})
+                self.assertEqual(list(self.output.iterdir()), [])
+        for value in (dict(failure_manifest(), url="https://fixture-private.test/key"),
+                      {k: v for k, v in failure_manifest().items() if k != "state"}):
+            self.write_failure(value)
+            self.assertFalse(self.collect()["available"])
+        text = json.dumps(failure_manifest())[:-1] + ',"phase":"map-renderer-ready"}'
+        (self.source / runner.FAILURE_METADATA).write_text(text)
+        self.assertFalse(self.collect()["available"], "Duplicate fields must not be silently accepted")
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_state_types_bounds_and_extra_fields_are_rejected(self):
+        changes = (("bundleIdentifier", "com.mikshat.maps.debug"), ("language", "private-token"),
+                   ("rendererReady", 1), ("viewport", [0, 0, 0]), ("viewport", [True, 0, 0, 0]),
+                   ("viewport", [0, 0, float("inf"), 0]), ("viewport", [0, 0, 181, 0]),
+                   ("nativeZoom", True), ("nativeZoom", -1), ("nativeZoom", 31),
+                   ("nativeZoom", float("nan")), ("token", "fixture-private"))
+        for field, replacement in changes:
+            with self.subTest(field=field, replacement=replacement):
+                state = manifest()["phases"][0]["state"]
+                state[field] = replacement
+                self.write_failure(failure_manifest(state))
+                self.assertFalse(self.collect()["available"])
+                self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_missing_failure_is_optional_and_invalid_png_or_oversized_files_export_nothing(self):
+        (self.source / runner.FAILURE_METADATA).unlink()
+        self.assertEqual(self.collect(), {"available": False, "status": "absent"})
+        self.write_failure()
+        (self.source / runner.FAILURE_IMAGE).write_bytes(b"not a PNG")
+        self.assertEqual(self.collect()["status"], "invalid")
+        self.assertEqual(list(self.output.iterdir()), [])
+        self.write_failure()
+        with (self.source / runner.FAILURE_IMAGE).open("wb") as stream:
+            stream.truncate(runner.MAX_BYTES + 1)
+        self.assertEqual(self.collect()["status"], "invalid")
+        self.write_failure()
+        (self.source / runner.FAILURE_METADATA).write_bytes(b"x" * (64 * 1024 + 1))
+        self.assertEqual(self.collect()["status"], "invalid")
+        (self.source / runner.FAILURE_METADATA).write_text("[" * 1500 + "0" + "]" * 1500)
+        self.assertEqual(self.collect()["status"], "invalid", "Malformed deep JSON must not replace the original test failure")
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_symbolic_links_and_preexisting_destinations_cannot_escape_or_be_overwritten(self):
+        for name in (runner.FAILURE_METADATA, runner.FAILURE_IMAGE):
+            with self.subTest(name=name):
+                original = self.source / name
+                external = self.root / ("external-" + name)
+                external.write_bytes(original.read_bytes())
+                original.unlink()
+                original.symlink_to(external)
+                self.assertFalse(self.collect()["available"])
+                original.unlink()
+                self.write_failure()
+                self.assertEqual(list(self.output.iterdir()), [])
+        external = self.root / "do-not-overwrite.png"
+        external.write_bytes(b"untouched")
+        (self.output / runner.FAILURE_IMAGE).symlink_to(external)
+        self.assertFalse(self.collect()["available"])
+        self.assertEqual(external.read_bytes(), b"untouched")
+        self.assertTrue((self.output / runner.FAILURE_IMAGE).is_symlink())
+        self.assertFalse((self.output / runner.FAILURE_METADATA).exists())
+
+    def test_partial_export_failure_cleans_only_its_own_files(self):
+        original = Path.open
+        def unavailable(path, *args, **kwargs):
+            if path == self.output / runner.FAILURE_METADATA:
+                raise OSError("fixture-private error that must not be exported")
+            return original(path, *args, **kwargs)
+        with patch.object(Path, "open", unavailable):
+            self.assertEqual(self.collect(), {"available": False, "status": "invalid"})
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_documents_symlink_cannot_redirect_evidence_outside_the_simulator_container(self):
+        outside = self.root / "outside"
+        original_documents = self.container / "Documents"
+        original_documents.rename(outside)
+        original_documents.symlink_to(outside, target_is_directory=True)
+        self.assertTrue((original_documents / "MikshatLiveGoogleEvidence" / runner.FAILURE_METADATA).is_file())
+        self.assertFalse((original_documents / "MikshatLiveGoogleEvidence").resolve().is_relative_to(self.container.resolve()))
+        self.assertEqual(self.collect(), {"available": False, "status": "invalid"})
+        self.assertEqual(list(self.output.iterdir()), [])
+        self.assertTrue((outside / "MikshatLiveGoogleEvidence" / runner.FAILURE_IMAGE).is_file())
+
+    def test_container_ancestor_alias_remains_allowed_without_aliases_below_anchor(self):
+        alias = self.root / "var-alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        result = runner.collect_failure_evidence(alias / "container", self.output, HEAD, "ar", 99, 103)
+        self.assertTrue(result["available"], "A macOS-style ancestor alias must not reject the trusted container")
+        self.assertEqual({p.name for p in self.output.iterdir()}, {runner.FAILURE_METADATA, runner.FAILURE_IMAGE})
+
+    def test_failure_metadata_never_passes_native_gate_and_invalid_data_keeps_original_failure(self):
+        for valid in (True, False):
+            with self.subTest(valid=valid), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                container = root / "container"
+                evidence = container / "Documents/MikshatLiveGoogleEvidence"
+                evidence.mkdir(parents=True)
+                def command(commands, stage, *args, **kwargs):
+                    if stage == "actual-live-ui-test":
+                        value = failure_manifest()
+                        value.update(capturedAt=time.time(), sourceHead=HEAD if valid else "b" * 40)
+                        (evidence / runner.FAILURE_METADATA).write_text(json.dumps(value))
+                        (evidence / runner.FAILURE_IMAGE).write_bytes(png())
+                        commands.events[(runner.CLASS, runner.CASE, "started")] += 1
+                        commands.events[(runner.CLASS, runner.CASE, "failed")] += 1
+                        return 65
+                    return 0
+                def metadata(args, **kwargs):
+                    if "runtimes" in args:
+                        return json.dumps({"runtimes": [{"isAvailable": True, "version": "27.0",
+                                                         "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-0"}]}).encode()
+                    if "get_app_container" in args:
+                        return str(container).encode()
+                    raise AssertionError("Unexpected metadata command")
+                environment = {"MIKSHAT_LIVE_GOOGLE_OPT_IN": "1", "MIKSHAT_GOOGLE_IOS_API_KEY": "fixture-mobile-key"}
+                with patch.dict(os.environ, environment, clear=True), patch.object(runner, "ROOT", root), \
+                        patch.object(runner, "source_identity", return_value=HEAD), \
+                        patch.object(runner.Commands, "run", command), patch.object(runner, "read_output", metadata), \
+                        patch.object(runner, "built_products", return_value=(root / "App.app", root / "plan.xctestrun")), \
+                        patch.object(runner, "create_booted_simulator", return_value="owned-simulator"), \
+                        patch.object(runner, "cleanup_command", return_value=True), redirect_stdout(io.StringIO()):
+                    status = runner.main(["--output-dir", str(root / "output")])
+                summary = json.loads((root / "output/summary.json").read_text())
+                self.assertEqual(status, 1)
+                self.assertFalse(summary["passed"])
+                self.assertFalse(summary["nativeCasePassed"])
+                self.assertEqual(summary["failureEvidence"]["available"], valid)
+                self.assertEqual(summary["failureType"], "FileNotFoundError",
+                                 "Invalid optional diagnostics must not replace the missing normal manifest failure")
+                self.assertTrue(all(not (root / "output" / name).exists() for name in runner.IMAGES))
 
 
 class LiveRunnerTests(unittest.TestCase):

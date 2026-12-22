@@ -16,6 +16,7 @@ import plistlib
 import re
 import selectors
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -35,6 +36,12 @@ CASE = "testGoogleImageryChangesAndRestoresActualMetalMapPixels"
 FULL_CASE = CLASS + "." + CASE
 MARKER = "MIKSHAT_LIVE_GOOGLE_OPEN_MAP"
 IMAGES = ("google-before.png", "google-enabled.png", "google-disabled.png")
+FAILURE_IMAGE = "google-failure.png"
+FAILURE_METADATA = "native-failure.json"
+FAILURE_PHASES = {"application-foreground", "map-layers-ready", "map-renderer-ready", "baseline-camera",
+                  "baseline-pixels-stable", "google-enable-menu-action", "google-enabled-metadata",
+                  "google-enabled-pixels", "google-disable-menu-action", "google-disabled-metadata",
+                  "google-disabled-pixels"}
 FIELDS = {"bundleIdentifier", "language", "testRendererDisabled", "rendererReady", "metalLayer", "windowAttached",
           "enabled", "tilesEnabled", "attributionCoversViewport", "logoVisible", "copyrightPresent", "copyrightEmpty",
           "viewport", "nativeZoom"}
@@ -346,6 +353,111 @@ def built_products(derived, head, language, environment):
     return apps[0], target
 
 
+def validate_failure_manifest(value, head, language, started, ended):
+    expected = {"schemaVersion", "sourceHead", "case", "language", "runtimeVersion", "deviceModel",
+                "completed", "phase", "capturedAt", "file", "state"}
+    if (not isinstance(head, str) or re.fullmatch(r"[a-f0-9]{40}", head) is None or language not in ("ar", "en")
+            or not isinstance(value, dict) or set(value) != expected
+            or type(value.get("schemaVersion")) is not int or value.get("schemaVersion") != 1
+            or value.get("sourceHead") != head or value.get("case") != FULL_CASE
+            or value.get("language") != language or value.get("runtimeVersion") != "27.0"
+            or value.get("deviceModel") != "iPhone" or value.get("completed") is not False
+            or not isinstance(value.get("phase"), str) or value.get("phase") not in FAILURE_PHASES
+            or value.get("file") != FAILURE_IMAGE):
+        raise ValueError("Failure evidence identity or schema is invalid")
+    dates = (started, ended, value.get("capturedAt"))
+    if (not all(type(date) in (int, float) and math.isfinite(date) for date in dates)
+            or ended < started or not started - 5 <= value["capturedAt"] <= ended + 5):
+        raise ValueError("Failure capture does not belong to this test execution")
+    state = value.get("state")
+    if state is not None:
+        if (not isinstance(state, dict) or set(state) != FIELDS or state.get("bundleIdentifier") != BUNDLE
+                or state.get("language") not in ("", "ar", "en")):
+            raise ValueError("Failure state fields or identity are invalid")
+        booleans = FIELDS - {"bundleIdentifier", "language", "viewport", "nativeZoom"}
+        if not all(type(state[key]) is bool for key in booleans):
+            raise ValueError("Failure state flags must be booleans")
+        bounds, zoom = state.get("viewport"), state.get("nativeZoom")
+        if (not isinstance(bounds, list) or len(bounds) not in (0, 4)
+                or not all(type(item) in (int, float) and math.isfinite(item) and -180 <= item <= 180 for item in bounds)
+                or type(zoom) not in (int, float) or not math.isfinite(zoom) or not 0 <= zoom <= 30):
+            raise ValueError("Failure viewport or zoom is invalid")
+    return value
+
+
+def _read_failure_file(path, maximum):
+    if path.is_symlink():
+        raise ValueError("Diagnostic files must be regular files")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_size > maximum:
+            raise ValueError("Diagnostic file exceeds its bounds")
+        data = stream.read(maximum + 1)
+    if len(data) > maximum:
+        raise ValueError("Diagnostic file exceeds its bounds")
+    return data
+
+
+def collect_failure_evidence(container, output, head, language, started, ended):
+    """Optional diagnostics only; these files never satisfy native/pixel success."""
+    created = []
+    try:
+        if container.is_symlink() or not container.is_dir() or output.is_symlink():
+            raise ValueError("Diagnostic directories must not be symbolic links")
+        # Canonicalize the trusted simctl container first, allowing macOS aliases
+        # such as /var -> /private/var above it. Neither fixed component below
+        # that anchor may redirect evidence outside (or elsewhere within) it.
+        anchor = container.resolve(strict=True)
+        directory = anchor
+        for component in ("Documents", "MikshatLiveGoogleEvidence"):
+            directory /= component
+            if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+                raise ValueError("Diagnostic path components must be real directories")
+        if directory.resolve(strict=False) != anchor / "Documents/MikshatLiveGoogleEvidence":
+            raise ValueError("Diagnostic directory escaped its container anchor")
+        metadata = directory / FAILURE_METADATA
+        if not metadata.exists() and not metadata.is_symlink():
+            return {"available": False, "status": "absent"}
+
+        def unique_object(pairs):
+            result = {}
+            for key, item in pairs:
+                if key in result:
+                    raise ValueError("Duplicate diagnostic field")
+                result[key] = item
+            return result
+
+        value = json.loads(_read_failure_file(metadata, 64 * 1024), object_pairs_hook=unique_object,
+                           parse_constant=lambda _: (_ for _ in ()).throw(ValueError()))
+        native = validate_failure_manifest(value, head, language, started, ended)
+        image = _read_failure_file(directory / FAILURE_IMAGE, MAX_BYTES)
+        # Decode the same bounded bytes that will be exported, not a second
+        # mutable read of the simulator's file. This is a real capture copy.
+        with tempfile.TemporaryDirectory(prefix="failure-validation-", dir=output) as temporary:
+            snapshot = Path(temporary) / FAILURE_IMAGE
+            snapshot.write_bytes(image)
+            (width, height), _ = _decode(snapshot)
+        destinations = (output / FAILURE_IMAGE, output / FAILURE_METADATA)
+        if any(path.exists() or path.is_symlink() for path in destinations):
+            raise ValueError("Diagnostic outputs must be new")
+        for destination, data in zip(destinations, (image, (json.dumps(native, indent=2) + "\n").encode())):
+            with destination.open("xb") as stream:
+                created.append(destination)
+                stream.write(data)
+        return {"available": True, "diagnosticOnly": True, "phase": native["phase"],
+                "file": FAILURE_IMAGE, "metadata": FAILURE_METADATA, "width": width, "height": height}
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
+        for path in created:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        # Preserve the original test/manifest failure, without exporting raw
+        # exception text, unvalidated metadata or unvalidated image bytes.
+        return {"available": False, "status": "invalid"}
+
+
 def collect_evidence(directory, output, head, language, started, ended):
     metadata = directory / "manifest.json"
     if metadata.is_symlink() or metadata.stat().st_size > 64 * 1024:
@@ -446,6 +558,8 @@ def main(argv=None):
         container = Path(read_output(["xcrun", "simctl", "get_app_container", udid, RUNNER_BUNDLE, "data"], maximum=64 * 1024).decode().strip())
         if not container.is_dir():
             raise ValueError("Live UI-test container is unavailable")
+        summary["failureEvidence"] = collect_failure_evidence(container, output, head,
+                                                              options.language, test_started, test_ended)
         summary["pixels"] = collect_evidence(container / "Documents/MikshatLiveGoogleEvidence", output, head,
                                              options.language, test_started, test_ended)
         summary["passed"] = summary["nativeCasePassed"] and summary["pixels"]["passed"]

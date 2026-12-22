@@ -14,10 +14,24 @@ final class MikshatLiveGoogleTests: XCTestCase {
   private var phases: [[String: Any]] = []
   private var language = ""
   private var sourceHead = ""
+  private var currentPhase = "application-foreground"
+  private var verificationCompleted = false
+  private var failureCaptured = false
+
+  private enum VerificationError: Error { case waitDidNotComplete }
 
   @MainActor
   func testGoogleImageryChangesAndRestoresActualMetalMapPixels() throws {
     continueAfterFailure = false
+    addTeardownBlock { [weak self] in
+      await MainActor.run {
+        guard let self else { return }
+        // Assertion failures also reach this block. Capture while the real app
+        // is still onscreen, then terminate even if writing evidence fails.
+        defer { self.application.terminate() }
+        if !self.verificationCompleted { try? self.captureFailure(phase: self.currentPhase) }
+      }
+    }
     #if !targetEnvironment(simulator)
     XCTFail("This opt-in test is limited to an isolated simulator")
     return
@@ -32,25 +46,26 @@ final class MikshatLiveGoogleTests: XCTestCase {
     application.launchArguments = ["-MikshatLiveGoogleVerification", "-AppleLanguages", "(\(language))",
                                    "-AppleLocale", language == "ar" ? "ar_SA" : "en_US"]
     application.launch()
-    defer { application.terminate() }
-    XCTAssertTrue(application.wait(for: .runningForeground, timeout: 15))
-    // The runner responds once with simctl openurl using the ordinary registered map link.
-    print("MIKSHAT_LIVE_GOOGLE_OPEN_MAP")
-    fflush(nil)
+    try requireReady(application.wait(for: .runningForeground, timeout: 15), phase: "application-foreground")
     for identifier in ["subscription.close", "placePage.close"] {
       let close = application.buttons[identifier]
       if close.exists && close.isHittable { close.tap() }
     }
     let layers = application.buttons["map.layers"]
-    XCTAssertTrue(layers.waitForExistence(timeout: 30))
+    currentPhase = "map-layers-ready"
+    try requireReady(layers.waitForExistence(timeout: 30), phase: "map-layers-ready")
     XCTAssertTrue(layers.isHittable)
-    var baselineMetadata = try waitForMetadata { values in
-      values["rendererReady"] as? Bool == true && values["windowAttached"] as? Bool == true &&
-        self.hasSaudiCamera(values)
+    let rendererMetadata = try waitForMetadata(phase: "map-renderer-ready") { values in
+      values["rendererReady"] as? Bool == true && values["windowAttached"] as? Bool == true
     }
+    try requireNormalRenderer(rendererMetadata)
+    // SetViewportCenter requires an existing renderer. Once it is ready, the
+    // runner responds once with simctl openurl through the ordinary map link.
+    print("MIKSHAT_LIVE_GOOGLE_OPEN_MAP")
+    fflush(nil)
+    var baselineMetadata = try waitForMetadata(phase: "baseline-camera") { self.hasSaudiCamera($0) }
     let placeClose = application.buttons["placePage.close"]
     if placeClose.exists && placeClose.isHittable { placeClose.tap() }
-    baselineMetadata = try waitForMetadata { self.hasSaudiCamera($0) }
     try requireNormalRenderer(baselineMetadata)
     XCTAssertEqual(baselineMetadata["enabled"] as? Bool, false)
     try requireSaudiCamera(baselineMetadata)
@@ -61,8 +76,8 @@ final class MikshatLiveGoogleTests: XCTestCase {
     let baselinePixels = try samples(baseline)
     try capture(baseline, phase: "before", metadata: baselineMetadata)
 
-    try toggleGoogle()
-    let enabledMetadata = try waitForMetadata { values in
+    try toggleGoogle(phase: "google-enable-menu-action")
+    let enabledMetadata = try waitForMetadata(phase: "google-enabled-metadata") { values in
       values["enabled"] as? Bool == true && values["tilesEnabled"] as? Bool == true &&
         values["attributionCoversViewport"] as? Bool == true && values["logoVisible"] as? Bool == true &&
         values["copyrightPresent"] as? Bool == true
@@ -70,7 +85,7 @@ final class MikshatLiveGoogleTests: XCTestCase {
     try requireNormalRenderer(enabledMetadata)
     try requireSameCamera(baselineMetadata, enabledMetadata)
     XCTAssertTrue(application.images["map.google.logo"].exists)
-    let enabled = try waitForPixels(baselinePixels, changed: true)
+    let enabled = try waitForPixels(baselinePixels, changed: true, phase: "google-enabled-pixels")
     let actualEnabledMetadata = try metadata()
     try requireNormalRenderer(actualEnabledMetadata)
     for key in ["enabled", "tilesEnabled", "attributionCoversViewport", "logoVisible", "copyrightPresent"] {
@@ -79,14 +94,14 @@ final class MikshatLiveGoogleTests: XCTestCase {
     try requireSameCamera(baselineMetadata, actualEnabledMetadata)
     try capture(enabled, phase: "enabled", metadata: actualEnabledMetadata)
 
-    try toggleGoogle()
-    let disabledMetadata = try waitForMetadata { values in
+    try toggleGoogle(phase: "google-disable-menu-action")
+    let disabledMetadata = try waitForMetadata(phase: "google-disabled-metadata") { values in
       values["enabled"] as? Bool == false && values["tilesEnabled"] as? Bool == false &&
         values["logoVisible"] as? Bool == false
     }
     try requireNormalRenderer(disabledMetadata)
     try requireSameCamera(baselineMetadata, disabledMetadata)
-    let disabled = try waitForPixels(baselinePixels, changed: false)
+    let disabled = try waitForPixels(baselinePixels, changed: false, phase: "google-disabled-pixels")
     let actualDisabledMetadata = try metadata()
     try requireNormalRenderer(actualDisabledMetadata)
     XCTAssertEqual(actualDisabledMetadata["enabled"] as? Bool, false)
@@ -95,26 +110,40 @@ final class MikshatLiveGoogleTests: XCTestCase {
     try requireSameCamera(baselineMetadata, actualDisabledMetadata)
     try capture(disabled, phase: "disabled", metadata: actualDisabledMetadata)
     try writeManifest(completed: true)
+    verificationCompleted = true
   }
 
   @MainActor
   private func metadata() throws -> [String: Any] {
-    let value = try XCTUnwrap(application.buttons["map.layers"].value as? String)
-    XCTAssertLessThanOrEqual(value.utf8.count, 4096)
-    let result = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(value.utf8)) as? [String: Any])
-    XCTAssertEqual(Set(result.keys), metadataKeys)
+    try XCTUnwrap(readMetadata(), "Expected bounded nonsecret renderer/controller metadata")
+  }
+
+  @MainActor
+  private func readMetadata() -> [String: Any]? {
+    let element = application.buttons["map.layers"]
+    guard element.exists, let value = element.value as? String, value.utf8.count <= 4096,
+          let result = try? JSONSerialization.jsonObject(with: Data(value.utf8)) as? [String: Any],
+          Set(result.keys) == metadataKeys,
+          result["bundleIdentifier"] as? String == "com.mikshat.maps",
+          let locale = result["language"] as? String, ["", "ar", "en"].contains(locale),
+          let bounds = result["viewport"] as? [Double], bounds.isEmpty || bounds.count == 4,
+          bounds.allSatisfy({ $0.isFinite && (-180...180).contains($0) }),
+          let zoom = result["nativeZoom"] as? Double, zoom.isFinite, (0...30).contains(zoom) else { return nil }
+    let booleans = metadataKeys.subtracting(["bundleIdentifier", "language", "viewport", "nativeZoom"])
+    guard booleans.allSatisfy({ result[$0] is Bool }) else { return nil }
     return result
   }
 
   @MainActor
-  private func waitForMetadata(_ predicate: @escaping ([String: Any]) -> Bool) throws -> [String: Any] {
+  private func waitForMetadata(phase: String, _ predicate: @escaping ([String: Any]) -> Bool) throws -> [String: Any] {
+    currentPhase = phase
     let condition = NSPredicate { [weak self] _, _ in
-      guard let self, let values = try? self.metadata() else { return false }
+      guard let self, let values = self.readMetadata() else { return false }
       return predicate(values)
     }
     let expectation = XCTNSPredicateExpectation(predicate: condition, object: nil)
-    XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 45), .completed,
-                   "The real renderer or live Google controller did not reach the required state")
+    try requireCompleted(XCTWaiter.wait(for: [expectation], timeout: 45), phase: phase,
+                         message: "The real renderer or live Google controller did not reach the required state")
     return try metadata()
   }
 
@@ -156,26 +185,28 @@ final class MikshatLiveGoogleTests: XCTestCase {
   }
 
   @MainActor
-  private func toggleGoogle() throws {
+  private func toggleGoogle(phase: String) throws {
+    currentPhase = phase
     let layers = application.buttons["map.layers"]
     XCTAssertTrue(layers.isHittable)
     layers.tap()
     let title = language == "ar" ? "جوجل إيرث" : "Google Earth"
     let action = application.buttons.matching(NSPredicate(
       format: "identifier == %@ OR label == %@", "map.google.satellite", title)).firstMatch
-    XCTAssertTrue(action.waitForExistence(timeout: 5))
+    try requireReady(action.waitForExistence(timeout: 5), phase: phase)
     XCTAssertTrue(action.isHittable)
     action.tap()
   }
 
   @MainActor
   private func stableBaseline() throws -> XCUIScreenshot {
+    currentPhase = "baseline-pixels-stable"
     var previous: [UInt8]?
     var previousCamera: [Double]?
     var stableFrames = 0
     var candidate: XCUIScreenshot?
     let condition = NSPredicate { [weak self] _, _ in
-      guard let self, let state = try? self.metadata(), self.hasSaudiCamera(state),
+      guard let self, let state = self.readMetadata(), self.hasSaudiCamera(state),
             state["rendererReady"] as? Bool == true,
             let camera = state["viewport"] as? [Double] else { return false }
       let screenshot = self.application.screenshot()
@@ -195,13 +226,14 @@ final class MikshatLiveGoogleTests: XCTestCase {
       return false
     }
     let expectation = XCTNSPredicateExpectation(predicate: condition, object: nil)
-    XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 20), .completed,
-                   "The fixed-camera native map did not stabilize across consecutive screen captures")
+    try requireCompleted(XCTWaiter.wait(for: [expectation], timeout: 20), phase: "baseline-pixels-stable",
+                         message: "The fixed-camera native map did not stabilize across consecutive screen captures")
     return try XCTUnwrap(candidate)
   }
 
   @MainActor
-  private func waitForPixels(_ baseline: [UInt8], changed: Bool) throws -> XCUIScreenshot {
+  private func waitForPixels(_ baseline: [UInt8], changed: Bool, phase: String) throws -> XCUIScreenshot {
+    currentPhase = phase
     var candidate: XCUIScreenshot?
     let condition = NSPredicate { [weak self] _, _ in
       guard let self else { return false }
@@ -215,8 +247,8 @@ final class MikshatLiveGoogleTests: XCTestCase {
       return false
     }
     let expectation = XCTNSPredicateExpectation(predicate: condition, object: nil)
-    XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 45), .completed,
-                   "Actual map pixels did not change, or did not restore after disabling Google")
+    try requireCompleted(XCTWaiter.wait(for: [expectation], timeout: 45), phase: phase,
+                         message: "Actual map pixels did not change, or did not restore after disabling Google")
     return try XCTUnwrap(candidate)
   }
 
@@ -245,6 +277,53 @@ final class MikshatLiveGoogleTests: XCTestCase {
       if difference >= 75 { changed += 1 }
     }
     return Double(changed) / Double(before.count / 4)
+  }
+
+  @MainActor
+  private func requireReady(_ ready: Bool, phase: String) throws {
+    // Diagnostic I/O must never replace the actual wait assertion below.
+    if !ready { try? captureFailure(phase: phase) }
+    XCTAssertTrue(ready, "Live Google UI wait did not complete [\(phase)]")
+    guard ready else { throw VerificationError.waitDidNotComplete }
+  }
+
+  @MainActor
+  private func requireCompleted(_ result: XCTWaiter.Result, phase: String, message: String) throws {
+    if result != .completed { try? captureFailure(phase: phase) }
+    XCTAssertEqual(result, .completed, message + " [" + phase + "]")
+    guard result == .completed else { throw VerificationError.waitDidNotComplete }
+  }
+
+  @MainActor
+  private func captureFailure(phase: String) throws {
+    guard !failureCaptured else { return }
+    // Failure evidence comes from the actual display and the same bounded facts
+    // as the success gate. Never export the accessibility tree, text errors,
+    // request URLs, credentials or session objects.
+    let screenshot = XCUIScreen.main.screenshot()
+    let state = readMetadata()
+    let capturedAt = Date().timeIntervalSince1970
+    let name = "google-failure.png"
+    guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+    let destination = documents.appendingPathComponent("MikshatLiveGoogleEvidence", isDirectory: true)
+    try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+    try screenshot.pngRepresentation.write(to: destination.appendingPathComponent(name), options: .atomic)
+    let result: [String: Any] = [
+      "schemaVersion": 1,
+      "sourceHead": sourceHead,
+      "case": "MikshatLiveGoogleTests.testGoogleImageryChangesAndRestoresActualMetalMapPixels",
+      "language": language,
+      "runtimeVersion": UIDevice.current.systemVersion,
+      "deviceModel": UIDevice.current.model,
+      "completed": false,
+      "phase": phase,
+      "capturedAt": capturedAt,
+      "file": name,
+      "state": state.map { $0 as Any } ?? NSNull(),
+    ]
+    try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
+      .write(to: destination.appendingPathComponent("native-failure.json"), options: .atomic)
+    failureCaptured = true
   }
 
   private func directory() throws -> URL {

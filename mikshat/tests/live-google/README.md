@@ -15,7 +15,8 @@ Mobile configuration uses an exact declared staging file before atomic replaceme
 Bounded diagnostics retain their stage and known configuration filenames, hiding random paths and credentials.
 
 The app launches normally, with Drape/Metal enabled. The runner grants location on its owned simulator
-and responds to one test marker by opening the registered `om://map` link for a fixed Riyadh viewport.
+and responds to one test marker by opening the registered `om://map` link for a fixed Riyadh viewport,
+after the UI test confirms that the map renderer, window and layers control are ready.
 The single-point URL's native zoom is17. The UI test closes optional subscription/place-page UI,
 requires the active renderer and stable baseline pixels, uses the real layers menu to enable Google,
 requires actual viewport attribution coverage and the unmodified Google Maps logo, then disables Google.
@@ -26,8 +27,10 @@ The manifest also requires an unchanged actual camera, normal renderer mode, rea
 matching source SHA/locale/runtime and exact XCTest case completion without skips or failures.
 HTTP success, a nonblank PNG, or renderer readiness alone cannot pass this gate.
 
-Only the three whitelisted screenshots and schema-validated nonsecret JSON enter
-`build/live-google-evidence`. Raw Xcode output is consumed in memory. The owned temporary app,
+Only the three whitelisted verification screenshots and schema-validated nonsecret JSON enter
+`build/live-google-evidence` on success. An incomplete UI case can also export one real failure screenshot
+and a closed diagnostic record containing the phase and optional nonsecret renderer state. This optional
+evidence cannot pass the native/pixel gates or replace the original failure. Raw Xcode output is consumed in memory. The owned temporary app,
 DerivedData, result bundles and simulator are removed after collection. No authenticated tile files,
 session strings, app bundles, raw logs or result bundles are artifacts.
 
