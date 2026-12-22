@@ -483,3 +483,30 @@ workflows:
       - build/carplay-sdk-preflight/**/*.jsonl
       - build/carplay-sdk-preflight/**/*.txt
       - build/carplay-sdk-preflight/**/*.png
+
+  mikshat-ios-live-google-simulator:
+    name: Mikshat iOS - live Google imagery in Release Simulator (manual)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      xcode: "27.0"
+      groups:
+        - mikshat-live-imagery
+      vars:
+        LANG: en_US.UTF-8
+        LC_ALL: en_US.UTF-8
+        PYTHONUNBUFFERED: "1"
+        MIKSHAT_LIVE_GOOGLE_OPT_IN: "1"
+    scripts:
+      - name: Verify live Google app evidence harness
+        script: |
+          set -euo pipefail
+          python3 -m unittest discover -s mikshat/tests/live-google -p 'test_*.py'
+          python3 mikshat/tests/rain-imagery/run.py
+      - name: Verify actual live imagery inside the Release iPhone Simulator app
+        script: |
+          set -euo pipefail
+          python3 -u mikshat/tests/live-google/run.py --output-dir build/live-google-evidence --language ar
+    artifacts:
+      - build/live-google-evidence/*.json
+      - build/live-google-evidence/*.png

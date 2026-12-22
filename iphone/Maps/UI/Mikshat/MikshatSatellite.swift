@@ -25,7 +25,7 @@ final class MikshatSatelliteController {
   func install(in view: UIView) {
     guard button == nil else { return }
     mapView = view
-    let button = UIButton(type: .system)
+    let button = MikshatSatelliteButton(type: .system)
     button.setImage(UIImage(systemName: "line.3.horizontal"), for: .normal)
     button.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: 27), forImageIn: .normal)
     button.tintColor = MikshatStyle.green
@@ -39,6 +39,9 @@ final class MikshatSatelliteController {
     ])
     button.accessibilityIdentifier = "map.layers"
     button.accessibilityLabel = L("mikshat_map_layers")
+    if ProcessInfo.processInfo.arguments.contains("-MikshatLiveGoogleVerification") {
+      button.liveVerificationMetadata = { [weak self] in self?.liveVerificationMetadata() }
+    }
     button.showsMenuAsPrimaryAction = true
     self.button = button
     foregroundObserver = NotificationCenter.default.addObserver(
@@ -65,6 +68,7 @@ final class MikshatSatelliteController {
 
   func googleAction() -> UIAction {
     UIAction(title: L("mikshat_google_earth"), image: UIImage(systemName: "globe.europe.africa"),
+             identifier: UIAction.Identifier("map.google.satellite"),
              state: enabled ? .on : .off) { [weak self] _ in
       guard let self else { return }
       if self.enabled { self.disableGoogle() } else { self.enableGoogle() }
@@ -181,6 +185,7 @@ final class MikshatSatelliteController {
     logo.contentMode = .scaleAspectFit
     logo.isAccessibilityElement = true
     logo.accessibilityLabel = "Google Maps"
+    logo.accessibilityIdentifier = "map.google.logo"
     logo.widthAnchor.constraint(equalToConstant: 98).isActive = true
     logo.heightAnchor.constraint(equalToConstant: 18).isActive = true
     let label = UILabel()
@@ -188,6 +193,7 @@ final class MikshatSatelliteController {
     label.adjustsFontForContentSizeCategory = true
     label.numberOfLines = 0
     label.textColor = .black
+    label.accessibilityIdentifier = "map.google.copyright"
     let stack = UIStackView(arrangedSubviews: [logo, label])
     stack.axis = .horizontal
     stack.alignment = .center
@@ -195,6 +201,7 @@ final class MikshatSatelliteController {
     stack.isLayoutMarginsRelativeArrangement = true
     stack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 10, bottom: 5, trailing: 10)
     stack.backgroundColor = .white
+    stack.accessibilityIdentifier = "map.google.credits"
     stack.translatesAutoresizingMaskIntoConstraints = false
     stack.isHidden = true
     mapView.addSubview(stack)
@@ -205,6 +212,37 @@ final class MikshatSatelliteController {
     ])
     credits = stack
     copyrightLabel = label
+  }
+
+  // Opt-in UI verification reads facts from the normal controller and renderer;
+  // no credential, authenticated URL, or replacement map data is exposed.
+  private func liveVerificationMetadata() -> String? {
+    guard Thread.isMainThread, let map = MapViewController.shared() else { return nil }
+    let ready = map.mapView.drapeEngineCreated && map.mapView.graphicContextInitialized
+    let bounds = ready ? MapImageryBridge.viewportBounds().map(\.doubleValue) : []
+    let zoom = ready ? Double(FrameworkHelper.currentZoomLevel()) : 0
+    guard bounds.allSatisfy(\.isFinite), zoom.isFinite else { return nil }
+    let viewport = bounds.count == 4 ? MikshatImageryViewport(
+      south: bounds[0], west: bounds[1], north: bounds[2], east: bounds[3],
+      zoom: max(0, min(20, Int(zoom) - 1))) : nil
+    let values: [String: Any] = [
+      "bundleIdentifier": Bundle.main.bundleIdentifier ?? "",
+      "language": Bundle.main.preferredLocalizations.first ?? "",
+      "testRendererDisabled": MapsAppDelegate.isTestsEnvironment(),
+      "rendererReady": ready,
+      "metalLayer": String(describing: type(of: map.mapView.layer)) == "CAMetalLayer",
+      "windowAttached": map.view.window?.isKeyWindow == true && map.view.window?.isHidden == false,
+      "enabled": enabled,
+      "tilesEnabled": tilesEnabled,
+      "attributionCoversViewport": viewport.map { creditedViewport?.contains($0) == true } ?? false,
+      "logoVisible": googleLogo != nil && credits?.window != nil && credits?.isHidden == false,
+      "copyrightPresent": copyrightLabel?.text != nil,
+      "copyrightEmpty": copyrightLabel?.text?.isEmpty ?? true,
+      "viewport": bounds,
+      "nativeZoom": zoom,
+    ]
+    guard let data = try? JSONSerialization.data(withJSONObject: values, options: [.sortedKeys]) else { return nil }
+    return String(data: data, encoding: .utf8)
   }
 
   private func showMessage(key: String) {
@@ -236,5 +274,14 @@ final class MikshatSatelliteController {
       self.mapErrorAlert = alert
       presenter.present(alert, animated: true)
     }
+  }
+}
+
+private final class MikshatSatelliteButton: UIButton {
+  var liveVerificationMetadata: (() -> String?)?
+
+  override var accessibilityValue: String? {
+    get { liveVerificationMetadata?() ?? super.accessibilityValue }
+    set { super.accessibilityValue = newValue }
   }
 }

@@ -14,6 +14,9 @@
       <Testables>
          <TestableReference skipped="NO" parallelizable="NO">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A61500500000000000000001" BuildableName="MikshatSimulatorSetupUITests.xctest" BlueprintName="MikshatSimulatorSetupUITests" ReferencedContainer="container:Maps.xcodeproj"/>
+            <SelectedTests>
+               <Test Identifier="SimulatorWindowingSetupTests/testSelectFullScreenAppsOnTheIsolatedIPad()"/>
+            </SelectedTests>
          </TestableReference>
       </Testables>
    </TestAction>

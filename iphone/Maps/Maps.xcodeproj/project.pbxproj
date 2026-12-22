@@ -21,6 +21,7 @@
 		A46210000000000000000003 /* PlacePageSourceMetadataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A46210000000000000000004 /* PlacePageSourceMetadataTests.swift */; };
 		A46210000000000000000005 /* MikshatRoutingEntryTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = A46210000000000000000006 /* MikshatRoutingEntryTests.mm */; };
 		A61500500000000000000004 /* SimulatorWindowingSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61500500000000000000003 /* SimulatorWindowingSetupTests.swift */; };
+		A61500700000000000000002 /* MikshatLiveGoogleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61500700000000000000001 /* MikshatLiveGoogleTests.swift */; };
 		A61400200000000000000001 /* MikshatResponsivePresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61400200000000000000002 /* MikshatResponsivePresentationTests.swift */; };
 		A61400100000000000000001 /* MikshatResponsiveUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61400100000000000000002 /* MikshatResponsiveUITests.swift */; };
 		C01F84D927D2414E9A530001 /* BookmarksListSortingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */; };
@@ -877,6 +878,7 @@
 		A46210000000000000000006 /* MikshatRoutingEntryTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MikshatRoutingEntryTests.mm; sourceTree = "<group>"; };
 		A61500500000000000000002 /* MikshatSimulatorSetupUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MikshatSimulatorSetupUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A61500500000000000000003 /* SimulatorWindowingSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatorWindowingSetupTests.swift; sourceTree = "<group>"; };
+		A61500700000000000000001 /* MikshatLiveGoogleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MikshatLiveGoogleTests.swift; sourceTree = "<group>"; };
 		A61400200000000000000002 /* MikshatResponsivePresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/UI/SearchOnMapTests/MikshatResponsivePresentationTests.swift; sourceTree = SOURCE_ROOT; };
 		A61400100000000000000002 /* MikshatResponsiveUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/UI/SearchOnMapTests/MikshatResponsiveUITests.swift; sourceTree = SOURCE_ROOT; };
 		C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksListSortingTests.swift; sourceTree = "<group>"; };
@@ -1893,6 +1895,7 @@
 			isa = PBXGroup;
 			children = (
 				A61500500000000000000003 /* SimulatorWindowingSetupTests.swift */,
+				A61500700000000000000001 /* MikshatLiveGoogleTests.swift */,
 			);
 			path = SimulatorSetupUITests;
 			sourceTree = "<group>";
@@ -4658,6 +4661,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A61500500000000000000004 /* SimulatorWindowingSetupTests.swift in Sources */,
+				A61500700000000000000002 /* MikshatLiveGoogleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -5380,7 +5384,7 @@
 				SWIFT_OBJC_BRIDGING_HEADER = "";
 				SWIFT_OBJC_INTERFACE_HEADER_NAME = "";
 				SWIFT_VERSION = 5.5;
-				TARGETED_DEVICE_FAMILY = 2;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "";
 				TEST_TARGET_NAME = OMaps;
 			};
@@ -5414,7 +5418,7 @@
 				SWIFT_OBJC_BRIDGING_HEADER = "";
 				SWIFT_OBJC_INTERFACE_HEADER_NAME = "";
 				SWIFT_VERSION = 5.5;
-				TARGETED_DEVICE_FAMILY = 2;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "";
 				TEST_TARGET_NAME = OMaps;
 			};
