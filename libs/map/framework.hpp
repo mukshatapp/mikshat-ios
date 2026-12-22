@@ -245,7 +245,8 @@ protected:
   void InitTransliteration();
 
   // Builds m_rasterTileProvider for the given XYZ source and the "bg_tiles" disk cache.
-  void CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB, bool allowDiskCache = true);
+  void CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB, bool allowDiskCache = true,
+                                     std::string const & iosBundleIdentifier = {});
 
 public:
   explicit Framework(FrameworkParams const & params = {}, bool loadMaps = true);
@@ -791,7 +792,7 @@ public:
 
   void SetBackgroundTiles(bool enabled, std::string url, uint32_t cacheSizeMB, uint32_t areaOpacityPct);
   // Session URL stays in memory only; no settings or encoded tile cache is written.
-  bool SetEphemeralBackgroundTiles(std::string const & url);
+  bool SetEphemeralBackgroundTiles(std::string const & url, std::string const & iosBundleIdentifier);
   void ClearEphemeralBackgroundTiles();
   // Flips only the on/off flag, keeping the configured URL / cache size / area opacity. Lighter than
   // SetBackgroundTiles: it just switches the rendered mode (creating the provider on first enable).

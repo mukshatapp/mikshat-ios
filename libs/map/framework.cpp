@@ -3092,7 +3092,8 @@ void Framework::SetMapLanguageCode(std::string const & langCode)
     m_searchAPI->SetLocale(langCode);
 }
 
-void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB, bool allowDiskCache)
+void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB, bool allowDiskCache,
+                                             std::string const & iosBundleIdentifier)
 {
   RasterTileProvider::Params rp;
   rp.m_urlTemplate = url;
@@ -3101,6 +3102,7 @@ void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t 
   rp.m_maxZoom = isGoogleSource ? 20 : 19;
   rp.m_maxCacheBytes = static_cast<uint64_t>(cacheSizeMB) * 1024 * 1024;
   rp.m_allowDiskCache = allowDiskCache;
+  rp.m_iosBundleIdentifier = iosBundleIdentifier;
   // Global coverage (whole world) — min zoom and the lat/lon box keep their defaults.
 
   m_rasterTileProvider = std::make_unique<RasterTileProvider>(
@@ -3192,17 +3194,18 @@ void Framework::SetBackgroundTilesEnabled(bool enabled)
                                          GetBackgroundTilesAreaOpacity() / 100.0f);
 }
 
-bool Framework::SetEphemeralBackgroundTiles(std::string const & url)
+bool Framework::SetEphemeralBackgroundTiles(std::string const & url, std::string const & iosBundleIdentifier)
 {
   // Only the official HTTPS Map Tiles route is accepted by the session-specific entry point.
   if (!url.starts_with("https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?") ||
-      url.find("session=") == std::string::npos || url.find("key=") == std::string::npos)
+      url.find("session=") == std::string::npos || url.find("key=") == std::string::npos ||
+      !RasterTileProvider::IsValidIosBundleIdentifier(iosBundleIdentifier))
     return false;
   m_ephemeralBackgroundTiles = true;
   if (m_rasterTileProvider)
-    m_rasterTileProvider->Reconfigure(url, 0, false);
+    m_rasterTileProvider->Reconfigure(url, 0, false, iosBundleIdentifier);
   else
-    CreateBackgroundTilesProvider(url, 0, false);
+    CreateBackgroundTilesProvider(url, 0, false, iosBundleIdentifier);
   if (m_drapeEngine)
     m_drapeEngine->SetTileBackgroundMode(dp::BackgroundMode::Satellite, 0.0f);
   return true;

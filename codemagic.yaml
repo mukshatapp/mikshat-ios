@@ -19,6 +19,7 @@ workflows:
           clang -std=c11 -Wall -Wextra -Wno-cast-function-type mikshat/tests/ThemeSwizzleRuntimeTests.c -lobjc -o /tmp/mikshat-theme-runtime-tests
           /tmp/mikshat-theme-runtime-tests
           bash mikshat/tests/weather-data/run.sh
+          python3 mikshat/tests/rain-imagery/run.py
           python3 -m unittest discover -s tools/python/mikshat -p 'test_*.py'
       - name: Check Xcode and Metal
         script: |
@@ -75,6 +76,8 @@ workflows:
       app_store_connect: Mikshat-Codemagic
     environment:
       xcode: "27.0"
+      groups:
+        - mikshat-outdoor-services
       ios_signing:
         provisioning_profiles:
           - profile: mikshat_carplay_appstore
@@ -93,6 +96,11 @@ workflows:
         script: |
           set -euo pipefail
           python3 mikshat/verify_carplay_signing.py profile "$MIKSHAT_CARPLAY_PROFILE" --output build/carplay-signing/profile.json
+      - name: Verify installed-app service configuration
+        script: |
+          set -euo pipefail
+          python3 -m unittest discover -s mikshat/tests/service-configuration -p 'test_*.py'
+          python3 mikshat/prepare_service_configuration.py --check-only --require-google --require-observations
       - name: Prepare Mikshat branding and check navigation math
         script: |
           set -euo pipefail
@@ -372,8 +380,8 @@ workflows:
               native = importlib.util.module_from_spec(spec)
               spec.loader.exec_module(native)
               cases = native.required_cases()
-              if len(cases) != 36 or sum(map(len, cases.values())) != 389:
-                  raise RuntimeError("Expected exactly 36 app-native classes and 389 cases per language")
+              if len(cases) != 36 or sum(map(len, cases.values())) != 392:
+                  raise RuntimeError("Expected exactly 36 app-native classes and 392 cases per language")
               (evidence / "required-cases.json").write_text(json.dumps(cases, indent=2) + "\n")
               run("pinned-dependencies", ["git", "submodule", "update", "--init", "--recursive", "--depth", "1", "--jobs", "8"], 900)
               run("prepare-branding", [sys.executable, "mikshat/prepare_branding.py"], 180)
@@ -382,6 +390,7 @@ workflows:
                                      str(evidence / "metal")], 1200)
               commands = [
                   ("weather-data", ["bash", "mikshat/tests/weather-data/run.sh"], 300),
+                  ("rain-imagery-configurations", [sys.executable, "mikshat/tests/rain-imagery/run.py"], 180),
                   ("prayer-times", ["bash", "mikshat/tests/prayer-times/run.sh"], 180),
                   ("measurement", ["bash", "mikshat/tests/run-measurement.sh"], 180),
                   ("offline-weather", ["bash", "mikshat/tests/weather-data/run-offline.sh"], 300),
@@ -430,7 +439,7 @@ workflows:
                            and weather.get("sourceHead") == app.get("sourceHead") == head
                            and weather.get("language") == app.get("language") == language
                            and weather_execution.get("passed") is True and weather_execution.get("expectedTotal") == 7
-                           and app_execution.get("passed") is True and app_execution.get("expectedTotal") == 389
+                           and app_execution.get("passed") is True and app_execution.get("expectedTotal") == 392
                            and len(app_execution.get("classCounts", {})) == 36
                            and app.get("nativeWeatherImagesVerified") is True
                            and app.get("nativeCarPlayImagesVerified") is True

@@ -63,7 +63,7 @@ APP_REGRESSION_CLASSES = {
     "MikshatObservationsTests": ("Core/MikshatObservationsTests.swift", 14),
     "MikshatOfflineWeatherTests": ("UI/Weather/MikshatOfflineWeatherTests.swift", 3),
     "MikshatPrayerTimesViewTests": ("UI/PrayerTimes/MikshatPrayerTimesViewTests.swift", 6),
-    "MikshatRainImageryTests": ("UI/SearchOnMapTests/MikshatRainImageryTests.swift", 7),
+    "MikshatRainImageryTests": ("UI/SearchOnMapTests/MikshatRainImageryTests.swift", 10),
     "MikshatTypographyTests": ("UI/MikshatTypographyTests.swift", 6),
     "MikshatOutdoorIntegrationTests": ("UI/MikshatOutdoorIntegrationTests.swift", 8),
 }

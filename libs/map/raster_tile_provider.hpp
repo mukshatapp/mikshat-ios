@@ -12,6 +12,7 @@
 #include <list>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -41,6 +42,8 @@ public:
     uint64_t m_maxCacheBytes = 100ull * 1024 * 1024;  // 100 MB
     // Session-authenticated sources must never touch the persistent tile cache.
     bool m_allowDiskCache = true;
+    // App identity for the official, ephemeral Google Map Tiles source only.
+    std::string m_iosBundleIdentifier;
   };
 
   // Delivers decoded RGBA8 pixels for an OM tile. Invoked on a background thread; must not re-enter this provider.
@@ -51,10 +54,11 @@ public:
       std::function<void(df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & imageUid,
                          uint32_t width, uint32_t height, m2::RectF const & rect, std::vector<uint8_t> && rgba)>;
   using TCancelFn = std::function<void()>;
-  // Injectable transport start function. Production uses HttpClient; tests keep and complete the
-  // handlers in a controlled order to exercise cancellation and concurrent completion races.
+  // Injectable transport start function receives the configured request. Tests keep and complete
+  // the handlers in a controlled order to exercise cancellation and concurrent completion races.
+  // The request is valid only for the duration of the call.
   using TDownloadFn =
-      std::function<TCancelFn(std::string const & url, platform::HttpClient::CompletionHandler handler)>;
+      std::function<TCancelFn(platform::HttpClient const & request, platform::HttpClient::CompletionHandler handler)>;
 
   RasterTileProvider(Params params, TReadyFn onReady, TDownloadFn downloadFn = {});
 
@@ -68,7 +72,10 @@ public:
 
   // Live-updates the source, cache cap and disk-cache policy (thread-safe). When the URL
   // changes the on-disk cache is cleared, since cached z/x/y now map to a different source.
-  void Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes, bool allowDiskCache = true);
+  void Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes, bool allowDiskCache = true,
+                   std::string iosBundleIdentifier = {});
+
+  static bool IsValidIosBundleIdentifier(std::string_view identifier);
 
   // Source web-mercator XYZ tile plus the UV sub-rect within it that the given OM tile maps to.
   struct SourceTile
@@ -93,7 +100,8 @@ public:
 private:
   // Starts a non-blocking HTTP request; its completion handler decodes, caches and delivers the tile.
   void StartDownload(df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & url,
-                     SourceTile const & src, uint64_t requestId, bool allowDiskCache);
+                     SourceTile const & src, uint64_t requestId, bool allowDiskCache,
+                     std::string const & iosBundleIdentifier);
 
   bool IsActive(df::TileKey const & tileKey, uint64_t requestId) const;
   // Removes a specific request instance. An older completion must not remove a replacement request
@@ -115,7 +123,7 @@ private:
 
   static void LogConfig(std::string const & urlTemplate, uint64_t maxCacheBytes);
 
-  // Non-const: Reconfigure() mutates m_urlTemplate/m_allowDiskCache (under m_activeMutex) and m_maxCacheBytes
+  // Non-const: Reconfigure() mutates the source and request identity (under m_activeMutex) and m_maxCacheBytes
   // (under m_cacheMutex). All other fields are immutable after construction.
   Params m_params;
   TReadyFn const m_onReady;

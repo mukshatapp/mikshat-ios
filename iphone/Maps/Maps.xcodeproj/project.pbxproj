@@ -4347,6 +4347,7 @@
 			buildPhases = (
 				FA456C4E26BDCCC300B83C20 /* CopyFiles */,
 				6741A9411BF340DE002C974C /* Resources */,
+				A61500600000000000000011 /* Prepare mobile service configuration */,
 				6741A9A01BF340DE002C974C /* Sources */,
 				6741AA311BF340DE002C974C /* Frameworks */,
 				4740184523F5BDE900A93C81 /* Embed Frameworks */,
@@ -4628,6 +4629,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A61500600000000000000011 /* Prepare mobile service configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../../mikshat/prepare_service_configuration.py",
+			);
+			name = "Prepare mobile service configuration";
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/MikshatServiceConfiguration",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MikshatServiceConfiguration.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\npython3 \"${SRCROOT}/../../mikshat/prepare_service_configuration.py\" --temporary-directory \"${DERIVED_FILE_DIR}/MikshatServiceConfiguration\" --output \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MikshatServiceConfiguration.plist\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A61500500000000000000005 /* Sources */ = {

@@ -204,6 +204,7 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
     return false;
 
   std::string urlTemplate;
+  std::string iosBundleIdentifier;
   bool allowDiskCache = false;
   uint64_t requestId = 0;
   TCancelFn supersededCancel;
@@ -211,6 +212,7 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
     std::lock_guard lock(m_activeMutex);
     urlTemplate = m_params.m_urlTemplate;  // may be changed live by Reconfigure
     allowDiskCache = m_params.m_allowDiskCache;
+    iosBundleIdentifier = m_params.m_iosBundleIdentifier;
     if (urlTemplate.empty())
       return false;  // not configured
 
@@ -235,7 +237,7 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
   // Read/decode the cache on the serial File queue; downloads are asynchronous on a miss.
   // Return true only if posted, so the renderer never awaits a request that cannot complete.
   auto const posted = GetPlatform().RunTask(Platform::Thread::File, [this, tileKey, mode, url, src, requestId,
-                                                                  allowDiskCache]()
+                                                                  allowDiskCache, iosBundleIdentifier]()
   {
     if (!IsActive(tileKey, requestId))
       return;
@@ -252,7 +254,7 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
     }
 
     // Cache miss (file absent or unreadable): start the async download.
-    StartDownload(tileKey, mode, url, src, requestId, allowDiskCache);
+    StartDownload(tileKey, mode, url, src, requestId, allowDiskCache, iosBundleIdentifier);
   });
 
   if (!posted.m_isSuccess)
@@ -265,7 +267,8 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
 }
 
 void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & url,
-                                       SourceTile const & src, uint64_t requestId, bool allowDiskCache)
+                                       SourceTile const & src, uint64_t requestId, bool allowDiskCache,
+                                       std::string const & iosBundleIdentifier)
 {
   platform::HttpClient::CompletionHandler handler =
       [this, tileKey, mode, src, requestId, allowDiskCache](platform::HttpClient::Result result)
@@ -313,20 +316,24 @@ void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::Backgrou
     }
   };
 
+  platform::HttpClient request(url);
+  if (url.starts_with("https://mt0.google.com/vt/"))
+    request.SetRawHeader("Referer", "https://www.google.com/maps/");
+  request.SetTimeout(kRequestTimeoutSec);
+  request.SetFollowRedirects(allowDiskCache);
+  if (!allowDiskCache)
+  {
+    request.SetRawHeader("Cache-Control", "no-store, max-age=0");
+    if (url.starts_with("https://tile.googleapis.com/v1/2dtiles/") && IsValidIosBundleIdentifier(iosBundleIdentifier))
+      request.SetRawHeader("X-Ios-Bundle-Identifier", iosBundleIdentifier);
+  }
   TCancelFn cancelFn;
   if (m_downloadFn)
   {
-    cancelFn = m_downloadFn(url, std::move(handler));
+    cancelFn = m_downloadFn(request, std::move(handler));
   }
   else
   {
-    platform::HttpClient request(url);
-    if (url.starts_with("https://mt0.google.com/vt/"))
-      request.SetRawHeader("Referer", "https://www.google.com/maps/");
-    request.SetTimeout(kRequestTimeoutSec);
-    request.SetFollowRedirects(allowDiskCache);
-    if (!allowDiskCache)
-      request.SetRawHeader("Cache-Control", "no-store, max-age=0");
     auto handle = request.RunHttpRequestAsync(std::move(handler));
     cancelFn = [handle = std::move(handle)]() mutable { handle.Cancel(); };
   }
@@ -457,7 +464,29 @@ void RasterTileProvider::LogConfig(std::string const & urlTemplate, uint64_t max
   LOG(LINFO, ("Raster source configured =", !urlTemplate.empty(), "; cache size =", maxCacheBytes / 1024, "KB"));
 }
 
-void RasterTileProvider::Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes, bool allowDiskCache)
+bool RasterTileProvider::IsValidIosBundleIdentifier(std::string_view identifier)
+{
+  bool hasDot = false;
+  bool hasLabel = false;
+  for (char const c : identifier)
+  {
+    if (c == '.')
+    {
+      if (!hasLabel)
+        return false;
+      hasDot = true;
+      hasLabel = false;
+    }
+    else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-')
+      hasLabel = true;
+    else
+      return false;
+  }
+  return hasDot && hasLabel;
+}
+
+void RasterTileProvider::Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes, bool allowDiskCache,
+                                     std::string iosBundleIdentifier)
 {
   LogConfig(urlTemplate, maxCacheBytes);
 
@@ -469,7 +498,9 @@ void RasterTileProvider::Reconfigure(std::string urlTemplate, uint64_t maxCacheB
     m_params.m_urlTemplate = std::move(urlTemplate);
     bool const cachePolicyChanged = m_params.m_allowDiskCache != allowDiskCache;
     m_params.m_allowDiskCache = allowDiskCache;
-    if (urlChanged || cachePolicyChanged)
+    bool const identityChanged = m_params.m_iosBundleIdentifier != iosBundleIdentifier;
+    m_params.m_iosBundleIdentifier = std::move(iosBundleIdentifier);
+    if (urlChanged || cachePolicyChanged || identityChanged)
     {
       for (auto & [key, request] : m_active)
         if (request.m_cancelFn)

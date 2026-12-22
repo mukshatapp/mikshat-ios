@@ -75,11 +75,13 @@ private final class MikshatImagerySessionDelegate: NSObject, URLSessionTaskDeleg
 
 final class MikshatGoogleTileClient {
   private let key: String
+  let bundleIdentifier: String
   private let transport: URLSession
   private let delegate: MikshatImagerySessionDelegate?
 
-  init(apiKey: String, transport: URLSession? = nil) {
-    key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+  init(apiKey: String, bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "", transport: URLSession? = nil) {
+    key = Self.validatedKey(apiKey) ?? ""
+    self.bundleIdentifier = bundleIdentifier
     if let transport {
       self.transport = transport
       delegate = nil
@@ -98,10 +100,39 @@ final class MikshatGoogleTileClient {
 
   deinit { if delegate != nil { transport.invalidateAndCancel() } }
 
-  static func configured() -> MikshatGoogleTileClient? {
-    // This runtime variable is supplied by the build/deployment environment, never written to source or UserDefaults.
-    guard let key = ProcessInfo.processInfo.environment["GOOGLE_API_KEY"], !key.isEmpty else { return nil }
-    return MikshatGoogleTileClient(apiKey: key)
+  static func configured(serviceConfiguration: [String: Any]? = nil,
+                         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:],
+                         environment: [String: String] = ProcessInfo.processInfo.environment) -> MikshatGoogleTileClient? {
+    // CI packages a restricted mobile key in the installed app. Credentials never enter UserDefaults or logs.
+    let configuration = serviceConfiguration ?? bundledConfiguration()
+    let bundledKey = validatedKey(configuration["MikshatGoogleMapsAPIKey"] as? String)
+    #if DEBUG
+    let key = bundledKey ?? validatedKey(environment["GOOGLE_API_KEY"])
+    #else
+    let key = bundledKey
+    #endif
+    guard let key, let identifier = infoDictionary["CFBundleIdentifier"] as? String,
+          isValidBundleIdentifier(identifier) else { return nil }
+    return MikshatGoogleTileClient(apiKey: key, bundleIdentifier: identifier)
+  }
+
+  private static func bundledConfiguration() -> [String: Any] {
+    guard let url = Bundle.main.url(forResource: "MikshatServiceConfiguration", withExtension: "plist"),
+          let data = try? Data(contentsOf: url),
+          let object = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+          let configuration = object as? [String: Any] else { return [:] }
+    return configuration
+  }
+
+  private static func validatedKey(_ value: String?) -> String? {
+    guard let key = value?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty,
+          !key.contains("$("), !key.contains("${"),
+          key.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else { return nil }
+    return key
+  }
+
+  private static func isValidBundleIdentifier(_ value: String) -> Bool {
+    value.range(of: "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+\\z", options: .regularExpression) != nil
   }
 
   func createSession(now: Date = Date()) async throws -> MikshatGoogleTileSession {
@@ -110,11 +141,9 @@ final class MikshatGoogleTileClient {
   }
 
   func sessionRequest() throws -> URLRequest {
-    guard !key.isEmpty else { throw MikshatImageryError.notConfigured }
-    var request = URLRequest(url: try endpoint(path: "createSession", items: []))
+    var request = try authenticatedRequest(path: "createSession", items: [])
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
     request.httpBody = try JSONSerialization.data(withJSONObject: ["mapType": "satellite", "language": "ar", "region": "SA"])
     return request
   }
@@ -149,15 +178,19 @@ final class MikshatGoogleTileClient {
                  URLQueryItem(name: "south", value: String(viewport.south)),
                  URLQueryItem(name: "east", value: String(viewport.east)),
                  URLQueryItem(name: "west", value: String(viewport.west))]
-    return URLRequest(url: try endpoint(path: "viewport", items: items))
+    return try authenticatedRequest(path: "viewport", items: items)
   }
 
-  private func endpoint(path: String, items: [URLQueryItem]) throws -> URL {
+  private func authenticatedRequest(path: String, items: [URLQueryItem]) throws -> URLRequest {
+    guard !key.isEmpty, Self.isValidBundleIdentifier(bundleIdentifier) else { throw MikshatImageryError.notConfigured }
     let prefix = path == "viewport" ? "tile/v1" : "v1"
     var components = URLComponents(string: "https://tile.googleapis.com/\(prefix)/\(path)")!
     components.queryItems = items + [URLQueryItem(name: "key", value: key)]
     guard let url = components.url else { throw MikshatImageryError.invalidResponse }
-    return url
+    var request = URLRequest(url: url)
+    request.setValue(bundleIdentifier, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
+    request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+    return request
   }
 
   private func response(for request: URLRequest, maximumBytes: Int) async throws -> Data {

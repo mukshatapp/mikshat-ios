@@ -5,12 +5,12 @@
 
 @implementation MWMMapImageryBridge
 
-+ (BOOL)setEphemeralTemplate:(NSString *)url
++ (BOOL)setEphemeralTemplate:(NSString *)url bundleIdentifier:(NSString *)bundleIdentifier
 {
   NSAssert(NSThread.isMainThread, @"Map imagery is updated on the main thread");
   if (IsFrameworkDestroyed())
     return NO;
-  return GetFramework().SetEphemeralBackgroundTiles(url.UTF8String);
+  return GetFramework().SetEphemeralBackgroundTiles(url.UTF8String, bundleIdentifier.UTF8String);
 }
 
 + (void)clearEphemeralTiles

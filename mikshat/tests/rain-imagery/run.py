@@ -16,8 +16,8 @@ def main():
     test_source = (root / "iphone/Maps/Tests/UI/SearchOnMapTests/MikshatRainImageryTests.swift").read_text()
     test_source = test_source.replace("@testable import Organic_Maps__Debug_", "")
     names = re.findall(r"  func (test\w+)\(\)(?: throws)?", test_source)
-    if len(names) != 7:
-        raise SystemExit("Expected all seven rain/imagery XCTest cases; update this runner when adding tests")
+    if len(names) != 10 or len(set(names)) != 10:
+        raise SystemExit("Expected all ten rain/imagery XCTest cases; update this runner when adding tests")
     entries = ",\n".join(f'    ("{name}", MikshatRainImageryTests.{name})' for name in names)
     production = [
         "iphone/Maps/UI/Mikshat/MikshatMapImagery.swift",
@@ -31,12 +31,13 @@ def main():
         runner.write_text(test_source + "\n@main struct RainImageryTestMain {\n"
                           + "  static func main() { XCTMain([testCase([\n"
                           + entries + "\n  ])]) }\n}\n")
-        executable = temporary / "rain-imagery-tests"
-        subprocess.run([swiftc, "-parse-as-library", "-swift-version", "5", "-module-cache-path",
-                        os.environ.get("SWIFT_MODULE_CACHE_PATH", str(temporary / "module-cache")),
-                        *(str(root / source) for source in production), str(runner), "-o", str(executable)],
-                       cwd=root, check=True)
-        subprocess.run([str(executable)], cwd=root, check=True)
+        for configuration, flags in (("release", []), ("debug", ["-D", "DEBUG"])):
+            executable = temporary / ("rain-imagery-tests-" + configuration)
+            subprocess.run([swiftc, "-parse-as-library", "-swift-version", "5", *flags, "-module-cache-path",
+                            os.environ.get("SWIFT_MODULE_CACHE_PATH", str(temporary / "module-cache")),
+                            *(str(root / source) for source in production), str(runner), "-o", str(executable)],
+                           cwd=root, check=True)
+            subprocess.run([str(executable)], cwd=root, check=True)
 
 
 if __name__ == "__main__":

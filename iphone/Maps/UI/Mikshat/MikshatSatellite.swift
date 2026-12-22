@@ -135,7 +135,8 @@ final class MikshatSatelliteController {
         self.creditedViewport = attributionViewport
         self.credits?.isHidden = false
         if !self.tilesEnabled {
-          guard MapImageryBridge.setEphemeralTemplate(try session.tileTemplate()) else {
+          guard MapImageryBridge.setEphemeralTemplate(try session.tileTemplate(),
+                                                       bundleIdentifier: client.bundleIdentifier) else {
             throw MikshatImageryError.invalidResponse
           }
           self.tilesEnabled = true

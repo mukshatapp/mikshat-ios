@@ -27,14 +27,14 @@ class AppNativeInventoryTests(unittest.TestCase):
     def test_outdoor_suites_are_included_in_the_exact_native_inventory(self):
         cases = run_native.required_cases()
         self.assertEqual(len(cases), 36)
-        self.assertEqual(sum(map(len, cases.values())), 389)
+        self.assertEqual(sum(map(len, cases.values())), 392)
         expected = {
             "SearchHistoryOnlyTests": 15,
             "MikshatMeasurementTests": 5,
             "MikshatObservationsTests": 14,
             "MikshatOfflineWeatherTests": 3,
             "MikshatPrayerTimesViewTests": 6,
-            "MikshatRainImageryTests": 7,
+            "MikshatRainImageryTests": 10,
             "MikshatTypographyTests": 6,
             "MikshatOutdoorIntegrationTests": 8,
         }

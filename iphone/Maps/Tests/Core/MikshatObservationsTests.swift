@@ -153,6 +153,20 @@ final class MikshatObservationsTests: XCTestCase {
     XCTAssertFalse(MikshatObservationHTTPClient(endpoint: URL(string: "http://example.test/feed")).isConfigured)
     XCTAssertFalse(MikshatObservationHTTPClient(endpoint: URL(string: "https://user:pass@example.test/feed")).isConfigured)
     XCTAssertTrue(MikshatObservationHTTPClient(endpoint: URL(string: "https://example.test/feed")).isConfigured)
+    let configured = MikshatObservationHTTPClient.configuredEndpoint(
+      serviceConfiguration: ["MikshatObservationFeedURL": "https://example.test/v1/observations"],
+      infoDictionary: ["MikshatObservationFeedURL": "https://legacy.example/feed"])
+    XCTAssertEqual(configured?.absoluteString, "https://example.test/v1/observations")
+    XCTAssertEqual(MikshatObservationHTTPClient.configuredEndpoint(serviceConfiguration: [:],
+      infoDictionary: ["MikshatObservationFeedURL": "https://legacy.example/feed"])?.host, "legacy.example")
+    XCTAssertNil(MikshatObservationHTTPClient.configuredEndpoint(serviceConfiguration: [:], infoDictionary: [:]))
+    let invalidValues: [Any] = ["", " ", "$(MIKSHAT_OBSERVATION_FEED_URL)", "${FEED_URL}",
+                               "http://example.test/feed", "https://user:secret@example.test/feed",
+                               "https://example.test/feed#fragment", 123]
+    for value in invalidValues {
+      XCTAssertNil(MikshatObservationHTTPClient.configuredEndpoint(
+        serviceConfiguration: ["MikshatObservationFeedURL": value], infoDictionary: [:]))
+    }
   }
 
   func testCancellationPreservesPreviousPackage() async throws {

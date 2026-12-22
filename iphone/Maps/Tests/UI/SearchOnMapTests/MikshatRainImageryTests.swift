@@ -3,17 +3,77 @@ import XCTest
 
 final class MikshatRainImageryTests: XCTestCase {
   private let now = Date(timeIntervalSince1970: 1_800_000_000)
+  private let bundleIdentifier = "app.mikshat.fixture"
+
+  func testGoogleConfigurationUsesPackagedKeyBeforeDevelopmentEnvironment() throws {
+    let client = try XCTUnwrap(MikshatGoogleTileClient.configured(
+      serviceConfiguration: ["MikshatGoogleMapsAPIKey": " fixture-packaged ", "CFBundleIdentifier": "app.untrusted.fixture"],
+      infoDictionary: ["CFBundleIdentifier": bundleIdentifier],
+      environment: ["GOOGLE_API_KEY": "fixture-environment"]))
+    let request = try client.sessionRequest()
+    let components = try XCTUnwrap(URLComponents(url: XCTUnwrap(request.url), resolvingAgainstBaseURL: false))
+    XCTAssertEqual(components.queryItems?.first(where: { $0.name == "key" })?.value, "fixture-packaged")
+    XCTAssertEqual(client.bundleIdentifier, bundleIdentifier)
+    XCTAssertEqual(request.value(forHTTPHeaderField: "X-Ios-Bundle-Identifier"), bundleIdentifier)
+  }
+
+  func testGoogleConfigurationRejectsMissingBlankUnresolvedAndWrongTypeValues() throws {
+    XCTAssertNil(MikshatGoogleTileClient.configured(serviceConfiguration: [:],
+                                                   infoDictionary: ["CFBundleIdentifier": bundleIdentifier],
+                                                   environment: [:]))
+    let invalidKeys: [Any] = ["", " \n", "$(GOOGLE_API_KEY)", "${GOOGLE_API_KEY}", "fixture key", 123, ["fixture"]]
+    for key in invalidKeys {
+      XCTAssertNil(MikshatGoogleTileClient.configured(
+        serviceConfiguration: ["MikshatGoogleMapsAPIKey": key],
+        infoDictionary: ["CFBundleIdentifier": bundleIdentifier], environment: [:]))
+    }
+    for identifier in ["", "app", ".app.mikshat", "app..mikshat", "app.mikshat.", "app.*", "$(PRODUCT_BUNDLE_IDENTIFIER)",
+                       "app.mikshat\nInjected: value", "app.mikshat\n"] {
+      XCTAssertNil(MikshatGoogleTileClient.configured(
+        serviceConfiguration: ["MikshatGoogleMapsAPIKey": "fixture"],
+        infoDictionary: ["CFBundleIdentifier": identifier], environment: [:]))
+      XCTAssertThrowsError(try MikshatGoogleTileClient(apiKey: "fixture", bundleIdentifier: identifier).sessionRequest())
+    }
+    XCTAssertNil(MikshatGoogleTileClient.configured(
+      serviceConfiguration: ["MikshatGoogleMapsAPIKey": "fixture", "CFBundleIdentifier": bundleIdentifier],
+      infoDictionary: [:], environment: [:]))
+    XCTAssertNil(MikshatGoogleTileClient.configured(serviceConfiguration: [:],
+      infoDictionary: ["MikshatGoogleMapsAPIKey": "fixture", "CFBundleIdentifier": bundleIdentifier], environment: [:]))
+    XCTAssertNil(MikshatGoogleTileClient.configured(serviceConfiguration: ["MikshatGoogleMapsAPIKey": "fixture"],
+      infoDictionary: ["CFBundleIdentifier": 123], environment: [:]))
+    for key in ["", " \n", "$(GOOGLE_API_KEY)", "${GOOGLE_API_KEY}", "fixture key"] {
+      XCTAssertThrowsError(try MikshatGoogleTileClient(apiKey: key, bundleIdentifier: bundleIdentifier).sessionRequest())
+    }
+  }
+
+  func testGoogleEnvironmentFallbackIsLimitedToDevelopment() throws {
+    let client = MikshatGoogleTileClient.configured(serviceConfiguration: [:],
+                                                   infoDictionary: ["CFBundleIdentifier": bundleIdentifier],
+                                                   environment: ["GOOGLE_API_KEY": "fixture-environment"])
+    #if DEBUG
+    XCTAssertNotNil(client)
+    XCTAssertEqual(try client?.sessionRequest().value(forHTTPHeaderField: "X-Ios-Bundle-Identifier"), bundleIdentifier)
+    #else
+    XCTAssertNil(client)
+    #endif
+    for key in ["", " \n", "$(GOOGLE_API_KEY)", "${GOOGLE_API_KEY}", "fixture key"] {
+      XCTAssertNil(MikshatGoogleTileClient.configured(serviceConfiguration: [:],
+        infoDictionary: ["CFBundleIdentifier": bundleIdentifier], environment: ["GOOGLE_API_KEY": key]))
+    }
+  }
 
   func testGoogleRequestUsesOfficialSatelliteSessionAndNeverRequestsOfflineTiles() throws {
-    let client = MikshatGoogleTileClient(apiKey: "fixture-only")
+    let client = MikshatGoogleTileClient(apiKey: "fixture-only", bundleIdentifier: bundleIdentifier)
     let request = try client.sessionRequest()
     XCTAssertEqual(request.url?.host, "tile.googleapis.com")
     XCTAssertEqual(request.url?.path, "/v1/createSession")
     XCTAssertEqual(request.httpMethod, "POST")
+    XCTAssertEqual(request.url?.scheme, "https")
+    XCTAssertEqual(request.value(forHTTPHeaderField: "X-Ios-Bundle-Identifier"), bundleIdentifier)
     XCTAssertEqual(request.value(forHTTPHeaderField: "Cache-Control"), "no-store")
     let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: String])
     XCTAssertEqual(body, ["mapType": "satellite", "language": "ar", "region": "SA"])
-    XCTAssertThrowsError(try MikshatGoogleTileClient(apiKey: " ").sessionRequest())
+    XCTAssertThrowsError(try MikshatGoogleTileClient(apiKey: " ", bundleIdentifier: bundleIdentifier).sessionRequest())
   }
 
   func testGoogleSessionRejectsExpiredOrMalformedTokensAndRedactsDescription() throws {
@@ -38,8 +98,13 @@ final class MikshatRainImageryTests: XCTestCase {
     XCTAssertFalse(viewport.contains(viewport.expanded(margin: 1)))
     let session = MikshatGoogleTileSession(token: "fixture", key: "fixture", expiresAt: now.addingTimeInterval(3600),
                                             tileWidth: 256, tileHeight: 256)
-    let request = try MikshatGoogleTileClient(apiKey: "fixture").attributionRequest(for: viewport, session: session)
+    let request = try MikshatGoogleTileClient(apiKey: "fixture", bundleIdentifier: bundleIdentifier)
+      .attributionRequest(for: viewport, session: session)
     XCTAssertEqual(request.url?.path, "/tile/v1/viewport")
+    XCTAssertEqual(request.url?.scheme, "https")
+    XCTAssertEqual(request.url?.host, "tile.googleapis.com")
+    XCTAssertEqual(request.value(forHTTPHeaderField: "X-Ios-Bundle-Identifier"), bundleIdentifier)
+    XCTAssertEqual(request.value(forHTTPHeaderField: "Cache-Control"), "no-store")
     XCTAssertFalse(MikshatImageryViewport(south: 25, west: 45, north: 23, east: 47, zoom: 10).isValid)
     XCTAssertFalse(MikshatImageryViewport(south: 23, west: 179, north: 25, east: -179, zoom: 10).isValid)
     XCTAssertFalse(MikshatImageryViewport(south: .nan, west: 45, north: 25, east: 47, zoom: 10).isValid)

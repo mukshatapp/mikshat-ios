@@ -14,8 +14,7 @@ protocol MikshatObservationClient: Sendable {
 struct MikshatObservationHTTPClient: MikshatObservationClient {
   let endpoint: URL?
 
-  init(endpoint: URL? = (Bundle.main.object(forInfoDictionaryKey: "MikshatObservationFeedURL") as? String)
-    .flatMap(URL.init(string:))) {
+  init(endpoint: URL? = MikshatObservationHTTPClient.configuredEndpoint()) {
     if let endpoint, endpoint.scheme == "https", endpoint.host != nil, endpoint.user == nil,
        endpoint.password == nil, endpoint.fragment == nil {
       self.endpoint = endpoint
@@ -25,6 +24,28 @@ struct MikshatObservationHTTPClient: MikshatObservationClient {
   }
 
   var isConfigured: Bool { endpoint != nil }
+
+  static func configuredEndpoint(serviceConfiguration: [String: Any]? = nil,
+                                 infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]) -> URL? {
+    let packaged: [String: Any]
+    if let serviceConfiguration {
+      packaged = serviceConfiguration
+    } else if let url = Bundle.main.url(forResource: "MikshatServiceConfiguration", withExtension: "plist"),
+              let data = try? Data(contentsOf: url),
+              let value = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
+      packaged = value
+    } else {
+      packaged = [:]
+    }
+    let value = packaged["MikshatObservationFeedURL"] ?? infoDictionary["MikshatObservationFeedURL"]
+    guard let text = value as? String else { return nil }
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, !trimmed.contains("$("), !trimmed.contains("${"),
+          !trimmed.contains("<"), !trimmed.contains(">"), let url = URL(string: trimmed),
+          url.scheme == "https", url.host != nil, url.user == nil, url.password == nil,
+          url.fragment == nil else { return nil }
+    return url
+  }
 
   func fetch(region: MikshatObservationRegion,
              kinds: Set<MikshatObservationKind>) async throws -> MikshatObservationCollection {

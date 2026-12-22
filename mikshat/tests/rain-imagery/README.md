@@ -1,4 +1,5 @@
-Run the seven actual Foundation XCTest cases against production models, without UIKit or network requests:
+Run the ten actual Foundation XCTest cases against production models in both release and DEBUG
+conditional builds, without UIKit or network requests:
 
 ```sh
 SWIFTC=/path/to/swiftc python3 mikshat/tests/rain-imagery/run.py
@@ -11,20 +12,26 @@ a temporary directory and compiles the original production Swift sources. It doe
 The cases cover official Google endpoint/request fields, session expiry and redacted descriptions, viewport
 validity and attribution coverage reuse, observed history cutoff and missing periods, invalid/duplicate feed
 frames, refusal to present model data as observed radar, and forecast amount/interval/day semantics.
+They also verify packaged mobile configuration, actual app identity headers, invalid configuration
+rejection and the DEBUG-only runtime environment fallback. Codemagic's signed and native-validation
+workflows run this portable check.
 
 Native raster cache tests live in `libs/map/map_tests/raster_tile_provider_tests.cpp`:
 
 ```sh
-map_tests --filter='RasterTileProvider_(EphemeralSourceNeverReadsOrWritesDisk|ReconfigureCancelsOldAuthenticatedRequests)'
+map_tests --filter='RasterTileProvider_.*(Ephemeral|Authenticated|Identity).*'
 ```
 
 Those tests need the normal CMake-built `map_tests` target. UIKit presentation, renderer, CoreApi bridge,
 rotation, and device integration require the iOS build/simulator and are not verified by the Foundation runner.
 
 Google deployment configuration: `MikshatSatelliteController.googleClientProvider` supplies a runtime client.
-The default reads `GOOGLE_API_KEY` from the running process environment. A Codemagic build secret does **not**
-automatically become an environment variable inside a TestFlight-installed app; deployment must supply an
-approved runtime configuration. Keys and session URLs must not be written to UserDefaults or source files.
+The default reads the generated `MikshatServiceConfiguration.plist` app resource, built from the dedicated
+`MIKSHAT_GOOGLE_IOS_API_KEY` variable. Only DEBUG builds can fall back to runtime `GOOGLE_API_KEY`.
+The configured bundle identity always comes from the app's own Info.plist. Use a dedicated restricted
+mobile key and verify the provider enforces the iOS restrictions for every endpoint. See
+[service setup](../../../docs/MIKSHAT_SERVICE_SETUP_AR.md). Keys and session URLs must not be written
+to UserDefaults or tracked source files.
 The official session API is `/v1/createSession`; actual viewport attribution uses `/tile/v1/viewport`.
 The unmodified bundled Google Maps logo's source is recorded alongside the resource.
 
