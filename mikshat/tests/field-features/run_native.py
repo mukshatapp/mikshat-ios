@@ -21,6 +21,8 @@ native.PRODUCTION_CASES = dict(native.PRODUCTION_CASES, MikshatFieldFeatureTests
     "testWeatherCacheCannotMasqueradeAsCurrentOrAnotherLocation",
     "testFloodClassificationDoesNotTreatBlueWaterAsFlood",
     "testExistingQiblaAndPendingSourceProduceRealUIKitImages",
+    "testMoreMenuAndMapHUDProduceNativeImages",
+    "testFieldTextContrastInLightAndDarkAppearances",
 ))
 original_run_profile = native.run_profile
 
@@ -46,10 +48,10 @@ def run_profile(run, udid, destination, derived, plan, app, production, timings)
                 records.append({"file": path.name, "width": width, "height": height, "bytes": len(body)})
     manifest = {"profile": run["id"], "images": records,
                 "scope": "Actual UIKit production views in the native app-hosted test; component sizes, not physical rotation. Source-pending views contain no invented observations.",
-                "requiredImageCount": 8}
+                "requiredImageCount": 28}
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     result["fieldNativeImages"] = manifest
-    if len(records) != 8:
+    if len(records) != 28:
         result["passed"] = False
     return result
 

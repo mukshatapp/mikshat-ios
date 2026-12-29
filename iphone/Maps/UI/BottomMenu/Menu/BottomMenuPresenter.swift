@@ -98,7 +98,7 @@ extension BottomMenuPresenter {
       cell.textLabel?.font = .preferredFont(forTextStyle: .body)
       cell.textLabel?.adjustsFontForContentSizeCategory = true
       cell.imageView?.image = UIImage(systemName: item.symbol)
-      cell.imageView?.tintColor = MikshatStyle.green
+      cell.imageView?.tintColor = MikshatFieldAppearance.accent
       cell.accessibilityIdentifier = "mikshat.more." + item.key
       if item.toggle {
         let toggle = UISwitch()

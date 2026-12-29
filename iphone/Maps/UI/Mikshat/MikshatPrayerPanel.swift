@@ -2,8 +2,8 @@ import CoreLocation
 import UIKit
 
 final class MikshatPrayerPanel: UIStackView {
-  private let dateLabel = MikshatStyle.label(size: 16, color: MikshatStyle.green)
-  private let nextLabel = MikshatStyle.label(size: 18, color: MikshatStyle.green)
+  private let dateLabel = MikshatStyle.label(size: 16, color: MikshatFieldAppearance.accent)
+  private let nextLabel = MikshatStyle.label(size: 18, color: MikshatFieldAppearance.accent)
   private let sourceLabel = MikshatStyle.label(size: 12, color: .secondaryLabel)
   private var times: [UILabel] = []
   private var calendar: MikshatUmmAlQuraCalendar?
@@ -25,11 +25,13 @@ final class MikshatPrayerPanel: UIStackView {
     isLayoutMarginsRelativeArrangement = true
     layoutMargins = UIEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
     accessibilityIdentifier = "mikshat.qibla.prayers"
+    dateLabel.accessibilityIdentifier = "mikshat.qibla.date"
+    nextLabel.accessibilityIdentifier = "mikshat.qibla.nextPrayer"
     addArrangedSubview(dateLabel)
     addArrangedSubview(nextLabel)
     for key in prayerKeys {
-      let name = MikshatStyle.label(L(key), size: 17, color: MikshatStyle.green)
-      let time = MikshatStyle.label("—", size: 17, color: MikshatStyle.green)
+      let name = MikshatStyle.label(L(key), size: 17, color: MikshatFieldAppearance.accent)
+      let time = MikshatStyle.label("—", size: 17, color: MikshatFieldAppearance.accent)
       time.accessibilityIdentifier = key + ".time"
       time.semanticContentAttribute = .forceLeftToRight
       let row = UIStackView(arrangedSubviews: [name, time])

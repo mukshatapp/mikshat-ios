@@ -40,7 +40,7 @@ final class MikshatFieldFeatureTests: XCTestCase {
   }
 
   @MainActor
-  func testExistingQiblaAndPendingSourceProduceRealUIKitImages() throws {
+  func testExistingQiblaAndPendingSourceProduceRealUIKitImages() async throws {
     let cases: [(String, () -> UIViewController)] = [
       ("qibla-prayers", { MikshatCompassViewController(target: nil, name: L("mikshat_qibla_prayers")) }),
       ("spring-source-pending", { UINavigationController(rootViewController: MikshatFieldViewController(mode: .source)) }),
@@ -49,17 +49,96 @@ final class MikshatFieldFeatureTests: XCTestCase {
     ]
     for (name, make) in cases {
       for size in [CGSize(width: 390, height: 844), CGSize(width: 844, height: 390)] {
+        for style in [UIUserInterfaceStyle.light, .dark] {
         let controller = make()
+        controller.overrideUserInterfaceStyle = style
         controller.loadViewIfNeeded()
+        controller.beginAppearanceTransition(true, animated: false)
+        controller.endAppearanceTransition()
+        defer {
+          controller.beginAppearanceTransition(false, animated: false)
+          controller.endAppearanceTransition()
+        }
+        if controller is MikshatCompassViewController {
+          let date = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UILabel }
+            .first { $0.accessibilityIdentifier == "mikshat.qibla.date" })
+          let loaded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let text = date.text, !text.isEmpty else { return false }
+            return !text.contains(L("mikshat_field_unavailable"))
+          }, object: nil)
+          await fulfillment(of: [loaded], timeout: 5)
+        }
         controller.view.frame = CGRect(origin: .zero, size: size)
         controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
         XCTAssertFalse(controller.view.hasAmbiguousLayout)
         let suffix = size.width > size.height ? "landscape" : "portrait"
-        try capture(controller.view, name: name + "-" + suffix)
+        let appearance = style == .dark ? "dark" : "light"
+        try capture(controller.view, name: name + "-" + suffix + "-" + appearance)
         if let compass = controller as? MikshatCompassViewController {
           XCTAssertNotNil(descendants(compass.view).first { $0.accessibilityIdentifier == "mikshat.qibla.prayers" })
         }
+        }
       }
+    }
+  }
+
+  @MainActor
+  func testMoreMenuAndMapHUDProduceNativeImages() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    let delegate = try XCTUnwrap(map.controlsManager as? BottomMenuDelegate)
+    for style in [UIUserInterfaceStyle.light, .dark] {
+      for size in [CGSize(width: 390, height: 844), CGSize(width: 844, height: 390)] {
+        let appearance = style == .dark ? "dark" : "light"
+        let orientation = size.width > size.height ? "landscape" : "portrait"
+        let menu = BottomMenuBuilder.buildMenu(mapViewController: map, controlsManager: map.controlsManager, delegate: delegate)
+        menu.overrideUserInterfaceStyle = style
+        menu.loadViewIfNeeded()
+        menu.view.frame = CGRect(origin: .zero, size: size)
+        menu.view.layoutIfNeeded()
+        let table = try XCTUnwrap(descendants(menu.view).compactMap { $0 as? UITableView }.first)
+        table.reloadData(); menu.view.layoutIfNeeded()
+        XCTAssertNotNil(descendants(table).first { $0.accessibilityIdentifier == "mikshat.more.qibla" })
+        try capture(menu.view, name: "more-top-\(orientation)-\(appearance)")
+        table.setContentOffset(CGPoint(x: 0, y: max(0, table.contentSize.height - table.bounds.height)), animated: false)
+        table.layoutIfNeeded()
+        try capture(menu.view, name: "more-bottom-\(orientation)-\(appearance)")
+
+        let controller = UIViewController()
+        controller.overrideUserInterfaceStyle = style
+        controller.loadViewIfNeeded(); controller.view.backgroundColor = .systemBackground
+        controller.view.frame = CGRect(origin: .zero, size: size)
+        let hud = MikshatMapWeatherHUD()
+        hud.render(snapshot: nil, mapBearing: nil, cached: false, locationUnavailable: true)
+        controller.view.addSubview(hud)
+        NSLayoutConstraint.activate([
+          hud.centerXAnchor.constraint(equalTo: controller.view.centerXAnchor),
+          hud.topAnchor.constraint(equalTo: controller.view.safeAreaLayoutGuide.topAnchor, constant: 12),
+          hud.widthAnchor.constraint(equalToConstant: min(260, size.width - 32)),
+          hud.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+        controller.view.layoutIfNeeded()
+        XCTAssertGreaterThanOrEqual(hud.bounds.height, 44)
+        try capture(controller.view, name: "weather-location-unavailable-\(orientation)-\(appearance)")
+      }
+    }
+  }
+
+  @MainActor
+  func testFieldTextContrastInLightAndDarkAppearances() {
+    func luminance(_ color: UIColor) -> Double {
+      var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+      XCTAssertTrue(color.getRed(&r, green: &g, blue: &b, alpha: &a))
+      func channel(_ x: CGFloat) -> Double {
+        let v = Double(x)
+        return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+      }
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    }
+    for style in [UIUserInterfaceStyle.light, .dark] {
+      let traits = UITraitCollection(userInterfaceStyle: style)
+      let foreground = luminance(MikshatFieldAppearance.accent.resolvedColor(with: traits))
+      let background = luminance(UIColor.secondarySystemBackground.resolvedColor(with: traits))
+      XCTAssertGreaterThanOrEqual((max(foreground, background) + 0.05) / (min(foreground, background) + 0.05), 4.5)
     }
   }
 

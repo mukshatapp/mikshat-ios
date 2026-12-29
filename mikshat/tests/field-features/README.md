@@ -16,7 +16,7 @@ The Linux shims do not add a dependency to the iPhone application.
 
 Native verification is the manual Codemagic workflow `mikshat-ios-field-validation`.
 It builds the actual OMaps app and retains the existing Arabic/English phone/tablet
-regression cases, adds four field-feature XCTest cases and requires eight genuine
+regression cases, adds six field-feature XCTest cases and requires 28 genuine
 UIKit component captures per profile. The runner checks image dimensions and writes
 a manifest; it fails if images are missing. Component resize captures do not prove
 physical iPhone rotation, heading sensors, Metal pixels or live seasonal observations.

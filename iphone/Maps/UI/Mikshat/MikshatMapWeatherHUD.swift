@@ -1,6 +1,14 @@
 import CoreLocation
 import UIKit
 
+enum MikshatFieldAppearance {
+  static let accent = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(red: 149 / 255, green: 219 / 255, blue: 182 / 255, alpha: 1)
+      : MikshatStyle.green
+  }
+}
+
 @MainActor
 @objc(MikshatMapFeatures)
 final class MikshatMapFeatures: NSObject, MWMLocationObserver {
@@ -126,7 +134,7 @@ final class MikshatMapFeatures: NSObject, MWMLocationObserver {
 }
 
 final class MikshatMapWeatherHUD: UIButton {
-  private let reading = MikshatStyle.label(size: 15, color: MikshatStyle.green)
+  private let reading = MikshatStyle.label(size: 15, color: MikshatFieldAppearance.accent)
   private let arrow = UIImageView(image: UIImage(systemName: "arrow.up"))
   private let note = MikshatStyle.label(size: 11, color: .secondaryLabel)
 
@@ -140,7 +148,7 @@ final class MikshatMapWeatherHUD: UIButton {
     accessibilityIdentifier = "map.weatherHUD"
     accessibilityLabel = L("mikshat_weather_hud")
     isAccessibilityElement = true
-    arrow.tintColor = MikshatStyle.green
+    arrow.tintColor = MikshatFieldAppearance.accent
     arrow.contentMode = .scaleAspectFit
     let row = UIStackView(arrangedSubviews: [arrow, reading])
     row.spacing = 5; row.alignment = .center

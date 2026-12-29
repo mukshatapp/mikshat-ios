@@ -71,7 +71,7 @@ final class MikshatFieldViewController: UITableViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     title = L(mode == .downloads ? "mikshat_spring_downloads" : (mode == .search ? "mikshat_field_search" : "mikshat_spring_source"))
-    view.backgroundColor = .systemGroupedBackground; view.tintColor = MikshatStyle.green
+    view.backgroundColor = .systemGroupedBackground; view.tintColor = MikshatFieldAppearance.accent
     tableView.rowHeight = UITableView.automaticDimension; tableView.estimatedRowHeight = 70
     tableView.accessibilityIdentifier = "mikshat.field.\(mode)"
     navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
