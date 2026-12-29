@@ -57,6 +57,7 @@ def evaluate_mode(mode, directory, status, timed_out, production=False, language
     # Aggregation must independently re-evaluate those captures as well.
     if production and not collecting_images:
         result = add_image_evidence(result, directory, language, profile)
+        (directory / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
 
 

@@ -502,7 +502,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     super.viewDidLoad()
     let qibla = isQibla
     view.backgroundColor = qibla ? UIColor(red: 0.02, green: 0.16, blue: 0.13, alpha: 1) : .white
-    view.overrideUserInterfaceStyle = .light
+    view.overrideUserInterfaceStyle = qibla ? .unspecified : .light
     view.isOpaque = false
     NotificationCenter.default.addObserver(self, selector: #selector(updateTransparency), name: MikshatCompassAppearance.changed, object: nil)
     NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: MikshatHeadingSensor.changed, object: nil)

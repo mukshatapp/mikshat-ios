@@ -32,7 +32,11 @@ class NativeEvidenceTests(unittest.TestCase):
         self.profile.mkdir(parents=True)
         self.run = {"id": "phone-ar", "language": "ar", "family": "phone"}
         self.base = {"passed": True, "profile": "phone-ar", "language": "ar", "family": "phone"}
-        self.evaluator = patch.object(gate, "original_evaluate_mode", side_effect=lambda *a, **k: dict(self.base))
+        def native_evaluation(*args, **kwargs):
+            (self.profile / "summary.json").write_text(json.dumps(self.base))
+            return dict(self.base)
+
+        self.evaluator = patch.object(gate, "original_evaluate_mode", side_effect=native_evaluation)
         self.evaluator.start()
         self.addCleanup(self.evaluator.stop)
 

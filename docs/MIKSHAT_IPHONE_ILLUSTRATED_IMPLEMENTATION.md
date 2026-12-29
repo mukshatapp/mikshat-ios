@@ -109,3 +109,11 @@ The v2 capture metadata records the actual interface style, and both XCTest and 
 image parser require it to match the capture name. The 170-case and 28-image-per-profile
 requirements are unchanged. A new native run is required for these fixes. The seasonal
 catalogue still returns HTTP 404 and has not been activated.
+
+The v2 run at `254475ec` compiled and completed all 170 case invocations without
+skips or repetitions. The More case and evidence aggregation passed. Four snapshot
+case invocations failed because the existing Qibla view forced a light UIKit style;
+the validator correctly rejected its eight dark-named images (104 accepted images
+remain). Qibla now inherits the application's appearance while retaining its green
+and gold palette; the ordinary white compass retains its existing light style.
+The next native run must still establish the full 170-case and 112-image result.
