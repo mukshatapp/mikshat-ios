@@ -11,12 +11,13 @@ class NativeImageMetadataTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.path = Path(self.temp.name) / "ar-view.png"
+        self.path = Path(self.temp.name) / "ar-view-light.png"
 
     def fixture(self, scale=3, width=390, height=844):
         # Metadata-parser fixture only; never delivered as an image or app screenshot.
         self.path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0" * 8 + struct.pack(">II", width * scale, height * scale) + b"\0" * 5000)
-        self.meta = {"schema": "mikshat-field-uikit-capture-v1", "file": self.path.name, "language": "ar",
+        self.meta = {"schema": "mikshat-field-uikit-capture-v2", "file": self.path.name, "language": "ar",
+                     "interfaceStyle": "light",
                      "pointWidth": width, "pointHeight": height, "scale": scale,
                      "pixelWidth": width * scale, "pixelHeight": height * scale}
         self.write_metadata()
@@ -44,6 +45,13 @@ class NativeImageMetadataTests(unittest.TestCase):
         self.fixture()
         with self.assertRaises(ValueError):
             inspect(self.path, "en")
+
+    def test_actual_appearance_must_match_capture_name(self):
+        self.fixture()
+        self.meta["interfaceStyle"] = "dark"
+        self.write_metadata()
+        with self.assertRaises(ValueError):
+            inspect(self.path, "ar")
 
     def test_missing_metadata_fails(self):
         self.fixture()

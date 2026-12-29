@@ -51,13 +51,10 @@ final class MikshatFieldFeatureTests: XCTestCase {
       for size in [CGSize(width: 390, height: 844), CGSize(width: 844, height: 390)] {
         for style in [UIUserInterfaceStyle.light, .dark] {
         let controller = make()
-        controller.overrideUserInterfaceStyle = style
-        controller.loadViewIfNeeded()
-        controller.beginAppearanceTransition(true, animated: false)
-        controller.endAppearanceTransition()
+        let window = host(controller, size: size, style: style)
         defer {
-          controller.beginAppearanceTransition(false, animated: false)
-          controller.endAppearanceTransition()
+          window.isHidden = true
+          window.rootViewController = nil
         }
         if controller is MikshatCompassViewController {
           let date = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? UILabel }
@@ -68,7 +65,6 @@ final class MikshatFieldFeatureTests: XCTestCase {
           }, object: nil)
           await fulfillment(of: [loaded], timeout: 5)
         }
-        controller.view.frame = CGRect(origin: .zero, size: size)
         controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
         XCTAssertFalse(controller.view.hasAmbiguousLayout)
         let suffix = size.width > size.height ? "landscape" : "portrait"
@@ -91,10 +87,8 @@ final class MikshatFieldFeatureTests: XCTestCase {
         let appearance = style == .dark ? "dark" : "light"
         let orientation = size.width > size.height ? "landscape" : "portrait"
         let menu = BottomMenuBuilder.buildMenu(mapViewController: map, controlsManager: map.controlsManager, delegate: delegate)
-        menu.overrideUserInterfaceStyle = style
-        menu.loadViewIfNeeded()
-        menu.view.frame = CGRect(origin: .zero, size: size)
-        menu.view.layoutIfNeeded()
+        let menuWindow = host(menu, size: size, style: style)
+        defer { menuWindow.isHidden = true; menuWindow.rootViewController = nil }
         let table = try XCTUnwrap(descendants(menu.view).compactMap { $0 as? UITableView }.first)
         table.reloadData(); menu.view.layoutIfNeeded()
         XCTAssertNotNil(descendants(table).first { $0.accessibilityIdentifier == "mikshat.more.qibla" })
@@ -104,9 +98,9 @@ final class MikshatFieldFeatureTests: XCTestCase {
         try capture(menu.view, name: "more-bottom-\(orientation)-\(appearance)")
 
         let controller = UIViewController()
-        controller.overrideUserInterfaceStyle = style
         controller.loadViewIfNeeded(); controller.view.backgroundColor = .systemBackground
-        controller.view.frame = CGRect(origin: .zero, size: size)
+        let hudWindow = host(controller, size: size, style: style)
+        defer { hudWindow.isHidden = true; hudWindow.rootViewController = nil }
         let hud = MikshatMapWeatherHUD()
         hud.render(snapshot: nil, mapBearing: nil, cached: false, locationUnavailable: true)
         controller.view.addSubview(hud)
@@ -146,7 +140,51 @@ final class MikshatFieldFeatureTests: XCTestCase {
   private func descendants(_ root: UIView) -> [UIView] { [root] + root.subviews.flatMap(descendants) }
 
   @MainActor
+  private func host(_ controller: UIViewController, size: CGSize, style: UIUserInterfaceStyle) -> UIWindow {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.filter {
+      $0.session.role == .windowApplication &&
+        ($0.activationState == .foregroundActive || $0.activationState == .foregroundInactive)
+    }
+    let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+    let frame = CGRect(origin: .zero, size: ResponsiveFixtureViewport.canvasSize(for: size))
+    let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: frame)
+    window.frame = frame
+    window.overrideUserInterfaceStyle = style
+    let canvas = UIViewController()
+    canvas.loadViewIfNeeded()
+    let rtl = (Bundle.main.preferredLocalizations.first ?? "").hasPrefix("ar")
+    canvas.addChild(controller)
+    canvas.setOverrideTraitCollection(UITraitCollection(traitsFrom: [
+      UITraitCollection(userInterfaceStyle: style),
+      UITraitCollection(layoutDirection: rtl ? .rightToLeft : .leftToRight),
+      UITraitCollection(horizontalSizeClass: size.width >= 600 ? .regular : .compact),
+      UITraitCollection(verticalSizeClass: size.height < 500 ? .compact : .regular),
+    ]), forChild: controller)
+    controller.loadViewIfNeeded()
+    controller.view.autoresizingMask = []
+    controller.view.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+    controller.view.frame = CGRect(origin: CGPoint(x: ResponsiveFixtureViewport.margin, y: ResponsiveFixtureViewport.margin),
+                                   size: size)
+    canvas.view.addSubview(controller.view)
+    controller.didMove(toParent: canvas)
+    window.rootViewController = canvas
+    window.isHidden = false
+    window.frame = frame
+    canvas.view.frame = window.bounds
+    controller.view.frame = CGRect(origin: CGPoint(x: ResponsiveFixtureViewport.margin, y: ResponsiveFixtureViewport.margin),
+                                   size: size)
+    canvas.view.layoutIfNeeded()
+    controller.view.layoutIfNeeded()
+    return window
+  }
+
+  @MainActor
   private func capture(_ view: UIView, name: String) throws {
+    let expectedStyle: UIUserInterfaceStyle = name.hasSuffix("-dark") ? .dark : .light
+    XCTAssertEqual(view.traitCollection.userInterfaceStyle, expectedStyle, name)
+    for table in descendants(view).compactMap({ $0 as? UITableView }) {
+      XCTAssertEqual(table.traitCollection.userInterfaceStyle, expectedStyle, name)
+    }
     let renderer = UIGraphicsImageRenderer(bounds: view.bounds)
     let image = renderer.image { context in view.layer.render(in: context.cgContext) }
     let data = try XCTUnwrap(image.pngData())
@@ -158,9 +196,10 @@ final class MikshatFieldFeatureTests: XCTestCase {
     let filename = language + "-" + name + ".png"
     try data.write(to: root.appendingPathComponent(filename), options: [.atomic])
     let pixels = try XCTUnwrap(image.cgImage)
-    let metadata: [String: Any] = ["schema": "mikshat-field-uikit-capture-v1", "file": filename,
+    let metadata: [String: Any] = ["schema": "mikshat-field-uikit-capture-v2", "file": filename,
                                   "language": language, "pointWidth": image.size.width,
                                   "pointHeight": image.size.height, "scale": image.scale,
+                                  "interfaceStyle": view.traitCollection.userInterfaceStyle == .dark ? "dark" : "light",
                                   "pixelWidth": pixels.width, "pixelHeight": pixels.height]
     try JSONSerialization.data(withJSONObject: metadata, options: [.sortedKeys])
       .write(to: root.appendingPathComponent(filename + ".json"), options: [.atomic])

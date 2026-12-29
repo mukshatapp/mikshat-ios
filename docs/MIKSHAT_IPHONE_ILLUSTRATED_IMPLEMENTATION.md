@@ -100,7 +100,12 @@ had no renderer. The nullable storage bridge now returns no country before rende
 startup, and editability is queried only when a country is available. The core
 viewport assertion remains intact. The capture extension also revalidates its
 images during final aggregation, so the saved result and the independently checked
-native evidence contain the same fields. Eight capture/control-flow Python tests
+native evidence contain the same fields. Nine capture/control-flow Python tests
 and all 83 existing harness tests pass; these use mocks and are not new UIKit runs.
-A new native run is required for these fixes. The seasonal catalogue still returns
-HTTP 404 and has not been activated.
+Visual review also found that some navigation-contained captures labelled dark
+retained a light appearance in the unattached fixture. Captures now use a
+scene-backed UIKit canvas with explicit appearance, direction and size-class traits.
+The v2 capture metadata records the actual interface style, and both XCTest and the
+image parser require it to match the capture name. The 170-case and 28-image-per-profile
+requirements are unchanged. A new native run is required for these fixes. The seasonal
+catalogue still returns HTTP 404 and has not been activated.

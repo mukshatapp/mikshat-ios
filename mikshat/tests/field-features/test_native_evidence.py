@@ -20,9 +20,10 @@ class NativeEvidenceTests(unittest.TestCase):
         source = self.container / "Documents/field-native-images"
         source.mkdir(parents=True)
         for number in range(28):
-            name = "ar-parser-fixture-" + str(number) + ".png"
+            name = "ar-parser-fixture-" + str(number) + "-light.png"
             (source / name).write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0" * 8 + struct.pack(">II", 1170, 2532) + b"\0" * 5000)
-            metadata = {"schema": "mikshat-field-uikit-capture-v1", "file": name, "language": "ar",
+            metadata = {"schema": "mikshat-field-uikit-capture-v2", "file": name, "language": "ar",
+                        "interfaceStyle": "light",
                         "pointWidth": 390, "pointHeight": 844, "scale": 3,
                         "pixelWidth": 1170, "pixelHeight": 2532}
             (source / (name + ".json")).write_text(json.dumps(metadata))

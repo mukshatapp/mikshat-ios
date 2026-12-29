@@ -9,9 +9,12 @@ def inspect(path, language):
     if len(body) < 5000 or body[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("Missing or empty native PNG")
     metadata = json.loads(path.with_name(path.name + ".json").read_text())
-    if (metadata.get("schema") != "mikshat-field-uikit-capture-v1"
+    if (metadata.get("schema") != "mikshat-field-uikit-capture-v2"
             or metadata.get("file") != path.name or metadata.get("language") != language):
         raise ValueError("Capture identity mismatch")
+    appearance = "dark" if path.stem.endswith("-dark") else "light" if path.stem.endswith("-light") else None
+    if appearance is None or metadata.get("interfaceStyle") != appearance:
+        raise ValueError("Capture appearance mismatch")
     points = metadata.get("pointWidth"), metadata.get("pointHeight")
     scale = metadata.get("scale")
     if points not in ((390, 844), (844, 390)) or type(scale) not in (int, float) or scale not in (1, 2, 3):
