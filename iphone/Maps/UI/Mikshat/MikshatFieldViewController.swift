@@ -76,6 +76,8 @@ final class MikshatFieldViewController: UITableViewController {
     tableView.accessibilityIdentifier = "mikshat.field.\(mode)"
     navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
     navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .refresh, target: self, action: #selector(refreshSource))
+    navigationItem.leftBarButtonItem?.tintColor = MikshatFieldAppearance.accent
+    navigationItem.rightBarButtonItem?.tintColor = MikshatFieldAppearance.accent
     readSource()
   }
   override func viewWillDisappear(_ animated: Bool) {

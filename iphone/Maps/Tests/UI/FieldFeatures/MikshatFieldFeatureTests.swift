@@ -67,6 +67,15 @@ final class MikshatFieldFeatureTests: XCTestCase {
         }
         controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
         XCTAssertFalse(controller.view.hasAmbiguousLayout)
+        if let navigation = controller as? UINavigationController {
+          let content = try XCTUnwrap(navigation.topViewController)
+          let background = try XCTUnwrap(content.view.backgroundColor).resolvedColor(with: content.traitCollection)
+          for item in [content.navigationItem.leftBarButtonItem, content.navigationItem.rightBarButtonItem] {
+            let button = try XCTUnwrap(item)
+            let tint = try XCTUnwrap(button.tintColor).resolvedColor(with: content.traitCollection)
+            XCTAssertGreaterThanOrEqual(contrast(tint, background), 4.5, name)
+          }
+        }
         let suffix = size.width > size.height ? "landscape" : "portrait"
         let appearance = style == .dark ? "dark" : "light"
         try capture(controller.view, name: name + "-" + suffix + "-" + appearance)
@@ -119,6 +128,16 @@ final class MikshatFieldFeatureTests: XCTestCase {
 
   @MainActor
   func testFieldTextContrastInLightAndDarkAppearances() {
+    for style in [UIUserInterfaceStyle.light, .dark] {
+      let traits = UITraitCollection(userInterfaceStyle: style)
+      let foreground = MikshatFieldAppearance.accent.resolvedColor(with: traits)
+      let background = UIColor.secondarySystemBackground.resolvedColor(with: traits)
+      XCTAssertGreaterThanOrEqual(contrast(foreground, background), 4.5)
+    }
+  }
+
+  @MainActor
+  private func contrast(_ foreground: UIColor, _ background: UIColor) -> Double {
     func luminance(_ color: UIColor) -> Double {
       var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
       XCTAssertTrue(color.getRed(&r, green: &g, blue: &b, alpha: &a))
@@ -128,12 +147,8 @@ final class MikshatFieldFeatureTests: XCTestCase {
       }
       return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
     }
-    for style in [UIUserInterfaceStyle.light, .dark] {
-      let traits = UITraitCollection(userInterfaceStyle: style)
-      let foreground = luminance(MikshatFieldAppearance.accent.resolvedColor(with: traits))
-      let background = luminance(UIColor.secondarySystemBackground.resolvedColor(with: traits))
-      XCTAssertGreaterThanOrEqual((max(foreground, background) + 0.05) / (min(foreground, background) + 0.05), 4.5)
-    }
+    let a = luminance(foreground), b = luminance(background)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
   }
 
   @MainActor
