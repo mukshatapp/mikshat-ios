@@ -1916,6 +1916,11 @@ m2::PointD Framework::P3dtoG(m2::PointD const & p) const
   return pt;
 }
 
+m2::PointD Framework::GtoP3d(m2::PointD const & p) const
+{
+  return m_currentModelView.PtoP3d(m_currentModelView.GtoP(p));
+}
+
 namespace
 {
 // The synthetic null-mwm FeatureID index space of the downloaded regions highlight: the

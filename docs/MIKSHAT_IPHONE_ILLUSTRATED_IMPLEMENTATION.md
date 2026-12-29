@@ -74,8 +74,18 @@ processing or farm exclusion is performed on the phone. The package validation
 fixture does not establish the real SQLite metadata schema. Do not claim the spring
 layer or its offline map/search are complete from a catalogue or these fixtures.
 
-GitHub push of the new restart branch was rejected by automatic approval review:
-earlier explicit permission named only `feature/mikshat-outdoor-tools`. No remote
-branch or Codemagic build was created. A new explicit approval naming the restart
-branch is required before using this validation workflow. The subsequent request
-for a newer app version is recorded by the local 4.6.26 version change.
+The user explicitly approved pushing the restart branch and running the unsigned
+Codemagic validation workflow. The branch has been pushed. Distribution to
+TestFlight or the App Store remains outside this approval.
+
+The first completed validation of `0ae0403c` passed macOS calculation/resource
+checks and Metal toolchain preparation. Simulator startup completed in 78 seconds.
+Compilation then failed because the new iOS projection bridge called an absent
+`Framework::GtoP3d` method. The missing forward projection now composes the existing
+cached screen's `GtoP` and `PtoP3d`, matching the inverse path in `P3dtoG`.
+All nine existing `screen_test.cpp` cases passed locally using the real ScreenBase
+and angle implementations with a test registration/assertion adapter. This Linux
+check is not an iOS build or a full CMake test run.
+UIKit tests and captures did not execute in that failed build. A new native run is
+required for the corrected source; no successful UI result is inferred from the
+preparation checks. A subsequent seasonal catalogue probe returned HTTP 404.
