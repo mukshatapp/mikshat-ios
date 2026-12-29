@@ -95,6 +95,10 @@ NS_SWIFT_NAME(FrameworkHelper)
 + (void)updatePlacePageData;
 + (void)updateAfterDeleteBookmark;
 + (int)currentZoomLevel;
+/// Clockwise screen-up bearing from true north, obtained from the engine projection.
+@property(class, nonatomic, readonly, nullable) NSNumber * mikshatMapBearing;
++ (CLLocationCoordinate2D)mikshatCoordinateAtPoint:(CGPoint)point contentScale:(CGFloat)scale NS_SWIFT_NAME(mikshatCoordinate(at:contentScale:));
++ (CGPoint)mikshatScreenPoint:(CLLocationCoordinate2D)coordinate contentScale:(CGFloat)scale NS_SWIFT_NAME(mikshatScreenPoint(for:contentScale:));
 + (BOOL)needUpdateForRoutes;
 
 + (BOOL)canShowRateUsRequest;

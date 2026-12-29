@@ -9,6 +9,8 @@
 #include "Framework.h"
 
 #include "base/sunrise_sunset.hpp"
+#include "geometry/mercator.hpp"
+#include <cmath>
 
 #include "platform/local_country_file_utils.hpp"
 #include "platform/network_policy_ios.h"
@@ -25,6 +27,42 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
 }
 
 @implementation MWMFrameworkHelper
+
++ (NSNumber *)mikshatMapBearing
+{
+  NSAssert(NSThread.isMainThread, @"Map projection requires the main thread");
+  if (IsFrameworkDestroyed() || !GetFramework().GetDrapeEngine())
+    return nil;
+  auto const & framework = GetFramework();
+  auto const center = framework.GetVisiblePixelCenter();
+  auto const a = mercator::ToLatLon(framework.P3dtoG(center));
+  auto const b = mercator::ToLatLon(framework.P3dtoG(center + m2::PointD(0, -10)));
+  double constexpr rad = 3.14159265358979323846 / 180;
+  double const d = (b.m_lon - a.m_lon) * rad;
+  double const x = std::sin(d) * std::cos(b.m_lat * rad);
+  double const y = std::cos(a.m_lat * rad) * std::sin(b.m_lat * rad) -
+                   std::sin(a.m_lat * rad) * std::cos(b.m_lat * rad) * std::cos(d);
+  if (!std::isfinite(x) || !std::isfinite(y) || std::abs(x) + std::abs(y) < 1e-15)
+    return nil;
+  return @(std::fmod(std::atan2(x, y) / rad + 360, 360));
+}
+
++ (CLLocationCoordinate2D)mikshatCoordinateAtPoint:(CGPoint)point contentScale:(CGFloat)scale
+{
+  if (IsFrameworkDestroyed() || !GetFramework().GetDrapeEngine() || !std::isfinite(scale) || scale <= 0)
+    return kCLLocationCoordinate2DInvalid;
+  auto const ll = mercator::ToLatLon(GetFramework().P3dtoG({point.x * scale, point.y * scale}));
+  return CLLocationCoordinate2DMake(ll.m_lat, ll.m_lon);
+}
+
++ (CGPoint)mikshatScreenPoint:(CLLocationCoordinate2D)coordinate contentScale:(CGFloat)scale
+{
+  if (IsFrameworkDestroyed() || !GetFramework().GetDrapeEngine() || !CLLocationCoordinate2DIsValid(coordinate) ||
+      !std::isfinite(scale) || scale <= 0)
+    return CGPointMake(NAN, NAN);
+  auto const p = GetFramework().GtoP3d(mercator::FromLatLon(coordinate.latitude, coordinate.longitude));
+  return CGPointMake(p.x / scale, p.y / scale);
+}
 
 + (void)processFirstLaunch:(BOOL)hasLocation
 {

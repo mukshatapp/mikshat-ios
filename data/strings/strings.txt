@@ -47502,3 +47502,443 @@ comment = A selected CarPlay bookmark was deleted before its navigation mode was
 tags = apple-maps
 en = This saved location is no longer available.
 ar = هذا الموقع المحفوظ لم يعد متاحًا.
+
+[mikshat_weather_hud]
+tags = apple-maps
+en = Temperature and wind
+ar = الحرارة والرياح
+
+[mikshat_field_cached]
+tags = apple-maps
+en = Cached • check observation time
+ar = بيانات محفوظة • راجع تاريخ الرصد
+
+[mikshat_field_unavailable]
+tags = apple-maps
+en = Unavailable
+ar = غير متاح
+
+[mikshat_qibla_prayers]
+tags = apple-maps
+en = Qibla and prayer times
+ar = القبلة ومواقيت الصلاة
+
+[mikshat_prayer_fajr]
+tags = apple-maps
+en = Fajr
+ar = الفجر
+
+[mikshat_prayer_dhuhr]
+tags = apple-maps
+en = Dhuhr
+ar = الظهر
+
+[mikshat_prayer_asr]
+tags = apple-maps
+en = Asr
+ar = العصر
+
+[mikshat_prayer_maghrib]
+tags = apple-maps
+en = Maghrib
+ar = المغرب
+
+[mikshat_prayer_isha]
+tags = apple-maps
+en = Isha
+ar = العشاء
+
+[mikshat_prayer_fajr_tomorrow]
+tags = apple-maps
+en = Fajr tomorrow
+ar = الفجر غدًا
+
+[mikshat_prayer_local_notice]
+tags = apple-maps
+en = Local calculated times • Umm al-Qura • not an official mosque announcement
+ar = مواقيت محلية تقديرية • أم القرى • ليست إعلانًا رسميًا من مسجد
+
+[mikshat_hijri_format]
+tags = apple-maps
+en = %1$d %2$@ %3$d AH
+ar = %1$d %2$@ %3$d هـ
+
+[mikshat_hijri_refresh]
+tags = apple-maps
+en = Refresh Hijri date
+ar = تحديث التاريخ الهجري
+
+[mikshat_hijri_synced]
+tags = apple-maps
+en = Hijri date synchronized with AlAdhan • UAQ
+ar = تم تحديث التاريخ الهجري من AlAdhan • UAQ
+
+[mikshat_hijri_sync_failed]
+tags = apple-maps
+en = Refresh unavailable; the local calendar remains active
+ar = تعذر التحديث؛ التقويم المحلي مستمر
+
+[mikshat_spring_places]
+tags = apple-maps
+en = Spring vegetation
+ar = أماكن الربيع
+
+[mikshat_spring_source]
+tags = apple-maps
+en = Spring layer source
+ar = مصدر طبقة الربيع
+
+[mikshat_spring_downloads]
+tags = apple-maps
+en = Download spring regions
+ar = تنزيل مناطق الربيع
+
+[mikshat_spring_search]
+tags = apple-maps
+en = Search spring vegetation
+ar = البحث عن الربيع
+
+[mikshat_seasonal_waiting]
+tags = apple-maps
+en = The seasonal layer is being prepared
+ar = الطبقة الموسمية قيد التجهيز
+
+[mikshat_seasonal_delivery_pending]
+tags = apple-maps
+en = Catalogue available; seasonal source delivery verification is incomplete
+ar = الفهرس متاح؛ التحقق من تسليم المصدر الموسمي لم يكتمل
+
+[mikshat_seasonal_policy_notice]
+tags = apple-maps
+en = Required policy: 100 m grid, August–September reference, urban exclusion only, no farm mask. Older data is not presented as seasonal.
+ar = السياسة المطلوبة: شبكة ١٠٠ متر، مرجع أغسطس وسبتمبر، وعزل العمران فقط دون قناع المزارع. لا نعرض بيانات قديمة بوصفها موسمية.
+
+[mikshat_field_source_check_failed]
+tags = apple-maps
+en = Source verification unavailable; the base map remains available
+ar = تعذر التحقق من المصدر؛ الخريطة الأساسية مستمرة
+
+[mikshat_field_update_policy]
+tags = apple-maps
+en = Updates and source
+ar = التحديث والمصدر
+
+[mikshat_field_weekly_schedule]
+tags = apple-maps
+en = Server update schedule: Thursday 04:00, Asia/Riyadh
+ar = موعد تحديث الخادم: الخميس ٠٤:٠٠ بتوقيت الرياض
+
+[mikshat_field_update_notice]
+tags = apple-maps
+en = The app checks the catalogue during use. iOS does not guarantee a background update at a fixed weekly time.
+ar = يتحقق التطبيق من الفهرس أثناء الاستخدام. لا يضمن iOS تحديثًا خلفيًا في موعد أسبوعي محدد.
+
+[mikshat_field_prepared_date]
+tags = apple-maps
+en = Catalogue preparation date
+ar = تاريخ تجهيز الفهرس
+
+[mikshat_field_refresh_index]
+tags = apple-maps
+en = Refresh catalogue
+ar = تحديث الفهرس
+
+[mikshat_field_refresh_installed]
+tags = apple-maps
+en = Update saved regions
+ar = تحديث المناطق المحفوظة
+
+[mikshat_field_optional_download]
+tags = apple-maps
+en = Optional download for offline use
+ar = التنزيل اختياري للعمل دون إنترنت
+
+[mikshat_field_download_optional_notice]
+tags = apple-maps
+en = Viewing and search do not require a region download once the source is ready.
+ar = العرض والبحث لا يشترطان تنزيل المنطقة عندما يصبح المصدر جاهزًا.
+
+[mikshat_field_download_requires_source]
+tags = apple-maps
+en = A published, verified seasonal source is required. Download sizes are not estimated.
+ar = يلزم مصدر موسمي منشور ومتحقق منه. لا تُعرض أحجام تنزيل تقديرية.
+
+[mikshat_field_download_failed_preserved]
+tags = apple-maps
+en = Download or verification failed; the previous package and your data were preserved.
+ar = لم يكتمل التنزيل أو التحقق؛ بقيت الحزمة السابقة وبياناتك محفوظة.
+
+[mikshat_field_not_downloaded]
+tags = apple-maps
+en = Not downloaded
+ar = لم تُنزّل
+
+[mikshat_field_saved_current]
+tags = apple-maps
+en = Saved and up to date
+ar = محفوظة ومحدثة
+
+[mikshat_field_search]
+tags = apple-maps
+en = Search spring vegetation and flood observations
+ar = البحث عن الربيع والسيول
+
+[mikshat_field_search_options]
+tags = apple-maps
+en = Search options
+ar = خيارات البحث
+
+[mikshat_field_origin]
+tags = apple-maps
+en = Search origin
+ar = نقطة البحث
+
+[mikshat_field_map_origin]
+tags = apple-maps
+en = Map location
+ar = موقع الخريطة
+
+[mikshat_field_radius]
+tags = apple-maps
+en = Distance
+ar = المسافة
+
+[mikshat_field_strength]
+tags = apple-maps
+en = Vegetation strength
+ar = قوة الاخضرار
+
+[mikshat_field_strength_all]
+tags = apple-maps
+en = All
+ar = الكل
+
+[mikshat_field_strength_medium]
+tags = apple-maps
+en = Medium or stronger
+ar = متوسط فأكثر
+
+[mikshat_field_strength_dense]
+tags = apple-maps
+en = Dense
+ar = كثيف
+
+[mikshat_field_area]
+tags = apple-maps
+en = Exclude small areas
+ar = استبعاد المساحات الصغيرة
+
+[mikshat_field_area_0]
+tags = apple-maps
+en = No area exclusion
+ar = بدون استبعاد
+
+[mikshat_field_area_100000]
+tags = apple-maps
+en = Exclude 0.1 km² and smaller
+ar = استبعاد ٠٫١ كم² وما دونها
+
+[mikshat_field_area_300000]
+tags = apple-maps
+en = Exclude 0.3 km² and smaller
+ar = استبعاد ٠٫٣ كم² وما دونها
+
+[mikshat_field_area_500000]
+tags = apple-maps
+en = Exclude 0.5 km² and smaller
+ar = استبعاد ٠٫٥ كم² وما دونها
+
+[mikshat_field_no_search_yet]
+tags = apple-maps
+en = No search performed yet
+ar = لم يُنفّذ بحث بعد
+
+[mikshat_field_results]
+tags = apple-maps
+en = Observation results
+ar = نتائج الرصد
+
+[mikshat_field_satellite]
+tags = apple-maps
+en = Existing satellite imagery
+ar = الأقمار الصناعية الموجودة
+
+[mikshat_water_layers]
+tags = apple-maps
+en = Flood and surface-water observations
+ar = السيول وتجمعات المياه
+
+[mikshat_water_recent]
+tags = apple-maps
+en = Recent observations • NASA GIBS
+ar = رصد حديث • NASA GIBS
+
+[mikshat_water_historical]
+tags = apple-maps
+en = Historical water • JRC
+ar = تجمع قديم • JRC
+
+[mikshat_water_historical_notice]
+tags = apple-maps
+en = Historical water occurrence, 1984–2021; not evidence of water now.
+ar = تكرار وجود مياه تاريخي ١٩٨٤–٢٠٢١؛ لا يثبت وجود ماء الآن.
+
+[mikshat_water_source_unavailable]
+tags = apple-maps
+en = Recent observation source unavailable; missing observations do not establish that no floods exist.
+ar = مصدر الرصد الحديث غير متاح؛ غياب الرصد ليس دليلًا على غياب السيول.
+
+[mikshat_water_safety_notice]
+tags = apple-maps
+en = Observations are not guidance for crossing a flood channel. Tile cache is not a complete offline package.
+ar = الرصد ليس توجيهًا لعبور مجرى سيل. الكاش ليس حزمة أوفلاين كاملة.
+
+[mikshat_water_search]
+tags = apple-maps
+en = Search recent flood observations
+ar = البحث في الرصد المائي الحديث
+
+[mikshat_water_search_notice]
+tags = apple-maps
+en = Search up to 50 km in NASA classified flood cells; blue permanent water is not a new flood.
+ar = بحث حتى ٥٠ كم في خلايا NASA المصنفة للرصد المائي؛ المياه الزرقاء الدائمة ليست سيولًا جديدة.
+
+[mikshat_water_pixel_observation]
+tags = apple-maps
+en = Water observation signal • source cells
+ar = إشارة رصد مائي • خلايا المصدر
+
+[mikshat_water_no_observed_signal]
+tags = apple-maps
+en = No signal in the examined tiles; this does not establish that the area is flood-free.
+ar = لم تظهر إشارة في البلاطات المفحوصة؛ لا يعني ذلك خلو المنطقة من السيول.
+
+[mikshat_water_search_incomplete]
+tags = apple-maps
+en = Observation coverage incomplete; some tiles could not be loaded.
+ar = الرصد غير مكتمل؛ تعذر تحميل بعض البلاطات.
+
+[mikshat_hijri_month_1]
+tags = apple-maps
+en = Muharram
+ar = محرم
+
+[mikshat_hijri_month_2]
+tags = apple-maps
+en = Safar
+ar = صفر
+
+[mikshat_hijri_month_3]
+tags = apple-maps
+en = Rabi al-Awwal
+ar = ربيع الأول
+
+[mikshat_hijri_month_4]
+tags = apple-maps
+en = Rabi al-Thani
+ar = ربيع الآخر
+
+[mikshat_hijri_month_5]
+tags = apple-maps
+en = Jumada al-Ula
+ar = جمادى الأولى
+
+[mikshat_hijri_month_6]
+tags = apple-maps
+en = Jumada al-Thani
+ar = جمادى الآخرة
+
+[mikshat_hijri_month_7]
+tags = apple-maps
+en = Rajab
+ar = رجب
+
+[mikshat_hijri_month_8]
+tags = apple-maps
+en = Shaban
+ar = شعبان
+
+[mikshat_hijri_month_9]
+tags = apple-maps
+en = Ramadan
+ar = رمضان
+
+[mikshat_hijri_month_10]
+tags = apple-maps
+en = Shawwal
+ar = شوال
+
+[mikshat_hijri_month_11]
+tags = apple-maps
+en = Dhu al-Qadah
+ar = ذو القعدة
+
+[mikshat_hijri_month_12]
+tags = apple-maps
+en = Dhu al-Hijjah
+ar = ذو الحجة
+
+[mikshat_region_SA-01]
+tags = apple-maps
+en = Riyadh
+ar = الرياض
+
+[mikshat_region_SA-02]
+tags = apple-maps
+en = Makkah
+ar = مكة المكرمة
+
+[mikshat_region_SA-03]
+tags = apple-maps
+en = Madinah
+ar = المدينة المنورة
+
+[mikshat_region_SA-04]
+tags = apple-maps
+en = Eastern Province
+ar = المنطقة الشرقية
+
+[mikshat_region_SA-05]
+tags = apple-maps
+en = Qassim
+ar = القصيم
+
+[mikshat_region_SA-06]
+tags = apple-maps
+en = Hail
+ar = حائل
+
+[mikshat_region_SA-07]
+tags = apple-maps
+en = Tabuk
+ar = تبوك
+
+[mikshat_region_SA-08]
+tags = apple-maps
+en = Northern Borders
+ar = الحدود الشمالية
+
+[mikshat_region_SA-09]
+tags = apple-maps
+en = Jazan
+ar = جازان
+
+[mikshat_region_SA-10]
+tags = apple-maps
+en = Najran
+ar = نجران
+
+[mikshat_region_SA-11]
+tags = apple-maps
+en = Bahah
+ar = الباحة
+
+[mikshat_region_SA-12]
+tags = apple-maps
+en = Jawf
+ar = الجوف
+
+[mikshat_region_SA-14]
+tags = apple-maps
+en = Asir
+ar = عسير

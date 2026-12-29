@@ -16,6 +16,7 @@ class BottomMenuPresenter: NSObject {
   enum Sections: Int {
     case layers
     case items
+    case fieldTools
   }
 
   private weak var view: BottomMenuViewProtocol?
@@ -32,7 +33,7 @@ class BottomMenuPresenter: NSObject {
        sections: [Sections]) {
     self.view = view
     self.interactor = interactor
-    self.sections = sections
+    self.sections = sections.flatMap { $0 == .items ? [.fieldTools, .items] : [$0] }
     let disableDonate = Settings.donateUrl() == nil
     menuCells = CellType.allCases.filter { disableDonate ? $0 != .donate : true }
     let mapsStorage = Storage.shared()
@@ -78,6 +79,8 @@ extension BottomMenuPresenter {
 
   func tableView(_: UITableView, numberOfRowsInSection section: Int) -> Int {
     switch sections[section] {
+    case .fieldTools:
+      return MikshatFieldMenu.entries.count
     case .layers:
       return 1
     case .items:
@@ -87,6 +90,24 @@ extension BottomMenuPresenter {
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     switch sections[indexPath.section] {
+    case .fieldTools:
+      let item = MikshatFieldMenu.entries[indexPath.row]
+      let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+      cell.textLabel?.text = L(item.title)
+      cell.textLabel?.numberOfLines = 0
+      cell.textLabel?.font = .preferredFont(forTextStyle: .body)
+      cell.textLabel?.adjustsFontForContentSizeCategory = true
+      cell.imageView?.image = UIImage(systemName: item.symbol)
+      cell.imageView?.tintColor = MikshatStyle.green
+      cell.accessibilityIdentifier = "mikshat.more." + item.key
+      if item.toggle {
+        let toggle = UISwitch()
+        toggle.isOn = MikshatFieldPreferences.enabled(item.key)
+        toggle.accessibilityLabel = L(item.title)
+        toggle.addAction(UIAction { _ in MikshatFieldPreferences.toggle(item.key) }, for: .valueChanged)
+        cell.accessoryView = toggle
+      } else { cell.accessoryType = .disclosureIndicator }
+      return cell
     case .layers:
       let cell = tableView.dequeueReusableCell(cell: BottomMenuLayersCell.self)!
       cell.onClose = { [weak self] in self?.onClosePressed() }
@@ -141,6 +162,15 @@ extension BottomMenuPresenter {
   func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
     tableView.deselectRow(at: indexPath, animated: true)
     switch sections[indexPath.section] {
+    case .fieldTools:
+      let item = MikshatFieldMenu.entries[indexPath.row]
+      if item.toggle {
+        MikshatFieldPreferences.toggle(item.key)
+        tableView.reloadRows(at: [indexPath], with: .none)
+      } else {
+        interactor.close()
+        MikshatFieldMenu.open(item.key)
+      }
     case .layers:
       return;
     case .items:

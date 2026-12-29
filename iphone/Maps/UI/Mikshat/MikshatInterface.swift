@@ -199,6 +199,7 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
   @objc(installInView:)
   static func install(in view: UIView) {
     MikshatSatelliteController.shared.install(in: view)
+    MikshatMapFeatures.install(in: view)
     if let existing = view.subviews.compactMap({ $0 as? MikshatHomeControls }).first {
       installedControls = existing
       bindMapControls()
@@ -443,6 +444,7 @@ final class MikshatCompassDial: UIView {
 }
 
 final class MikshatCompassViewController: UIViewController, MWMLocationObserver {
+  private var prayerPanel: MikshatPrayerPanel?
   private let target: CLLocationCoordinate2D?
   private let destinationName: String
   private let general: Bool
@@ -616,6 +618,9 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
       settings.configuration?.baseForegroundColor = MikshatStyle.gold
       settings.accessibilityIdentifier = "mikshat.compass.settings"
       details.addArrangedSubview(settings)
+      let prayers = MikshatPrayerPanel()
+      prayerPanel = prayers
+      details.addArrangedSubview(prayers)
     } else {
       func card(_ key: String, _ value: UILabel) -> UIView {
         let label = MikshatStyle.label(L(key), size: 14, color: MikshatStyle.green)
@@ -773,7 +778,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     let category = traitCollection.preferredContentSizeCategory
     // Large accessibility text keeps every reading and action reachable. Normal
     // phone/iPad layouts use the viewport itself as the height budget.
-    let scrolling = category.isAccessibilityCategory
+    let scrolling = isQibla || category.isAccessibilityCategory
     let wide = !scrolling && size.width >= 500 && size.width > size.height
     let compact = !scrolling && (size.height < 650 || (wide && size.height < 700))
     if let previous = lastLayout, previous.wide == wide, previous.compact == compact,
@@ -858,6 +863,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
   }
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
+    prayerPanel?.stop()
     timer?.invalidate()
     if usesHeadingSensor {
       usesHeadingSensor = false
@@ -884,7 +890,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     } else {
       let fallback = general ? MikshatHeading.knownLocation ?? MikshatHeading.navigationLocation : MikshatHeading.navigationLocation
       updateReadings(position: MikshatHeading.currentLocation ?? fallback,
-                     reading: MikshatHeading.reading(forceSensor: isQibla))
+                     reading: isQibla ? MikshatHeading.qiblaReading() : MikshatHeading.reading())
     }
   }
 
@@ -898,6 +904,7 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
 
   func updateReadings(position: CLLocation?, reading: (degrees: Double?, gps: Bool)) {
     guard isViewLoaded else { return }
+    if isQibla { prayerPanel?.update(location: position) }
     let heading = reading.degrees.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
     let valid = heading != nil
     let fresh = position.map { MikshatHeading.isFresh($0) } ?? false
@@ -938,6 +945,11 @@ final class MikshatCompassViewController: UIViewController, MWMLocationObserver 
     }
     let destination = target ?? CLLocationCoordinate2D(latitude: 21.422487, longitude: 39.826206)
     let bearing = MikshatNavigationMath.bearing(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude, targetLatitude: destination.latitude, targetLongitude: destination.longitude)
+    if isQibla && !fresh {
+      dial.bearing = nil
+      status.text = L("mikshat_location_unavailable")
+      return
+    }
     dial.alpha = valid ? 1 : 0.35
     dial.bearing = valid ? bearing : nil
     dial.accessibilityValue = valid ? String(format: "%.0f°", bearing) : headingStatus
@@ -1024,6 +1036,21 @@ final class MikshatSymbols: NSObject {
 
 // One heading policy for the two compasses and direction indicators. Qibla explicitly uses the sensor.
 enum MikshatHeading {
+  static func qiblaReading(now: Date = Date()) -> (degrees: Double?, gps: Bool) {
+    let readings = [MikshatHeadingSensor.cachedHeading, LocationManager.lastHeading()].compactMap { $0 }
+    if let h = readings.first(where: {
+      let age = now.timeIntervalSince($0.timestamp)
+      return age >= 0 && age < 15 && $0.headingAccuracy.isFinite && $0.headingAccuracy >= 0 &&
+        $0.headingAccuracy <= 45 && $0.trueHeading.isFinite && $0.trueHeading >= 0 && $0.trueHeading < 360
+    }) { return (h.trueHeading, false) }
+    if let fix = currentLocation,
+       MikshatFieldMath.usableCourse(age: now.timeIntervalSince(fix.timestamp), accuracy: fix.horizontalAccuracy,
+                                    speed: fix.speed, speedAccuracy: fix.speedAccuracy >= 0 ? fix.speedAccuracy : nil,
+                                    courseAccuracy: fix.courseAccuracy >= 0 ? fix.courseAccuracy : nil, course: fix.course) {
+      return (fix.course, true)
+    }
+    return (nil, false)
+  }
   static func isFresh(_ fix: CLLocation) -> Bool {
     fix.horizontalAccuracy.isFinite && fix.horizontalAccuracy >= 0
       && CLLocationCoordinate2DIsValid(fix.coordinate)

@@ -742,6 +742,19 @@
 		AF1492000000000000000012 /* libtess2.a in Frameworks */ = {isa = PBXBuildFile; fileRef = AF1492000000000000000011 /* libtess2.a */; };
 		5E4F00000000000000000002 /* libsperr.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E4F00000000000000000001 /* libsperr.a */; };
 		7E4A00000000000000000002 /* libterrain.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E4A00000000000000000001 /* libterrain.a */; };
+		2700D1FBE14A2102AC84ACEF /* MikshatFieldLayers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A7E17FC24B262E5AB1DAA0B /* MikshatFieldLayers.swift */; };
+		6894627A911CC6B3C128B061 /* MikshatFieldViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C07F379C378EF7BD6DA517C2 /* MikshatFieldViewController.swift */; };
+		B5FDDF5E9745A35278BEE981 /* MikshatFieldCalculations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA18BDC29D13039252728C2 /* MikshatFieldCalculations.swift */; };
+		6AF7EF9F72C71FDAE39330FF /* MikshatFieldDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3673764531911A150B70C94 /* MikshatFieldDownload.swift */; };
+		12AF9CC740F8FF4B3D386A25 /* MikshatFieldTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E2D26B0E5C1B3343337322F /* MikshatFieldTransport.swift */; };
+		4904B078EDFDAD539FDAAF9B /* MikshatMapWeatherHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 492550C9C1D7F98D70A2C2DC /* MikshatMapWeatherHUD.swift */; };
+		C66A40BAD54EA434ACEF8B26 /* MikshatPrayerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8CACAAE56FCDED44D0993EE /* MikshatPrayerPanel.swift */; };
+		155492263A4724AC2E5FF6BF /* MikshatSeasonalPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A748B03FB1D25C266C68C81D /* MikshatSeasonalPolicy.swift */; };
+		05E4342549565EE47C25DF05 /* MikshatSeasonalSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2648D1D673EE03212A92662D /* MikshatSeasonalSource.swift */; };
+		890C7DEBBD857353355C2E86 /* MikshatWaterSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0AF09C5F6540C8F2CA0940 /* MikshatWaterSources.swift */; };
+		DA19AE5BE5850471FDBC3306 /* MikshatWaterSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A17A1A26BE8F99E6BBD80A /* MikshatWaterSearch.swift */; };
+		47C04FC9506EC7753AB9E4D5 /* MikshatFieldFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD63E2CDCFD9146581E7A6B /* MikshatFieldFeatureTests.swift */; };
+		C8F100000000000000000002 /* Prayer in Resources */ = {isa = PBXBuildFile; fileRef = C8F100000000000000000001 /* Prayer */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1757,6 +1770,19 @@
 		AF1492000000000000000011 /* libtess2.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libtess2.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E4F00000000000000000001 /* libsperr.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libsperr.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E4A00000000000000000001 /* libterrain.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libterrain.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A7E17FC24B262E5AB1DAA0B /* MikshatFieldLayers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatFieldLayers.swift; path = UI/Mikshat/MikshatFieldLayers.swift; sourceTree = SOURCE_ROOT; };
+		C07F379C378EF7BD6DA517C2 /* MikshatFieldViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatFieldViewController.swift; path = UI/Mikshat/MikshatFieldViewController.swift; sourceTree = SOURCE_ROOT; };
+		6AA18BDC29D13039252728C2 /* MikshatFieldCalculations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatFieldCalculations.swift; path = UI/Mikshat/MikshatFieldCalculations.swift; sourceTree = SOURCE_ROOT; };
+		B3673764531911A150B70C94 /* MikshatFieldDownload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatFieldDownload.swift; path = UI/Mikshat/MikshatFieldDownload.swift; sourceTree = SOURCE_ROOT; };
+		8E2D26B0E5C1B3343337322F /* MikshatFieldTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatFieldTransport.swift; path = UI/Mikshat/MikshatFieldTransport.swift; sourceTree = SOURCE_ROOT; };
+		492550C9C1D7F98D70A2C2DC /* MikshatMapWeatherHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatMapWeatherHUD.swift; path = UI/Mikshat/MikshatMapWeatherHUD.swift; sourceTree = SOURCE_ROOT; };
+		E8CACAAE56FCDED44D0993EE /* MikshatPrayerPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatPrayerPanel.swift; path = UI/Mikshat/MikshatPrayerPanel.swift; sourceTree = SOURCE_ROOT; };
+		A748B03FB1D25C266C68C81D /* MikshatSeasonalPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatSeasonalPolicy.swift; path = UI/Mikshat/MikshatSeasonalPolicy.swift; sourceTree = SOURCE_ROOT; };
+		2648D1D673EE03212A92662D /* MikshatSeasonalSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatSeasonalSource.swift; path = UI/Mikshat/MikshatSeasonalSource.swift; sourceTree = SOURCE_ROOT; };
+		FA0AF09C5F6540C8F2CA0940 /* MikshatWaterSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatWaterSources.swift; path = UI/Mikshat/MikshatWaterSources.swift; sourceTree = SOURCE_ROOT; };
+		00A17A1A26BE8F99E6BBD80A /* MikshatWaterSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatWaterSearch.swift; path = UI/Mikshat/MikshatWaterSearch.swift; sourceTree = SOURCE_ROOT; };
+		4FD63E2CDCFD9146581E7A6B /* MikshatFieldFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatFieldFeatureTests.swift; path = Tests/UI/FieldFeatures/MikshatFieldFeatureTests.swift; sourceTree = SOURCE_ROOT; };
+		C8F100000000000000000001 /* Prayer */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Prayer; path = Resources/Mikshat/Prayer; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2200,6 +2226,17 @@
 				A6B8C0020000000000000006 /* MikshatNavigationCoordinator.swift */,
 				A6B8C0020000000000000004 /* MikshatCoordinateInputView.swift */,
 				A6B8C0030000000000000002 /* MikshatSatellite.swift */,
+				7A7E17FC24B262E5AB1DAA0B /* MikshatFieldLayers.swift */,
+				C07F379C378EF7BD6DA517C2 /* MikshatFieldViewController.swift */,
+				6AA18BDC29D13039252728C2 /* MikshatFieldCalculations.swift */,
+				B3673764531911A150B70C94 /* MikshatFieldDownload.swift */,
+				8E2D26B0E5C1B3343337322F /* MikshatFieldTransport.swift */,
+				492550C9C1D7F98D70A2C2DC /* MikshatMapWeatherHUD.swift */,
+				E8CACAAE56FCDED44D0993EE /* MikshatPrayerPanel.swift */,
+				A748B03FB1D25C266C68C81D /* MikshatSeasonalPolicy.swift */,
+				2648D1D673EE03212A92662D /* MikshatSeasonalSource.swift */,
+				FA0AF09C5F6540C8F2CA0940 /* MikshatWaterSources.swift */,
+				00A17A1A26BE8F99E6BBD80A /* MikshatWaterSearch.swift */,
 				9EE14583A4D60E7E0D96D8B9 /* MikshatWeatherData.swift */,
 				3C4C46B31257E57DE3F9C9EF /* MikshatWeatherViewController.swift */,
 				1173A06B6959B382B7C7716E /* MikshatMemoryDiagnostics.swift */,
@@ -2208,6 +2245,7 @@
 				F6CD6A9769FD88FC7CCFF8B4 /* MikshatSubscriptionStore.swift */,
 				A70DB483DAB1AEC676B45A95 /* MikshatSubscriptionEntitlement.swift */,
 				A6B8C0030000000000000004 /* GOOGLE.sqlitedb */,
+				C8F100000000000000000001 /* Prayer */,
 				A6B8C0030000000000000006 /* MikshatSatellite.json */,
 				A6B8A0070000000000000002 /* MikshatAboutViewController.swift */,
 				A6B8C0020000000000000002 /* MikshatInterface.swift */,
@@ -4190,6 +4228,7 @@
 			isa = PBXGroup;
 			children = (
 				1BD40FE757ED7BB438BB24FF /* MikshatSupplementaryMapsTests.swift */,
+				4FD63E2CDCFD9146581E7A6B /* MikshatFieldFeatureTests.swift */,
 				ECE76EF25BEFF62E98FDE2A5 /* MikshatWeatherViewTests.swift */,
 				1067C686AC3C81E430216275 /* SearchHistoryOnlyTests.swift */,
 				A61400200000000000000002 /* MikshatResponsivePresentationTests.swift */,
@@ -4494,6 +4533,7 @@
 				6B9978361C89A316003B8AA0 /* editor.config in Resources */,
 				6741A9681BF340DE002C974C /* faq.html in Resources */,
 				A6B8C0030000000000000003 /* GOOGLE.sqlitedb in Resources */,
+				C8F100000000000000000002 /* Prayer in Resources */,
 				A6B8C0030000000000000005 /* MikshatSatellite.json in Resources */,
 				34F73FA31E08300E00AC1FD6 /* Images.xcassets in Resources */,
 				34F73F9C1E082FF800AC1FD6 /* InfoPlist.strings in Resources */,
@@ -5010,6 +5050,17 @@
 				A6B8C0020000000000000005 /* MikshatNavigationCoordinator.swift in Sources */,
 				A6B8C0020000000000000003 /* MikshatCoordinateInputView.swift in Sources */,
 				A6B8C0030000000000000001 /* MikshatSatellite.swift in Sources */,
+				2700D1FBE14A2102AC84ACEF /* MikshatFieldLayers.swift in Sources */,
+				6894627A911CC6B3C128B061 /* MikshatFieldViewController.swift in Sources */,
+				B5FDDF5E9745A35278BEE981 /* MikshatFieldCalculations.swift in Sources */,
+				6AF7EF9F72C71FDAE39330FF /* MikshatFieldDownload.swift in Sources */,
+				12AF9CC740F8FF4B3D386A25 /* MikshatFieldTransport.swift in Sources */,
+				4904B078EDFDAD539FDAAF9B /* MikshatMapWeatherHUD.swift in Sources */,
+				C66A40BAD54EA434ACEF8B26 /* MikshatPrayerPanel.swift in Sources */,
+				155492263A4724AC2E5FF6BF /* MikshatSeasonalPolicy.swift in Sources */,
+				05E4342549565EE47C25DF05 /* MikshatSeasonalSource.swift in Sources */,
+				890C7DEBBD857353355C2E86 /* MikshatWaterSources.swift in Sources */,
+				DA19AE5BE5850471FDBC3306 /* MikshatWaterSearch.swift in Sources */,
 				82034E1ADFE11D725DD445DB /* MikshatWeatherData.swift in Sources */,
 				5F63290EC74989A482EDD63E /* MikshatWeatherViewController.swift in Sources */,
 				263634E5E7623B24C50FA11E /* MikshatMemoryDiagnostics.swift in Sources */,
@@ -5107,6 +5158,7 @@
 				ED91433B3001A0000081DF0B /* DeepLinkHandlerTests.swift in Sources */,
 				ED810EC52D566E9B00ECDE2C /* SearchOnMapTests.swift in Sources */,
 				2C6B64E5A79043179FD58BDC /* SearchOnMapViewTests.swift in Sources */,
+				47C04FC9506EC7753AB9E4D5 /* MikshatFieldFeatureTests.swift in Sources */,
 				F00CF1CED5EA863FBBA99723 /* MikshatWeatherViewTests.swift in Sources */,
 				2D7826B96397DBCA1CC933A0 /* SearchHistoryOnlyTests.swift in Sources */,
 				A61400200000000000000001 /* MikshatResponsivePresentationTests.swift in Sources */,

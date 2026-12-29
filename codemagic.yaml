@@ -1,4 +1,46 @@
 workflows:
+  mikshat-ios-field-validation:
+    name: Mikshat iOS - illustrated field features validation
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: "27.0"
+      vars:
+        XCODE_WORKSPACE: xcode/omim.xcworkspace
+        XCODE_SCHEME: OMaps
+    scripts:
+      - name: Prepare existing app resources and verify pure calculations
+        script: |
+          set -euo pipefail
+          python3 tools/python/generate_ios_localizations.py --check
+          python3 mikshat/prepare_branding.py
+          python3 mikshat/prepare_satellite.py
+          bash mikshat/tests/weather-data/run.sh
+          bash mikshat/tests/field-features/run.sh
+          python3 -m unittest discover -s tools/python/mikshat -p 'test_*.py'
+      - name: Check the existing Xcode Metal target
+        script: |
+          set -euo pipefail
+          python3 mikshat/tests/update-native/prepare_metal.py build/field-metal-preflight
+      - name: Download pinned dependencies
+        script: |
+          set -euo pipefail
+          git submodule update --init --recursive --depth 1 --jobs 8
+      - name: Build and verify Arabic and English app UI without signing
+        script: |
+          set -euo pipefail
+          python3 mikshat/tests/field-features/run_native.py --production build/field-verification
+    artifacts:
+      - build/field-metal-preflight/*.json
+      - build/field-metal-preflight/*.log
+      - build/field-verification/*.json
+      - build/field-verification/*.log
+      - build/field-verification/**/*.json
+      - build/field-verification/**/*.jsonl
+      - build/field-verification/**/*.log
+      - build/field-verification/**/field-images/*.png
+      - build/field-verification/**/field-images/manifest.json
+
   mikshat-ios-simulator:
     name: Mikshat iOS - first simulator build
     instance_type: mac_mini_m2

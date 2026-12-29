@@ -16,6 +16,8 @@ final class MikshatSatelliteController {
   private weak var mapErrorAlert: UIAlertController?
   private var enabled: Bool { UserDefaults.standard.bool(forKey: "mikshat_satellite_enabled") }
 
+  func toggleFromMenu() { apply(!enabled) }
+
   func install(in view: UIView) {
     guard button == nil else { return }
     let button = UIButton(type: .system)
