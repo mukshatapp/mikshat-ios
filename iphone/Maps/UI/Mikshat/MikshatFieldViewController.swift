@@ -100,8 +100,9 @@ final class MikshatFieldViewController: UITableViewController {
         self.catalogue = catalogue
         // A catalogue alone cannot certify an unpublished online/SQLite delivery contract.
         self.status = L("mikshat_seasonal_delivery_pending")
-        for region in catalogue.regions where await MikshatSeasonalSource.shared.installed(region) {
-          self.installed.insert(region.id)
+        for region in catalogue.regions {
+          guard !Task.isCancelled else { return }
+          if await MikshatSeasonalSource.shared.installed(region) { self.installed.insert(region.id) }
         }
         self.tableView.reloadData()
       } catch {

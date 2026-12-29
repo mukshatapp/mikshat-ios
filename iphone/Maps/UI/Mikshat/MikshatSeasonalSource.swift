@@ -1,5 +1,9 @@
 import Foundation
+#if canImport(CryptoKit)
 import CryptoKit
+#elseif os(Linux)
+import CFieldCrypto
+#endif
 import SQLite3
 
 struct MikshatSpringRegion {
@@ -59,11 +63,31 @@ struct MikshatSpringCatalogue {
 enum MikshatPreparedPackage {
   static func sha256(file: URL) throws -> String {
     let handle = try FileHandle(forReadingFrom: file); defer { try? handle.close() }
+    #if canImport(CryptoKit)
     var digest = SHA256()
+    #else
+    guard let digest = EVP_MD_CTX_new() else { throw MikshatFieldError.invalidData }
+    defer { EVP_MD_CTX_free(digest) }
+    guard EVP_DigestInit_ex(digest, EVP_sha256(), nil) == 1 else { throw MikshatFieldError.invalidData }
+    #endif
     while let data = try handle.read(upToCount: 65_536), !data.isEmpty {
-      try Task.checkCancellation(); digest.update(data: data)
+      try Task.checkCancellation()
+      #if canImport(CryptoKit)
+      digest.update(data: data)
+      #else
+      let updated = data.withUnsafeBytes { EVP_DigestUpdate(digest, $0.baseAddress, $0.count) }
+      guard updated == 1 else { throw MikshatFieldError.invalidData }
+      #endif
     }
+    #if canImport(CryptoKit)
     return digest.finalize().map { String(format: "%02x", $0) }.joined()
+    #else
+    var bytes = [UInt8](repeating: 0, count: 32)
+    var count: UInt32 = 0
+    let status = bytes.withUnsafeMutableBufferPointer { EVP_DigestFinal_ex(digest, $0.baseAddress, &count) }
+    guard status == 1, count == 32 else { throw MikshatFieldError.invalidData }
+    return bytes.map { String(format: "%02x", $0) }.joined()
+    #endif
   }
 
   static func validateManifest(_ data: Data, region: MikshatSpringRegion, asOf: String) throws -> [String: Any] {
@@ -96,6 +120,7 @@ enum MikshatPreparedPackage {
     guard sqlite3_open_v2(file.path, &database, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nil) == SQLITE_OK,
           let database else { if let database { sqlite3_close(database) }; throw MikshatFieldError.invalidData }
     defer { sqlite3_close(database) }
+    sqlite3_progress_handler(database, 10_000, { _ in Task.isCancelled ? 1 : 0 }, nil)
     func rows(_ sql: String) throws -> [[String]] {
       var statement: OpaquePointer?
       guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
@@ -130,6 +155,12 @@ enum MikshatPreparedPackage {
         throw MikshatFieldError.invalidData
       }
     }
+    var decoded: [String: Any] = [:]
+    for (key, value) in values {
+      decoded[key] = (try? JSONSerialization.jsonObject(with: Data(value.utf8), options: [.fragmentsAllowed])) ?? value
+    }
+    try MikshatSeasonalPolicy.validate(decoded)
+    guard decoded["bounds"] as? [Double] == region.bounds else { throw MikshatFieldError.invalidData }
     // Package generation is derived from the file hash and belongs to the external
     // manifest/receipt. Requiring it inside the hashed SQLite file creates a hash cycle.
   }
@@ -162,7 +193,11 @@ actor MikshatSeasonalSource {
     let task = Task {
       let fm = FileManager.default
       let root = try Self.storageDirectory()
+      #if os(Linux)
+      let free = try root.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity.map(Int64.init)
+      #else
       let free = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
+      #endif
       guard let free, free > region.bytes + 32 * 1024 * 1024 else { throw CocoaError(.fileWriteOutOfSpace) }
       let manifestData = try await MikshatFieldRequest.load(region.manifestURL, maximum: 32_768, mimeTypes: ["application/json"])
       let manifest = try MikshatPreparedPackage.validateManifest(manifestData, region: region, asOf: asOf)

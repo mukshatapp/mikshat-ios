@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 // A package never becomes a Data buffer. Cancellation closes only this staging file.
 final class MikshatFieldDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {

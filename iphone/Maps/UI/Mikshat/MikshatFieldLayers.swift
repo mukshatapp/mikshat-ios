@@ -86,6 +86,9 @@ final class MikshatFieldLayers: NSObject {
   private var bitmaps: [Tile: CALayer] = [:]
   private var requests: [Tile: Task<Void, Never>] = [:]
   private var failures: [Tile: Date] = [:]
+  private var springTask: Task<Void, Never>?
+  private var springChecked = Date.distantPast
+  private var springStatus = L("mikshat_seasonal_waiting")
 
   func install(in parent: UIView) {
     guard drawing == nil, let map = MapViewController.shared() else { return }
@@ -124,6 +127,7 @@ final class MikshatFieldLayers: NSObject {
   func pause() {
     timer?.invalidate(); timer = nil
     sourceTask?.cancel(); sourceTask = nil
+    springTask?.cancel(); springTask = nil
     requests.values.forEach { $0.cancel() }; requests.removeAll()
     bitmaps.values.forEach { $0.removeFromSuperlayer() }; bitmaps.removeAll(); wanted.removeAll()
     drawing?.isHidden = true; credits?.isHidden = true
@@ -140,10 +144,15 @@ final class MikshatFieldLayers: NSObject {
     let water = MikshatFieldPreferences.enabled("water")
     let recent = water && MikshatFieldPreferences.enabled("recent")
     let historical = water && MikshatFieldPreferences.enabled("historical")
+    let spring = MikshatFieldPreferences.enabled("spring")
     drawing.isHidden = !(recent || historical)
-    credits?.isHidden = !(recent || historical)
+    credits?.isHidden = !(recent || historical || spring)
     if recent, sourceTask == nil, Date().timeIntervalSince(sourceChecked) > 24 * 60 * 60 { loadSource() }
     var labels: [String] = []
+    if spring {
+      labels.append(springStatus)
+      if springTask == nil, Date().timeIntervalSince(springChecked) >= 30 * 60 { checkSpringSource() }
+    } else { springTask?.cancel(); springTask = nil }
     if recent {
       labels.append(source.map { "NASA GIBS • \($0.identifier) • \($0.date)" } ?? L("mikshat_water_source_unavailable"))
     }
@@ -159,13 +168,15 @@ final class MikshatFieldLayers: NSObject {
     CATransaction.begin(); CATransaction.setDisableActions(true)
     for (tile, layer) in bitmaps { position(layer, tile: tile) }
     CATransaction.commit()
-    for tile in visible.sorted(by: { $0.key < $1.key }) where requests.count < 4 && bitmaps[tile] == nil {
+    failures = failures.filter { $0.value > Date() }
+    for tile in visible.sorted(by: { $0.key < $1.key }) where requests.count < 4 && requests[tile] == nil && bitmaps[tile] == nil {
       if let deadline = failures[tile], deadline > Date() { continue }
       guard let url = address(tile) else { continue }
       requests[tile] = Task { [weak self] in
         do {
           let body = try await MikshatFieldTileCache.shared.data(url: url, key: tile.key)
-          guard !Task.isCancelled, let self, self.wanted.contains(tile), let image = UIImage(data: body)?.cgImage else { return }
+          guard !Task.isCancelled, let self, self.wanted.contains(tile) else { return }
+          guard let image = UIImage(data: body)?.cgImage else { throw MikshatFieldError.invalidData }
           let layer = CALayer(); layer.anchorPoint = .zero; layer.position = .zero
           layer.bounds = CGRect(x: 0, y: 0, width: 1, height: 1)
           layer.contents = image; layer.opacity = 0.34
@@ -176,6 +187,22 @@ final class MikshatFieldLayers: NSObject {
           self.requests[tile] = nil; self.failures[tile] = Date().addingTimeInterval(60)
         }
       }
+    }
+  }
+
+  private func checkSpringSource() {
+    springChecked = Date()
+    springTask = Task { [weak self] in
+      do {
+        _ = try await MikshatSeasonalSource.shared.refresh()
+        guard !Task.isCancelled, let self else { return }
+        self.springStatus = L("mikshat_seasonal_delivery_pending")
+      } catch {
+        guard !Task.isCancelled, let self else { return }
+        self.springStatus = L("mikshat_seasonal_waiting")
+      }
+      self?.springTask = nil
+      self?.tick()
     }
   }
 
