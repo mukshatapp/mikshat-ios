@@ -1,8 +1,10 @@
+@MainActor
 protocol BottomMenuPresenterProtocol: UITableViewDelegate, UITableViewDataSource {
   func onClosePressed()
   func cellToHighlightIndexPath() -> IndexPath?
 }
 
+@MainActor
 class BottomMenuPresenter: NSObject {
   enum CellType: Int, CaseIterable {
     case addPlace

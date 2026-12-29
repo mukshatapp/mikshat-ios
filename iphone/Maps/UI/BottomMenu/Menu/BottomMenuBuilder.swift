@@ -1,3 +1,4 @@
+@MainActor
 @objc class BottomMenuBuilder: NSObject {
   @objc static func buildMenu(mapViewController: MapViewController,
                               controlsManager: MWMMapViewControlsManager,
