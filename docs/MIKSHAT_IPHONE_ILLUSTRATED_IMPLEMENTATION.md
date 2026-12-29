@@ -45,4 +45,37 @@ flood layers, their actual dates, PNG templates and Level9 matrix sets.
 4. Extend the existing Qibla screen with local Umm al-Qura prayers/calendar and optional date synchronization.
 5. Wire the existing More menu, run native build/UI checks where available, and record actual evidence and remaining limits.
 
-No marketing version, identity, signing, production cloud service, TestFlight or App Store deployment is changed.
+The user subsequently requested a newer release. App and widget marketing versions
+are now 4.6.26; the latest observed successful IPA is 4.6.25 (63). The signed workflow
+selects a new increasing build number at archive time rather than assuming a number
+is free. Bundle IDs, signing, production services and user data are preserved.
+No TestFlight or App Store deployment has run.
+
+## Current verification and remaining work
+
+The existing weather suite and 9 localization-tool tests passed locally. The 83
+Python tests of the existing native-test harness passed; their mocked Xcode output
+is not native execution evidence. The new standalone Swift suite passed all 50
+prayer/calendar/Qibla and 20 wind parity cases and the seasonal-policy, URL,
+connectivity, area-boundary and recorded-GIBS cases. A second executable passed
+streaming SHA-256, SQLite integrity/policy and bad-file preservation checks against
+explicit test fixtures. No production seasonal package has been validated.
+
+Real NASA and JRC tile requests both returned HTTP 200 and PNG data. These establish
+source connectivity, not pixels rendered by the iPhone app. New Swift syntax and
+generated localizations were checked. macOS build, UIKit screenshots, overlay/label
+visibility, sensors and physical-device verification remain unexecuted.
+
+The seasonal source is deliberately a pending state. The live online profile/PNG
+ingestion, complete component membership/search, real SQLite reader compatibility,
+four download states and optional Wi-Fi updates still require the final server
+delivery/readback. Existing V2 data is not activated as seasonal, and no spectral
+processing or farm exclusion is performed on the phone. The package validation
+fixture does not establish the real SQLite metadata schema. Do not claim the spring
+layer or its offline map/search are complete from a catalogue or these fixtures.
+
+GitHub push of the new restart branch was rejected by automatic approval review:
+earlier explicit permission named only `feature/mikshat-outdoor-tools`. No remote
+branch or Codemagic build was created. A new explicit approval naming the restart
+branch is required before using this validation workflow. The subsequent request
+for a newer app version is recorded by the local 4.6.26 version change.
