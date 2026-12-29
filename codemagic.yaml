@@ -18,6 +18,7 @@ workflows:
           bash mikshat/tests/weather-data/run.sh
           bash mikshat/tests/field-features/run.sh
           python3 -m unittest discover -s tools/python/mikshat -p 'test_*.py'
+          python3 -m unittest discover -s mikshat/tests/field-features -p 'test_*.py'
       - name: Check the existing Xcode Metal target
         script: |
           set -euo pipefail

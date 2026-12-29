@@ -1,0 +1,78 @@
+"""Control-flow fixtures only; these files are never delivered as screenshots."""
+
+import json
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import run_native as gate
+
+
+class NativeEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.container = self.root / "container"
+        source = self.container / "Documents/field-native-images"
+        source.mkdir(parents=True)
+        for number in range(28):
+            name = "ar-parser-fixture-" + str(number) + ".png"
+            (source / name).write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0" * 8 + struct.pack(">II", 1170, 2532) + b"\0" * 5000)
+            metadata = {"schema": "mikshat-field-uikit-capture-v1", "file": name, "language": "ar",
+                        "pointWidth": 390, "pointHeight": 844, "scale": 3,
+                        "pixelWidth": 1170, "pixelHeight": 2532}
+            (source / (name + ".json")).write_text(json.dumps(metadata))
+        self.destination = self.root / "evidence"
+        self.profile = self.destination / "phone-ar"
+        self.profile.mkdir(parents=True)
+        self.run = {"id": "phone-ar", "language": "ar", "family": "phone"}
+        self.base = {"passed": True, "profile": "phone-ar", "language": "ar", "family": "phone"}
+        self.evaluator = patch.object(gate, "original_evaluate_mode", side_effect=lambda *a, **k: dict(self.base))
+        self.evaluator.start()
+        self.addCleanup(self.evaluator.stop)
+
+    def collect(self):
+        def native_profile(*args):
+            result = gate.native.evaluate_mode("automatic", self.profile, 0, False, True,
+                                               language="ar", profile="phone-ar", family="phone")
+            self.assertNotIn("fieldNativeImages", result)
+            self.assertTrue(result["passed"])
+            return result
+
+        response = subprocess.CompletedProcess([], 0, stdout=str(self.container), stderr="")
+        with patch.object(gate, "original_run_profile", side_effect=native_profile), \
+                patch.object(gate.subprocess, "run", return_value=response):
+            return gate.run_profile(self.run, "fixture-simulator", self.destination, None, None, None, True, [])
+
+    def reevaluate(self):
+        return gate.native.evaluate_mode("automatic", self.profile, 0, False, True,
+                                         language="ar", profile="phone-ar", family="phone")
+
+    def test_captured_result_matches_independent_aggregation(self):
+        saved = self.collect()
+        self.assertTrue(saved["passed"])
+        self.assertEqual(len(saved["fieldNativeImages"]["images"]), 28)
+        self.assertEqual(saved, self.reevaluate())
+        self.assertEqual(saved, json.loads((self.profile / "summary.json").read_text()))
+
+    def test_missing_capture_fails_even_after_a_saved_pass(self):
+        saved = self.collect()
+        next((self.profile / "field-images").glob("*.png")).unlink()
+        checked = self.reevaluate()
+        self.assertFalse(checked["passed"])
+        self.assertNotEqual(saved, checked)
+        self.assertEqual(len(checked["fieldNativeImages"]["images"]), 27)
+
+    def test_modified_capture_metadata_fails_aggregation(self):
+        saved = self.collect()
+        path = next((self.profile / "field-images").glob("*.png.json"))
+        metadata = json.loads(path.read_text())
+        metadata["language"] = "en"
+        path.write_text(json.dumps(metadata))
+        checked = self.reevaluate()
+        self.assertFalse(checked["passed"])
+        self.assertNotEqual(saved, checked)

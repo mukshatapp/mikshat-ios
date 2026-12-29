@@ -43,8 +43,8 @@ class BottomMenuPresenter: NSObject {
     countryId = mapsStorage.countryForViewportCenter()
     shouldUpdateMapToContribute =
       !(MWMNavigationDashboardManager.shared().state == .closed &&
-        FrameworkHelper.canEditMapAtViewportCenter() &&
-        countryId != nil)
+        countryId != nil &&
+        FrameworkHelper.canEditMapAtViewportCenter())
     super.init()
   }
 

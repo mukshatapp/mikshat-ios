@@ -27,37 +27,68 @@ native.PRODUCTION_CASES = dict(native.PRODUCTION_CASES, MikshatFieldFeatureTests
     "testFieldTextContrastInLightAndDarkAppearances",
 ))
 original_run_profile = native.run_profile
+original_evaluate_mode = native.evaluate_mode
+collecting_images = False
+
+
+def image_manifest(directory, language, profile):
+    records = []
+    for path in sorted(directory.glob(language + "-*.png")):
+        try:
+            records.append(inspect(path, language))
+        except (ValueError, OSError, KeyError):
+            continue
+    return {"profile": profile, "images": records,
+            "scope": "Actual UIKit production views in the native app-hosted test; component sizes, not physical rotation. Source-pending views contain no invented observations.",
+            "requiredImageCount": 28}
+
+
+def add_image_evidence(result, directory, language, profile):
+    manifest = image_manifest(directory / "field-images", language, profile)
+    result["fieldNativeImages"] = manifest
+    result["passed"] = result["passed"] and len(manifest["images"]) == 28
+    return result
+
+
+def evaluate_mode(mode, directory, status, timed_out, production=False, language="ar", profile=None, family="phone"):
+    result = original_evaluate_mode(mode, directory, status, timed_out, production,
+                                    language=language, profile=profile, family=family)
+    # The sequential runner first evaluates XCTest, then copies its captures.
+    # Aggregation must independently re-evaluate those captures as well.
+    if production and not collecting_images:
+        result = add_image_evidence(result, directory, language, profile)
+    return result
 
 
 def run_profile(run, udid, destination, derived, plan, app, production, timings):
-    result = original_run_profile(run, udid, destination, derived, plan, app, production, timings)
+    global collecting_images
+    collecting_images = True
+    try:
+        result = original_run_profile(run, udid, destination, derived, plan, app, production, timings)
+    finally:
+        collecting_images = False
     directory = destination / run["id"] / "field-images"
     directory.mkdir(parents=True, exist_ok=True)
     completed = subprocess.run(["xcrun", "simctl", "get_app_container", udid, native.BUNDLE, "data"],
                                capture_output=True, text=True, timeout=20)
-    records = []
     if completed.returncode == 0:
         source = Path(completed.stdout.strip()) / "Documents/field-native-images"
         if source.is_dir():
             for path in sorted(source.glob(run["language"] + "-*.png")):
                 try:
-                    record = inspect(path, run["language"])
+                    inspect(path, run["language"])
                 except (ValueError, OSError, KeyError):
                     continue
                 shutil.copy2(path, directory / path.name)
                 shutil.copy2(path.with_name(path.name + ".json"), directory / (path.name + ".json"))
-                records.append(record)
-    manifest = {"profile": run["id"], "images": records,
-                "scope": "Actual UIKit production views in the native app-hosted test; component sizes, not physical rotation. Source-pending views contain no invented observations.",
-                "requiredImageCount": 28}
-    (directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    result["fieldNativeImages"] = manifest
-    if len(records) != 28:
-        result["passed"] = False
+    result = add_image_evidence(result, destination / run["id"], run["language"], run["id"])
+    (directory / "manifest.json").write_text(json.dumps(result["fieldNativeImages"], indent=2) + "\n")
+    (directory.parent / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
 
 
 native.run_profile = run_profile
+native.evaluate_mode = evaluate_mode
 
 if __name__ == "__main__":
     native.main()

@@ -330,7 +330,11 @@ using namespace storage;
 
 - (nullable NSString *)countryForViewportCenter
 {
+  if (IsFrameworkDestroyed())
+    return nil;
   auto & f = GetFramework();
+  if (!f.GetDrapeEngine())
+    return nil;
   auto const country = f.GetCountryInfoGetter().GetRegionCountryId(f.GetViewportCenter());
   if (!IsCountryIdValid(country))
     return nil;

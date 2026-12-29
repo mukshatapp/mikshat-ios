@@ -63,8 +63,12 @@ explicit test fixtures. No production seasonal package has been validated.
 
 Real NASA and JRC tile requests both returned HTTP 200 and PNG data. These establish
 source connectivity, not pixels rendered by the iPhone app. New Swift syntax and
-generated localizations were checked. macOS build, UIKit screenshots, overlay/label
-visibility, sensors and physical-device verification remain unexecuted.
+generated localizations were checked. Xcode 27.0 subsequently built the unsigned
+app successfully at `10c63322`. Its native run produced 64 UIKit component images
+(16 per locale/device profile), but the More-menu case crashed in every profile
+before its remaining captures. These are partial evidence, not a successful UI
+verification. Overlay/label visibility, sensors and physical-device verification
+remain unexecuted.
 
 The seasonal source is deliberately a pending state. The live online profile/PNG
 ingestion, complete component membership/search, real SQLite reader compatibility,
@@ -86,6 +90,17 @@ cached screen's `GtoP` and `PtoP3d`, matching the inverse path in `P3dtoG`.
 All nine existing `screen_test.cpp` cases passed locally using the real ScreenBase
 and angle implementations with a test registration/assertion adapter. This Linux
 check is not an iOS build or a full CMake test run.
-UIKit tests and captures did not execute in that failed build. A new native run is
-required for the corrected source; no successful UI result is inferred from the
-preparation checks. A subsequent seasonal catalogue probe returned HTTP 404.
+UIKit tests and captures did not execute in that first failed build. The following
+native compiler run exposed main-actor boundaries in the existing bottom menu;
+its builder, presenter and protocol now share the main actor.
+
+The compiled run at `10c63322` reached all four locale/device profiles. The More-menu
+case asked for the viewport center while the UIKit-only test host intentionally
+had no renderer. The nullable storage bridge now returns no country before renderer
+startup, and editability is queried only when a country is available. The core
+viewport assertion remains intact. The capture extension also revalidates its
+images during final aggregation, so the saved result and the independently checked
+native evidence contain the same fields. Eight capture/control-flow Python tests
+and all 83 existing harness tests pass; these use mocks and are not new UIKit runs.
+A new native run is required for these fixes. The seasonal catalogue still returns
+HTTP 404 and has not been activated.
