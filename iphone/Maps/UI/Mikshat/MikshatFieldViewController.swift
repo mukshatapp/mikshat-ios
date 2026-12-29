@@ -74,11 +74,27 @@ final class MikshatFieldViewController: UITableViewController {
     view.backgroundColor = .systemGroupedBackground; view.tintColor = MikshatFieldAppearance.accent
     tableView.rowHeight = UITableView.automaticDimension; tableView.estimatedRowHeight = 70
     tableView.accessibilityIdentifier = "mikshat.field.\(mode)"
-    navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
-    navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .refresh, target: self, action: #selector(refreshSource))
-    navigationItem.leftBarButtonItem?.tintColor = MikshatFieldAppearance.accent
-    navigationItem.rightBarButtonItem?.tintColor = MikshatFieldAppearance.accent
+    navigationItem.leftBarButtonItem = navigationButton(symbol: "xmark", label: "close", identifier: "close", action: #selector(close))
+    navigationItem.rightBarButtonItem = navigationButton(symbol: "arrow.clockwise", label: "refresh", identifier: "refresh", action: #selector(refreshSource))
     readSource()
+  }
+
+  private func navigationButton(symbol: String, label: String, identifier: String, action: Selector) -> UIBarButtonItem {
+    let button = UIButton(type: .system)
+    var configuration = UIButton.Configuration.plain()
+    configuration.image = UIImage(systemName: symbol)
+    configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
+    configuration.baseForegroundColor = MikshatFieldAppearance.accent
+    button.configuration = configuration
+    button.accessibilityLabel = L(label)
+    button.accessibilityIdentifier = "mikshat.field." + identifier
+    button.addTarget(self, action: action, for: .touchUpInside)
+    button.translatesAutoresizingMaskIntoConstraints = false
+    NSLayoutConstraint.activate([
+      button.widthAnchor.constraint(equalToConstant: 44),
+      button.heightAnchor.constraint(equalToConstant: 44),
+    ])
+    return UIBarButtonItem(customView: button)
   }
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)

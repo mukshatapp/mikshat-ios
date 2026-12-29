@@ -72,8 +72,11 @@ final class MikshatFieldFeatureTests: XCTestCase {
           let background = try XCTUnwrap(content.view.backgroundColor).resolvedColor(with: content.traitCollection)
           for item in [content.navigationItem.leftBarButtonItem, content.navigationItem.rightBarButtonItem] {
             let button = try XCTUnwrap(item)
-            let tint = try XCTUnwrap(button.tintColor).resolvedColor(with: content.traitCollection)
-            XCTAssertGreaterThanOrEqual(contrast(tint, background), 4.5, name)
+            let control = try XCTUnwrap(button.customView as? UIButton)
+            XCTAssertGreaterThanOrEqual(control.bounds.width, 44)
+            XCTAssertGreaterThanOrEqual(control.bounds.height, 44)
+            XCTAssertFalse(control.accessibilityLabel?.isEmpty ?? true)
+            try assertVisibleNavigationSymbol(control, background: background, name: name)
           }
         }
         let suffix = size.width > size.height ? "landscape" : "portrait"
@@ -134,6 +137,33 @@ final class MikshatFieldFeatureTests: XCTestCase {
       let background = UIColor.secondarySystemBackground.resolvedColor(with: traits)
       XCTAssertGreaterThanOrEqual(contrast(foreground, background), 4.5)
     }
+  }
+
+  @MainActor
+  private func assertVisibleNavigationSymbol(_ button: UIButton, background: UIColor, name: String) throws {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1; format.opaque = true
+    let image = UIGraphicsImageRenderer(bounds: button.bounds, format: format).image { context in
+      background.setFill(); context.fill(button.bounds)
+      button.layer.render(in: context.cgContext)
+    }
+    let cgImage = try XCTUnwrap(image.cgImage)
+    let width = cgImage.width, height = cgImage.height
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    try pixels.withUnsafeMutableBytes { bytes in
+      let bitmap = try XCTUnwrap(CGContext(data: bytes.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: width * 4,
+                                          space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue))
+      bitmap.draw(cgImage, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+    }
+    var visiblePixels = 0
+    for offset in stride(from: 0, to: pixels.count, by: 4) {
+      let color = UIColor(red: CGFloat(pixels[offset]) / 255, green: CGFloat(pixels[offset + 1]) / 255,
+                          blue: CGFloat(pixels[offset + 2]) / 255, alpha: 1)
+      if contrast(color, background) >= 4.5 { visiblePixels += 1 }
+    }
+    XCTAssertGreaterThanOrEqual(visiblePixels, 20, "Rendered navigation symbol must contrast with the background: \(name)")
   }
 
   @MainActor
