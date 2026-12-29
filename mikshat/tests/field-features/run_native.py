@@ -9,6 +9,8 @@ import struct
 import subprocess
 import sys
 
+from native_images import inspect
+
 
 ROOT = Path(__file__).resolve().parents[3]
 HARNESS = ROOT / "mikshat/tests/update-native"
@@ -38,14 +40,13 @@ def run_profile(run, udid, destination, derived, plan, app, production, timings)
         source = Path(completed.stdout.strip()) / "Documents/field-native-images"
         if source.is_dir():
             for path in sorted(source.glob(run["language"] + "-*.png")):
-                body = path.read_bytes()
-                if body[:8] != b"\x89PNG\r\n\x1a\n" or len(body) < 5000:
-                    continue
-                width, height = struct.unpack(">II", body[16:24])
-                if (width, height) not in ((390, 844), (844, 390)):
+                try:
+                    record = inspect(path, run["language"])
+                except (ValueError, OSError, KeyError):
                     continue
                 shutil.copy2(path, directory / path.name)
-                records.append({"file": path.name, "width": width, "height": height, "bytes": len(body)})
+                shutil.copy2(path.with_name(path.name + ".json"), directory / (path.name + ".json"))
+                records.append(record)
     manifest = {"profile": run["id"], "images": records,
                 "scope": "Actual UIKit production views in the native app-hosted test; component sizes, not physical rotation. Source-pending views contain no invented observations.",
                 "requiredImageCount": 28}

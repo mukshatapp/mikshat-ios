@@ -155,7 +155,15 @@ final class MikshatFieldFeatureTests: XCTestCase {
       .appendingPathComponent("field-native-images", isDirectory: true)
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     let language = Bundle.main.preferredLocalizations.first ?? "unknown"
-    try data.write(to: root.appendingPathComponent(language + "-" + name + ".png"), options: [.atomic])
+    let filename = language + "-" + name + ".png"
+    try data.write(to: root.appendingPathComponent(filename), options: [.atomic])
+    let pixels = try XCTUnwrap(image.cgImage)
+    let metadata: [String: Any] = ["schema": "mikshat-field-uikit-capture-v1", "file": filename,
+                                  "language": language, "pointWidth": image.size.width,
+                                  "pointHeight": image.size.height, "scale": image.scale,
+                                  "pixelWidth": pixels.width, "pixelHeight": pixels.height]
+    try JSONSerialization.data(withJSONObject: metadata, options: [.sortedKeys])
+      .write(to: root.appendingPathComponent(filename + ".json"), options: [.atomic])
     let attachment = XCTAttachment(image: image)
     attachment.name = language + "-" + name + "-actual-uikit"
     attachment.lifetime = .keepAlways; add(attachment)
