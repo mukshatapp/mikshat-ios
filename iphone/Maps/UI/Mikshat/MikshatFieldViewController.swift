@@ -47,8 +47,9 @@ enum MikshatFieldMenu {
   }
 }
 
-final class MikshatFieldViewController: UITableViewController {
+final class MikshatFieldViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
   enum Mode { case source, downloads, search }
+  private let tableView = UITableView(frame: .zero, style: .insetGrouped)
   private let mode: Mode
   private var catalogue: MikshatSpringCatalogue?
   private var status = L("mikshat_seasonal_waiting")
@@ -64,7 +65,7 @@ final class MikshatFieldViewController: UITableViewController {
   private var waterResults: [MikshatWaterSearch.Hit] = []
   private var searchStatus = ""
 
-  init(mode: Mode) { self.mode = mode; super.init(style: .insetGrouped) }
+  init(mode: Mode) { self.mode = mode; super.init(nibName: nil, bundle: nil) }
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
@@ -72,14 +73,42 @@ final class MikshatFieldViewController: UITableViewController {
     super.viewDidLoad()
     title = L(mode == .downloads ? "mikshat_spring_downloads" : (mode == .search ? "mikshat_field_search" : "mikshat_spring_source"))
     view.backgroundColor = .systemGroupedBackground; view.tintColor = MikshatFieldAppearance.accent
+    tableView.dataSource = self; tableView.delegate = self
+    tableView.backgroundColor = .systemGroupedBackground
     tableView.rowHeight = UITableView.automaticDimension; tableView.estimatedRowHeight = 70
     tableView.accessibilityIdentifier = "mikshat.field.\(mode)"
-    navigationItem.leftBarButtonItem = navigationButton(symbol: "xmark", label: "close", identifier: "close", action: #selector(close))
-    navigationItem.rightBarButtonItem = navigationButton(symbol: "arrow.clockwise", label: "refresh", identifier: "refresh", action: #selector(refreshSource))
+    let titleLabel = UILabel()
+    titleLabel.text = title; titleLabel.font = .preferredFont(forTextStyle: .title2)
+    titleLabel.adjustsFontForContentSizeCategory = true; titleLabel.numberOfLines = 0
+    titleLabel.textAlignment = .center; titleLabel.accessibilityTraits.insert(.header)
+    let header = UIStackView(arrangedSubviews: [
+      headerButton(symbol: "xmark", label: "close", identifier: "close", action: #selector(close)),
+      titleLabel,
+      headerButton(symbol: "arrow.clockwise", label: "refresh", identifier: "refresh", action: #selector(refreshSource)),
+    ])
+    header.alignment = .center; header.spacing = 8
+    header.translatesAutoresizingMaskIntoConstraints = false
+    tableView.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(header); view.addSubview(tableView)
+    NSLayoutConstraint.activate([
+      header.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+      header.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+      header.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+      tableView.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 8),
+      tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+    ])
+    navigationController?.setNavigationBarHidden(true, animated: false)
     readSource()
   }
 
-  private func navigationButton(symbol: String, label: String, identifier: String, action: Selector) -> UIBarButtonItem {
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    navigationController?.setNavigationBarHidden(true, animated: false)
+  }
+
+  private func headerButton(symbol: String, label: String, identifier: String, action: Selector) -> UIButton {
     let button = UIButton(type: .system)
     var configuration = UIButton.Configuration.plain()
     configuration.image = UIImage(systemName: symbol)
@@ -94,7 +123,7 @@ final class MikshatFieldViewController: UITableViewController {
       button.widthAnchor.constraint(equalToConstant: 44),
       button.heightAnchor.constraint(equalToConstant: 44),
     ])
-    return UIBarButtonItem(customView: button)
+    return button
   }
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
@@ -132,8 +161,8 @@ final class MikshatFieldViewController: UITableViewController {
     }
   }
 
-  override func numberOfSections(in tableView: UITableView) -> Int { mode == .search ? 4 : 3 }
-  override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+  func numberOfSections(in tableView: UITableView) -> Int { mode == .search ? 4 : 3 }
+  func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
     if section == 0 { return 1 }
     if mode == .search {
       if section == 1 { return 7 }
@@ -143,13 +172,13 @@ final class MikshatFieldViewController: UITableViewController {
     if section == 1 { return mode == .downloads ? (catalogue?.regions.count ?? 0) + 1 : 3 }
     return 1
   }
-  override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+  func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
     if section == 0 { return "Sentinel-2 • 100 m" }
     if mode == .search { return L(section == 1 ? "mikshat_field_search_options" : (section == 2 ? "mikshat_water_recent" : "mikshat_field_results")) }
     return L(section == 1 ? "mikshat_spring_downloads" : "mikshat_field_update_policy")
   }
 
-  override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+  func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
     cell.textLabel?.font = .preferredFont(forTextStyle: .body); cell.textLabel?.numberOfLines = 0
     cell.detailTextLabel?.font = .preferredFont(forTextStyle: .caption1); cell.detailTextLabel?.numberOfLines = 0
@@ -211,7 +240,7 @@ final class MikshatFieldViewController: UITableViewController {
     }
   }
 
-  override func tableView(_ tableView: UITableView, didSelectRowAt path: IndexPath) {
+  func tableView(_ tableView: UITableView, didSelectRowAt path: IndexPath) {
     tableView.deselectRow(at: path, animated: true)
     if mode == .search {
       if path.section == 1 {

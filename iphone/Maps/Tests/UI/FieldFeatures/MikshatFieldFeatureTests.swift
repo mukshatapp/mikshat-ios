@@ -70,13 +70,14 @@ final class MikshatFieldFeatureTests: XCTestCase {
         if let navigation = controller as? UINavigationController {
           let content = try XCTUnwrap(navigation.topViewController)
           let background = try XCTUnwrap(content.view.backgroundColor).resolvedColor(with: content.traitCollection)
-          for item in [content.navigationItem.leftBarButtonItem, content.navigationItem.rightBarButtonItem] {
-            let button = try XCTUnwrap(item)
-            let control = try XCTUnwrap(button.customView as? UIButton)
+          XCTAssertTrue(navigation.isNavigationBarHidden)
+          for identifier in ["mikshat.field.close", "mikshat.field.refresh"] {
+            let control = try XCTUnwrap(descendants(content.view).compactMap { $0 as? UIButton }
+              .first { $0.accessibilityIdentifier == identifier })
             XCTAssertGreaterThanOrEqual(control.bounds.width, 44)
             XCTAssertGreaterThanOrEqual(control.bounds.height, 44)
             XCTAssertFalse(control.accessibilityLabel?.isEmpty ?? true)
-            try assertVisibleNavigationSymbol(control, background: background, name: name)
+            try assertVisibleNavigationSymbol(control, in: content.view, background: background, name: name)
           }
         }
         let suffix = size.width > size.height ? "landscape" : "portrait"
@@ -140,12 +141,15 @@ final class MikshatFieldFeatureTests: XCTestCase {
   }
 
   @MainActor
-  private func assertVisibleNavigationSymbol(_ button: UIButton, background: UIColor, name: String) throws {
+  private func assertVisibleNavigationSymbol(_ button: UIButton, in root: UIView, background: UIColor, name: String) throws {
+    let frame = button.convert(button.bounds, to: root)
+    XCTAssertTrue(root.bounds.contains(frame), "The complete touch target must remain visible: \(name)")
     let format = UIGraphicsImageRendererFormat()
     format.scale = 1; format.opaque = true
     let image = UIGraphicsImageRenderer(bounds: button.bounds, format: format).image { context in
       background.setFill(); context.fill(button.bounds)
-      button.layer.render(in: context.cgContext)
+      context.cgContext.translateBy(x: -frame.minX, y: -frame.minY)
+      root.layer.render(in: context.cgContext)
     }
     let cgImage = try XCTUnwrap(image.cgImage)
     let width = cgImage.width, height = cgImage.height

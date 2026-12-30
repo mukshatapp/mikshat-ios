@@ -39,6 +39,7 @@ workflows:
       - build/field-verification/**/*.json
       - build/field-verification/**/*.jsonl
       - build/field-verification/**/*.log
+      - build/field-verification/**/*.txt
       - build/field-verification/**/field-images/*.png
       - build/field-verification/**/field-images/manifest.json
 
