@@ -112,7 +112,7 @@ workflows:
       - build/Mikshat-Build.xcresult
 
   mikshat-ios-testflight:
-    name: Mikshat iOS - signed IPA (manual distribution)
+    name: Mikshat iOS - signed TestFlight build
     instance_type: mac_mini_m2
     max_build_duration: 120
     integrations:
@@ -159,8 +159,10 @@ workflows:
       - name: Verify Arabic and English features before TestFlight upload
         script: |
           set -euo pipefail
+          bash mikshat/tests/field-features/run.sh
+          python3 -m unittest discover -s mikshat/tests/field-features -p 'test_*.py'
           python3 -m unittest discover -s mikshat/tests/update-native -p 'test_*.py'
-          python3 mikshat/tests/update-native/rotation_diagnostic.py --production build/rotation-verification
+          python3 mikshat/tests/field-features/run_native.py --production build/rotation-verification
           python3 mikshat/tests/update-native/vehicle_routing.py --products build/RotationDiagnosticDerivedData/Build/Products --output-dir build/vehicle-routing-verification
       - name: Apply distribution provisioning profiles
         script: |

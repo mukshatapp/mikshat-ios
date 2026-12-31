@@ -23,3 +23,11 @@ physical iPhone rotation, heading sensors, Metal pixels or live seasonal observa
 
 The supplied illustrations are never used as test output. Signed distribution and
 TestFlight/App Store publishing are outside this validation workflow.
+
+The separate `mikshat-ios-testflight` distribution workflow now runs the same
+calculation/package suite, capture-evidence tests and native extension before its
+existing active-Metal vehicle checks, signing and archive. It requires 170 native
+executions (43 per phone locale, 42 per tablet locale) and all 112 component images.
+Its diagnostics ZIP includes the profile logs, manifests and captures. A successful
+pending-source view does not establish live seasonal data or complete its reader,
+map, search and offline integration. Public App Store submission remains disabled.
