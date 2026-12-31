@@ -31,3 +31,20 @@ executions (43 per phone locale, 42 per tablet locale) and all 112 component ima
 Its diagnostics ZIP includes the profile logs, manifests and captures. A successful
 pending-source view does not establish live seasonal data or complete its reader,
 map, search and offline integration. Public App Store submission remains disabled.
+
+
+Published seasonal source acceptance (2026-12-31): the production reader now
+validates the public V3 online descriptor,13 regional manifests, gzip/SHA256
+bounds, global EPSG6933 membership, JSON-fragment SQLite metadata, capture-age
+limits, mean density and connected area. The checked-in compressed index is a
+dated protocol regression fixture; it is never shipped as a live observation.
+Use MIKSHAT_SEASONAL_READBACK for optional validation of the actual downloaded
+SA-09 package. Source observations are experimental, not field validated.
+
+The signed native gate now adds two cases per profile: actual iOS URLSession
+online tiles/search with four real UIKit search captures, and an optional
+regional install followed by search/tile reads with network use disabled.
+Expected inventory:45phoneAR/45phoneEN/44tabletAR/44tabletEN =178 invocations,
+with32 component PNGs per profile (128 total), plus the existing three
+active-Metal vehicle cases. Physical GPS, compass and map-overlay alignment
+remain device acceptance checks; component captures alone do not prove them.

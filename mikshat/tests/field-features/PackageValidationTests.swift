@@ -16,7 +16,7 @@ struct PackageValidationTests {
     let file = root.appendingPathComponent("candidate.db")
     var database: OpaquePointer?
     require(sqlite3_open(file.path, &database) == SQLITE_OK, "Create test SQLite")
-    require(sqlite3_exec(database, "CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)", nil, nil, nil) == SQLITE_OK, "Metadata schema")
+    require(sqlite3_exec(database, "CREATE TABLE metadata (name TEXT PRIMARY KEY, value TEXT NOT NULL)", nil, nil, nil) == SQLITE_OK, "Metadata schema")
     // This is a transport fixture, not a published seasonal observation package.
     let reference: [String: Any] = ["year": 2026, "from": "2026-08-01", "to": "2026-09-30",
       "reference_months": [8, 9], "reference_scl_classes": [4, 5], "generation": String(repeating: "a", count: 24),
@@ -30,11 +30,12 @@ struct PackageValidationTests {
       "source_resolution_m": 100, "seasonal_comparison": true, "farm_mask_applied": false,
       "farm_urban_mask_applied": false, "urban_mask_applied": true, "manual_exclusions_only": false,
       "mask_classes": [50], "mask_buffer_m": 100, "mask_year": 2021,
-      "landuse_mask_policy": "WORLDCOVER2021_URBAN50_BUFFER100_V1", "seasonal_reference": reference]
+      "landuse_mask_policy": "WORLDCOVER2021_URBAN50_BUFFER100_V1", "seasonal_reference": reference,
+      "feature_grid": ["width": 2, "height": 2, "bounds": [0, 0, 200, 200]],
+      "feature_namespace": String(repeating: "b", count: 24), "connected_components_global": true, "component_connectivity": 8]
     for (key, value) in metadata {
       let text: String
-      if let string = value as? String { text = string }
-      else { text = String(data: try JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys]), encoding: .utf8)! }
+      text = String(data: try JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys]), encoding: .utf8)!
       let sql = "INSERT INTO metadata VALUES ('\(key)', '\(text.replacingOccurrences(of: "'", with: "''"))')"
       require(sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK, "Insert metadata")
     }
@@ -50,6 +51,6 @@ struct PackageValidationTests {
     do { try MikshatPreparedPackage.validateSQLite(file, region: region, manifest: metadata); fatalError("Tampering accepted") }
     catch MikshatFieldError.checksum {}
     require(try String(contentsOf: old, encoding: .utf8) == "previous-user-package", "Previous package preserved")
-    print("PASS: streaming SHA-256 vector, SQLite integrity and seasonal metadata, tampered file rejection, previous package retained. Fixture only; live delivery schema unverified.")
+    print("PASS: streaming SHA-256 vector, SQLite integrity and seasonal metadata, tampered file rejection, previous package retained. JSON-fragment schema matches the published package; fixture is not an observation.")
   }
 }

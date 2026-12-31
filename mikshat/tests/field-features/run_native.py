@@ -22,8 +22,10 @@ native.PRODUCTION_CASES = dict(native.PRODUCTION_CASES, MikshatFieldFeatureTests
     "testWindHUDPreservesZeroAndUnknownDirection",
     "testWeatherCacheCannotMasqueradeAsCurrentOrAnotherLocation",
     "testFloodClassificationDoesNotTreatBlueWaterAsFlood",
-    "testExistingQiblaAndPendingSourceProduceRealUIKitImages",
+    "testExistingQiblaAndSeasonalSourceProduceRealUIKitImages",
     "testMoreMenuAndMapHUDProduceNativeImages",
+    "testPublishedSpringSearchAndTilesProduceRealUIKitImages",
+    "testPublishedOptionalRegionWorksWithNetworkDisabled",
     "testFieldTextContrastInLightAndDarkAppearances",
 ))
 original_run_profile = native.run_profile
@@ -39,14 +41,14 @@ def image_manifest(directory, language, profile):
         except (ValueError, OSError, KeyError):
             continue
     return {"profile": profile, "images": records,
-            "scope": "Actual UIKit production views in the native app-hosted test; component sizes, not physical rotation. Source-pending views contain no invented observations.",
-            "requiredImageCount": 28}
+            "scope": "Actual UIKit production views in the native app-hosted test; component sizes, not physical rotation. Live spring views use the public provider through the production transport; component captures are not physical-device map rendering proof.",
+            "requiredImageCount": 32}
 
 
 def add_image_evidence(result, directory, language, profile):
     manifest = image_manifest(directory / "field-images", language, profile)
     result["fieldNativeImages"] = manifest
-    result["passed"] = result["passed"] and len(manifest["images"]) == 28
+    result["passed"] = result["passed"] and len(manifest["images"]) == 32
     return result
 
 

@@ -90,6 +90,22 @@ enum MikshatPreparedPackage {
     #endif
   }
 
+  static func sha256(data: Data) throws -> String {
+    #if canImport(CryptoKit)
+    return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    #else
+    var result = [UInt8](repeating: 0, count: 32)
+    var length: UInt32 = 0
+    let status = data.withUnsafeBytes { input in
+      result.withUnsafeMutableBufferPointer { output in
+        EVP_Digest(input.baseAddress, input.count, output.baseAddress, &length, EVP_sha256(), nil)
+      }
+    }
+    guard status == 1, length == 32 else { throw MikshatFieldError.invalidData }
+    return result.map { String(format: "%02x", $0) }.joined()
+    #endif
+  }
+
   static func validateManifest(_ data: Data, region: MikshatSpringRegion, asOf: String) throws -> [String: Any] {
     guard data.count <= 32_768, let m = try JSONSerialization.jsonObject(with: data) as? [String: Any],
           m["schema"] as? String == "mukshat-prepared-spring-100m-v1",
@@ -143,21 +159,23 @@ enum MikshatPreparedPackage {
       return result
     }
     guard try rows("PRAGMA quick_check") == [["ok"]] else { throw MikshatFieldError.invalidData }
-    // Fail closed until the published package's metadata agrees with the reviewed manifest.
-    // The final delivery/readback must confirm this table before production activation.
-    let metadata = try rows("SELECT key, value FROM metadata")
+    // Published SQLite metadata stores JSON fragments, including quoted strings.
+    let metadata = try rows("SELECT name, value FROM metadata")
     var values: [String: String] = [:]
     for row in metadata {
       guard row.count == 2, values.updateValue(row[1], forKey: row[0]) == nil else { throw MikshatFieldError.invalidData }
     }
-    for key in ["id", "as_of", "source_from", "source_to", "display_policy", "width", "height", "source_resolution_m"] {
-      guard let expected = manifest[key], values[key] == String(describing: expected) else {
-        throw MikshatFieldError.invalidData
-      }
-    }
     var decoded: [String: Any] = [:]
     for (key, value) in values {
-      decoded[key] = (try? JSONSerialization.jsonObject(with: Data(value.utf8), options: [.fragmentsAllowed])) ?? value
+      decoded[key] = try JSONSerialization.jsonObject(with: Data(value.utf8), options: [.fragmentsAllowed])
+    }
+    for key in ["id", "as_of", "source_from", "source_to", "display_policy", "width", "height", "source_resolution_m",
+                "feature_grid", "feature_namespace", "connected_components_global", "component_connectivity"] {
+      guard let expected = manifest[key], let actual = decoded[key],
+            (try JSONSerialization.data(withJSONObject: expected, options: [.fragmentsAllowed, .sortedKeys])) ==
+              (try JSONSerialization.data(withJSONObject: actual, options: [.fragmentsAllowed, .sortedKeys])) else {
+        throw MikshatFieldError.invalidData
+      }
     }
     try MikshatSeasonalPolicy.validate(decoded)
     guard decoded["bounds"] as? [Double] == region.bounds else { throw MikshatFieldError.invalidData }
@@ -168,7 +186,10 @@ enum MikshatPreparedPackage {
 
 actor MikshatSeasonalSource {
   static let shared = MikshatSeasonalSource()
-  private var catalogue: MikshatSpringCatalogue?
+  var catalogue: MikshatSpringCatalogue?
+  var catalogueBytes: Data?
+  var profile: MikshatSpringProfile?
+  var profileCheckedAt = Date.distantPast
   private var checkedAt = Date.distantPast
   private var activeDownloads: [String: Task<Void, Error>] = [:]
   private var request: Task<MikshatSpringCatalogue, Error>?
@@ -179,13 +200,26 @@ actor MikshatSeasonalSource {
     let next = Task {
       let url = try MikshatSeasonalPolicy.allowedURL(MikshatSeasonalPolicy.catalogueURL)
       let data = try await MikshatFieldRequest.load(url, maximum: 65_536, mimeTypes: ["application/json"])
-      return try MikshatSpringCatalogue.decode(data)
+      let catalogue = try MikshatSpringCatalogue.decode(data)
+      self.catalogueBytes = data
+      return catalogue
     }
     request = next
     defer { request = nil }
-    let value = try await next.value
-    catalogue = value; checkedAt = Date()
-    return value
+    do {
+      let value = try await next.value
+      catalogue = value; checkedAt = Date()
+      return value
+    } catch {
+      try Task.checkCancellation()
+      if let catalogue { return catalogue }
+      if let data = try? Data(contentsOf: Self.storageDirectory().appendingPathComponent("catalogue.json")),
+         let cached = try? MikshatSpringCatalogue.decode(data) {
+        catalogueBytes = data; catalogue = cached; checkedAt = Date()
+        return cached
+      }
+      throw error
+    }
   }
 
   func install(_ region: MikshatSpringRegion, asOf: String) async throws {
@@ -205,6 +239,7 @@ actor MikshatSeasonalSource {
       defer { try? fm.removeItem(at: temporary) }
       try await MikshatFieldDownload.save(region.dataURL, to: temporary, expectedBytes: region.bytes)
       try MikshatPreparedPackage.validateSQLite(temporary, region: region, manifest: manifest)
+      _ = try MikshatSpringDatabase(file: temporary).metadata()
       try Task.checkCancellation()
       let final = root.appendingPathComponent("\(region.id)-\(region.generation).db")
       // Generation files are immutable. Readers of the previous generation remain valid.
@@ -212,12 +247,19 @@ actor MikshatSeasonalSource {
       let installed: [String: Any] = ["policy": MikshatSeasonalPolicy.policy, "generation": region.generation,
                                     "sha256": region.sha256, "bytes": region.bytes, "as_of": asOf,
                                     "source_from": region.sourceFrom, "source_to": region.sourceTo]
+      let oldReceipt = root.appendingPathComponent(region.id + ".json")
+      let previous = (try? Data(contentsOf: oldReceipt)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["generation"] as? String
       let receipt = try JSONSerialization.data(withJSONObject: installed, options: [.sortedKeys])
       try receipt.write(to: root.appendingPathComponent(region.id + ".json"), options: [.atomic])
+      // Keep one previous generation for review/rollback; never accumulate every weekly download.
+      let files = try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+      let retained = Set([final.lastPathComponent, previous.map { "\(region.id)-\($0).db" }].compactMap { $0 })
+      for file in files where file.lastPathComponent.hasPrefix(region.id + "-") && file.pathExtension == "db" &&
+        !retained.contains(file.lastPathComponent) { try? fm.removeItem(at: file) }
     }
     activeDownloads[region.id] = task
     defer { activeDownloads[region.id] = nil }
-    try await task.value
+    try await withTaskCancellationHandler(operation: { try await task.value }, onCancel: { task.cancel() })
   }
 
   func cancel(regionID: String) { activeDownloads[regionID]?.cancel() }
@@ -229,7 +271,7 @@ actor MikshatSeasonalSource {
     return receipt["policy"] as? String == MikshatSeasonalPolicy.policy && receipt["generation"] as? String == region.generation
   }
 
-  private static func storageDirectory() throws -> URL {
+  static func storageDirectory() throws -> URL {
     let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                            appropriateFor: nil, create: true).appendingPathComponent("MikshatSeasonalUrbanV3", isDirectory: true)
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

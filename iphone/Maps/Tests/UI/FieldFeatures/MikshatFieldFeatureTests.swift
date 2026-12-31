@@ -40,11 +40,12 @@ final class MikshatFieldFeatureTests: XCTestCase {
   }
 
   @MainActor
-  func testExistingQiblaAndPendingSourceProduceRealUIKitImages() async throws {
+  func testExistingQiblaAndSeasonalSourceProduceRealUIKitImages() async throws {
+    _ = try await MikshatSeasonalSource.shared.online()
     let cases: [(String, () -> UIViewController)] = [
       ("qibla-prayers", { MikshatCompassViewController(target: nil, name: L("mikshat_qibla_prayers")) }),
-      ("spring-source-pending", { UINavigationController(rootViewController: MikshatFieldViewController(mode: .source)) }),
-      ("spring-downloads-pending", { UINavigationController(rootViewController: MikshatFieldViewController(mode: .downloads)) }),
+      ("spring-source-seasonal", { UINavigationController(rootViewController: MikshatFieldViewController(mode: .source)) }),
+      ("spring-downloads-seasonal", { UINavigationController(rootViewController: MikshatFieldViewController(mode: .downloads)) }),
       ("field-search", { UINavigationController(rootViewController: MikshatFieldViewController(mode: .search)) }),
     ]
     for (name, make) in cases {
@@ -64,6 +65,15 @@ final class MikshatFieldFeatureTests: XCTestCase {
             return !text.contains(L("mikshat_field_unavailable"))
           }, object: nil)
           await fulfillment(of: [loaded], timeout: 5)
+        }
+        if let navigation = controller as? UINavigationController {
+          let content = try XCTUnwrap(navigation.topViewController)
+          let loaded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            self.descendants(content.view).compactMap { $0 as? UILabel }.contains {
+              $0.text == L("mikshat_seasonal_active_experimental")
+            }
+          }, object: nil)
+          await fulfillment(of: [loaded], timeout: 10)
         }
         controller.view.setNeedsLayout(); controller.view.layoutIfNeeded()
         XCTAssertFalse(controller.view.hasAmbiguousLayout)
@@ -89,6 +99,54 @@ final class MikshatFieldFeatureTests: XCTestCase {
         }
       }
     }
+  }
+
+  @MainActor
+  func testPublishedSpringSearchAndTilesProduceRealUIKitImages() async throws {
+    let profile = try await MikshatSeasonalSource.shared.online(force: true)
+    let today = Int(floor(Date().timeIntervalSince1970 / 86_400))
+    XCTAssertEqual(profile.regions.count, 13)
+    XCTAssertLessThanOrEqual(today - profile.day, 14, "The live release requires a recent source")
+    let point = MikshatWeatherCoordinate(latitude: 25.35, longitude: 47.3)
+    let tile = try XCTUnwrap(MikshatFieldTileGeometry.tile(latitude: point.latitude, longitude: point.longitude, zoom: 11))
+    let pieces = try await MikshatSeasonalSource.shared.tile(z: 11, x: tile.x, y: tile.y, today: today)
+    XCTAssertFalse(pieces.isEmpty)
+    XCTAssertTrue(pieces.allSatisfy(MikshatFieldTileCache.validPNG))
+    for style in [UIUserInterfaceStyle.light, .dark] {
+      for size in [CGSize(width: 390, height: 844), CGSize(width: 844, height: 390)] {
+        let content = MikshatFieldViewController(mode: .search)
+        let navigation = UINavigationController(rootViewController: content)
+        let window = host(navigation, size: size, style: style)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        content.searchSpring(near: point)
+        let table = try XCTUnwrap(descendants(content.view).compactMap { $0 as? UITableView }.first)
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+          let label = content.tableView(table, cellForRowAt: IndexPath(row: 0, section: 3)).textLabel?.text ?? ""
+          return label.contains(L("mikshat_field_spring_observation"))
+        }, object: nil)
+        await fulfillment(of: [loaded], timeout: 90)
+        table.scrollToRow(at: IndexPath(row: 0, section: 3), at: .middle, animated: false)
+        content.view.layoutIfNeeded()
+        try capture(navigation.view, name: "spring-live-search-" + (size.width > size.height ? "landscape" : "portrait") +
+          (style == .dark ? "-dark" : "-light"))
+      }
+    }
+  }
+
+  func testPublishedOptionalRegionWorksWithNetworkDisabled() async throws {
+    let catalogue = try await MikshatSeasonalSource.shared.refresh()
+    let region = try XCTUnwrap(catalogue.regions.first { $0.id == "SA-09" })
+    try await MikshatSeasonalSource.shared.install(region, asOf: catalogue.asOf)
+    let today = Int(floor(Date().timeIntervalSince1970 / 86_400))
+    let saved = await MikshatSeasonalSource.shared.savedState(region, today: today)
+    XCTAssertEqual(saved, "mikshat_field_saved_current")
+    let result = try await MikshatSeasonalSource.shared.search(near: .init(latitude: 18.292081614, longitude: 41.763968820),
+                         radius: 10_000, strength: 1, areaLimit: 0, today: today, useNetwork: false)
+    XCTAssertGreaterThan(result.offlineRegions, 0)
+    XCTAssertFalse(result.hits.isEmpty)
+    let tile = try await MikshatSeasonalSource.shared.tile(z: 0, x: 0, y: 0, today: today, useNetwork: false)
+    XCTAssertFalse(tile.isEmpty)
+    XCTAssertTrue(tile.allSatisfy(MikshatFieldTileCache.validPNG))
   }
 
   @MainActor

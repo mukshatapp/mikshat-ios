@@ -19,7 +19,7 @@ class NativeEvidenceTests(unittest.TestCase):
         self.container = self.root / "container"
         source = self.container / "Documents/field-native-images"
         source.mkdir(parents=True)
-        for number in range(28):
+        for number in range(32):
             name = "ar-parser-fixture-" + str(number) + "-light.png"
             (source / name).write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0" * 8 + struct.pack(">II", 1170, 2532) + b"\0" * 5000)
             metadata = {"schema": "mikshat-field-uikit-capture-v2", "file": name, "language": "ar",
@@ -60,7 +60,7 @@ class NativeEvidenceTests(unittest.TestCase):
     def test_captured_result_matches_independent_aggregation(self):
         saved = self.collect()
         self.assertTrue(saved["passed"])
-        self.assertEqual(len(saved["fieldNativeImages"]["images"]), 28)
+        self.assertEqual(len(saved["fieldNativeImages"]["images"]), 32)
         self.assertEqual(saved, self.reevaluate())
         self.assertEqual(saved, json.loads((self.profile / "summary.json").read_text()))
 
@@ -70,7 +70,7 @@ class NativeEvidenceTests(unittest.TestCase):
         checked = self.reevaluate()
         self.assertFalse(checked["passed"])
         self.assertNotEqual(saved, checked)
-        self.assertEqual(len(checked["fieldNativeImages"]["images"]), 27)
+        self.assertEqual(len(checked["fieldNativeImages"]["images"]), 31)
 
     def test_modified_capture_metadata_fails_aggregation(self):
         saved = self.collect()

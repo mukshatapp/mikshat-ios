@@ -33,6 +33,13 @@ enum MikshatSeasonalPolicy {
     return url
   }
 
+  static func dateLabel(day: Int) -> String {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian); formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = TimeZone(secondsFromGMT: 0); formatter.dateFormat = "yyyy-MM-dd"
+    return formatter.string(from: Date(timeIntervalSince1970: Double(day) * 86_400))
+  }
+
   static func day(_ value: String) throws -> Int {
     let components = value.split(separator: "-").compactMap { Int($0) }
     guard value.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil,

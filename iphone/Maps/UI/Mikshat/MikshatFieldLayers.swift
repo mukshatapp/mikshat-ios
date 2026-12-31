@@ -1,5 +1,6 @@
 import CoreLocation
 import ImageIO
+import Network
 import UIKit
 
 @MainActor
@@ -88,6 +89,12 @@ final class MikshatFieldLayers: NSObject {
   private var failures: [Tile: Date] = [:]
   private var springTask: Task<Void, Never>?
   private var springChecked = Date.distantPast
+  private var springGeneration = ""
+  private var springMarkers: [MikshatSpringProfile.Marker] = []
+  private var markerLayers: [String: CALayer] = [:]
+  private var pathMonitor: NWPathMonitor?
+  private var wifiAvailable = false
+  private var autoUpdateTask: Task<Void, Never>?
   private var springStatus = L("mikshat_seasonal_waiting")
 
   func install(in parent: UIView) {
@@ -122,14 +129,26 @@ final class MikshatFieldLayers: NSObject {
     timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
       Task { @MainActor in self?.tick() }
     }
+    let monitor = NWPathMonitor()
+    pathMonitor = monitor
+    monitor.pathUpdateHandler = { [weak self] path in
+      Task { @MainActor in
+        guard let self else { return }
+        self.wifiAvailable = path.status == .satisfied && path.usesInterfaceType(.wifi) && !path.isExpensive && !path.isConstrained
+      }
+    }
+    monitor.start(queue: DispatchQueue(label: "MikshatSeasonalNetwork"))
     tick()
   }
   func pause() {
     timer?.invalidate(); timer = nil
+    pathMonitor?.cancel(); pathMonitor = nil
+    autoUpdateTask?.cancel(); autoUpdateTask = nil
     sourceTask?.cancel(); sourceTask = nil
     springTask?.cancel(); springTask = nil
     requests.values.forEach { $0.cancel() }; requests.removeAll()
     bitmaps.values.forEach { $0.removeFromSuperlayer() }; bitmaps.removeAll(); wanted.removeAll()
+    markerLayers.values.forEach { $0.removeFromSuperlayer() }; markerLayers.removeAll()
     drawing?.isHidden = true; credits?.isHidden = true
   }
   @objc private func preferencesChanged() { tick() }
@@ -145,7 +164,7 @@ final class MikshatFieldLayers: NSObject {
     let recent = water && MikshatFieldPreferences.enabled("recent")
     let historical = water && MikshatFieldPreferences.enabled("historical")
     let spring = MikshatFieldPreferences.enabled("spring")
-    drawing.isHidden = !(recent || historical)
+    drawing.isHidden = !(recent || historical || spring)
     credits?.isHidden = !(recent || historical || spring)
     if recent, sourceTask == nil, Date().timeIntervalSince(sourceChecked) > 24 * 60 * 60 { loadSource() }
     var labels: [String] = []
@@ -157,11 +176,15 @@ final class MikshatFieldLayers: NSObject {
       labels.append(source.map { "NASA GIBS • \($0.identifier) • \($0.date)" } ?? L("mikshat_water_source_unavailable"))
     }
     if historical { labels.append("JRC Global Surface Water • 1984–2021\n" + L("mikshat_water_historical_notice")) }
-    if !labels.isEmpty { labels.append(L("mikshat_water_safety_notice")) }
+    if recent || historical { labels.append(L("mikshat_water_safety_notice")) }
     credits?.text = labels.joined(separator: "\n")
     var visible = Set<Tile>()
     if recent, let source { visible.formUnion(visibleTiles(kind: source.identifier, date: source.date, maximumZoom: source.maximumZoom)) }
     if historical { visible.formUnion(visibleTiles(kind: "jrc", date: "1984-2021", maximumZoom: 12)) }
+    if spring, !springGeneration.isEmpty {
+      visible.formUnion(visibleTiles(kind: "spring", date: springGeneration + "_\(Int(Date().timeIntervalSince1970 / 86_400))", maximumZoom: 11))
+    }
+    updateMarkers(enabled: spring)
     wanted = visible
     for key in Array(requests.keys) where !visible.contains(key) { requests.removeValue(forKey: key)?.cancel() }
     for key in Array(bitmaps.keys) where !visible.contains(key) { bitmaps.removeValue(forKey: key)?.removeFromSuperlayer() }
@@ -171,15 +194,32 @@ final class MikshatFieldLayers: NSObject {
     failures = failures.filter { $0.value > Date() }
     for tile in visible.sorted(by: { $0.key < $1.key }) where requests.count < 4 && requests[tile] == nil && bitmaps[tile] == nil {
       if let deadline = failures[tile], deadline > Date() { continue }
-      guard let url = address(tile) else { continue }
+      let url = address(tile)
+      guard tile.kind == "spring" || url != nil else { continue }
       requests[tile] = Task { [weak self] in
         do {
-          let body = try await MikshatFieldTileCache.shared.data(url: url, key: tile.key)
+          let body: Data
+          if tile.kind == "spring" {
+            let pieces = try await MikshatSeasonalSource.shared.tile(z: tile.z, x: tile.x, y: tile.y,
+                                today: Int(floor(Date().timeIntervalSince1970 / 86_400)))
+            guard !Task.isCancelled else { return }
+            guard pieces.allSatisfy(MikshatFieldTileCache.validPNG) else { throw MikshatFieldError.invalidData }
+            // Regions share an immutable grid. Composite only the provider's transparent PNGs.
+            let renderer = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: {
+              let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false; return format
+            }())
+            body = renderer.pngData { _ in
+              for piece in pieces { UIImage(data: piece)?.draw(in: CGRect(x: 0, y: 0, width: 256, height: 256)) }
+            }
+          } else {
+            body = try await MikshatFieldTileCache.shared.data(url: url!, key: tile.key)
+          }
           guard !Task.isCancelled, let self, self.wanted.contains(tile) else { return }
           guard let image = UIImage(data: body)?.cgImage else { throw MikshatFieldError.invalidData }
           let layer = CALayer(); layer.anchorPoint = .zero; layer.position = .zero
           layer.bounds = CGRect(x: 0, y: 0, width: 1, height: 1)
-          layer.contents = image; layer.opacity = 0.34
+          layer.contents = image; layer.opacity = tile.kind == "spring" ? 0.55 : 0.34
+          layer.magnificationFilter = .nearest; layer.minificationFilter = .nearest
           self.drawing?.layer.addSublayer(layer); self.bitmaps[tile] = layer
           self.position(layer, tile: tile); self.requests[tile] = nil
         } catch {
@@ -194,16 +234,54 @@ final class MikshatFieldLayers: NSObject {
     springChecked = Date()
     springTask = Task { [weak self] in
       do {
-        _ = try await MikshatSeasonalSource.shared.refresh()
+        let profile = try await MikshatSeasonalSource.shared.online()
+        let markers = await MikshatSeasonalSource.shared.markers(today: Int(floor(Date().timeIntervalSince1970 / 86_400)))
         guard !Task.isCancelled, let self else { return }
-        self.springStatus = L("mikshat_seasonal_delivery_pending")
+        self.springGeneration = profile.generation; self.springMarkers = markers
+        self.springStatus = L("mikshat_seasonal_active_experimental") + " • " + profile.asOf +
+          "\nCopernicus Sentinel / CDSE • ESA WorldCover 2021 • OpenStreetMap / geoBoundaries"
+        if self.wifiAvailable, MikshatFieldPreferences.enabled("spring_wifi_update"), self.autoUpdateTask == nil {
+          self.autoUpdateTask = Task { [weak self] in
+            try? await MikshatSeasonalSource.shared.updateSaved()
+            self?.autoUpdateTask = nil
+          }
+        }
       } catch {
         guard !Task.isCancelled, let self else { return }
-        self.springStatus = L("mikshat_seasonal_waiting")
+        if await MikshatSeasonalSource.shared.hasSavedRegions() {
+          self.springGeneration = "offline"
+          self.springMarkers = await MikshatSeasonalSource.shared.markers(today: Int(Date().timeIntervalSince1970 / 86_400))
+          self.springStatus = L("mikshat_field_cached")
+        } else { self.springStatus = L("mikshat_seasonal_waiting") }
       }
       self?.springTask = nil
       self?.tick()
     }
+  }
+
+  private func updateMarkers(enabled: Bool) {
+    guard let map, let drawing else { return }
+    CATransaction.begin(); CATransaction.setDisableActions(true)
+    defer { CATransaction.commit() }
+    let zoom = Int(FrameworkHelper.currentZoomLevel())
+    var visible: Set<String> = []
+    if enabled, zoom >= 20 {
+      let view: UIView = map.mapView
+      for marker in springMarkers {
+        let coordinate = marker.coordinate
+        let p = FrameworkHelper.mikshatScreenPoint(for: .init(latitude: coordinate.latitude, longitude: coordinate.longitude),
+                                                   contentScale: view.contentScaleFactor)
+        guard p.x.isFinite, p.y.isFinite, view.bounds.insetBy(dx: -8, dy: -8).contains(p) else { continue }
+        visible.insert(marker.key)
+        let dot = markerLayers[marker.key] ?? CALayer()
+        dot.bounds = CGRect(x: 0, y: 0, width: 10, height: 10); dot.cornerRadius = 5
+        dot.backgroundColor = UIColor(red: 0.04, green: 0.45, blue: 0.15, alpha: 1).cgColor
+        dot.borderColor = UIColor.white.cgColor; dot.borderWidth = 1.5
+        dot.zPosition = 2; dot.position = view.convert(p, to: drawing)
+        if markerLayers[marker.key] == nil { drawing.layer.addSublayer(dot); markerLayers[marker.key] = dot }
+      }
+    }
+    for key in Array(markerLayers.keys) where !visible.contains(key) { markerLayers.removeValue(forKey: key)?.removeFromSuperlayer() }
   }
 
   private func loadSource() {

@@ -1,0 +1,5 @@
+module CFieldZlib [system] {
+  header "/usr/include/zlib.h"
+  link "z"
+  export *
+}

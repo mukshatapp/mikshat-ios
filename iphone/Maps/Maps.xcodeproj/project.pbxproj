@@ -755,6 +755,8 @@
 		DA19AE5BE5850471FDBC3306 /* MikshatWaterSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A17A1A26BE8F99E6BBD80A /* MikshatWaterSearch.swift */; };
 		47C04FC9506EC7753AB9E4D5 /* MikshatFieldFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD63E2CDCFD9146581E7A6B /* MikshatFieldFeatureTests.swift */; };
 		C8F100000000000000000002 /* Prayer in Resources */ = {isa = PBXBuildFile; fileRef = C8F100000000000000000001 /* Prayer */; };
+		E8F6B1EFEE1CC118ABD7642E /* MikshatSeasonalDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086478955EBCB97231264192 /* MikshatSeasonalDelivery.swift */; };
+		DDBF3B9D50FA27F358030382 /* MikshatSeasonalReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B9883EE132BDFD02D5CCB86 /* MikshatSeasonalReader.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1783,6 +1785,8 @@
 		00A17A1A26BE8F99E6BBD80A /* MikshatWaterSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatWaterSearch.swift; path = UI/Mikshat/MikshatWaterSearch.swift; sourceTree = SOURCE_ROOT; };
 		4FD63E2CDCFD9146581E7A6B /* MikshatFieldFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatFieldFeatureTests.swift; path = Tests/UI/FieldFeatures/MikshatFieldFeatureTests.swift; sourceTree = SOURCE_ROOT; };
 		C8F100000000000000000001 /* Prayer */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Prayer; path = Resources/Mikshat/Prayer; sourceTree = SOURCE_ROOT; };
+		086478955EBCB97231264192 /* MikshatSeasonalDelivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatSeasonalDelivery.swift; path = UI/Mikshat/MikshatSeasonalDelivery.swift; sourceTree = SOURCE_ROOT; };
+		5B9883EE132BDFD02D5CCB86 /* MikshatSeasonalReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MikshatSeasonalReader.swift; path = UI/Mikshat/MikshatSeasonalReader.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2234,6 +2238,8 @@
 				492550C9C1D7F98D70A2C2DC /* MikshatMapWeatherHUD.swift */,
 				E8CACAAE56FCDED44D0993EE /* MikshatPrayerPanel.swift */,
 				A748B03FB1D25C266C68C81D /* MikshatSeasonalPolicy.swift */,
+				086478955EBCB97231264192 /* MikshatSeasonalDelivery.swift */,
+				5B9883EE132BDFD02D5CCB86 /* MikshatSeasonalReader.swift */,
 				2648D1D673EE03212A92662D /* MikshatSeasonalSource.swift */,
 				FA0AF09C5F6540C8F2CA0940 /* MikshatWaterSources.swift */,
 				00A17A1A26BE8F99E6BBD80A /* MikshatWaterSearch.swift */,
@@ -5058,6 +5064,8 @@
 				4904B078EDFDAD539FDAAF9B /* MikshatMapWeatherHUD.swift in Sources */,
 				C66A40BAD54EA434ACEF8B26 /* MikshatPrayerPanel.swift in Sources */,
 				155492263A4724AC2E5FF6BF /* MikshatSeasonalPolicy.swift in Sources */,
+				E8F6B1EFEE1CC118ABD7642E /* MikshatSeasonalDelivery.swift in Sources */,
+				DDBF3B9D50FA27F358030382 /* MikshatSeasonalReader.swift in Sources */,
 				05E4342549565EE47C25DF05 /* MikshatSeasonalSource.swift in Sources */,
 				890C7DEBBD857353355C2E86 /* MikshatWaterSources.swift in Sources */,
 				DA19AE5BE5850471FDBC3306 /* MikshatWaterSearch.swift in Sources */,

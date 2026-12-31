@@ -47655,8 +47655,8 @@ ar = التنزيل اختياري للعمل دون إنترنت
 
 [mikshat_field_download_optional_notice]
 tags = apple-maps
-en = Viewing and search do not require a region download once the source is ready.
-ar = العرض والبحث لا يشترطان تنزيل المنطقة عندما يصبح المصدر جاهزًا.
+en = Viewing and search work online without downloading a region.
+ar = يعمل العرض والبحث عبر الإنترنت دون تنزيل المنطقة.
 
 [mikshat_field_download_requires_source]
 tags = apple-maps
@@ -47942,3 +47942,48 @@ ar = الجوف
 tags = apple-maps
 en = Asir
 ar = عسير
+
+[mikshat_seasonal_active_experimental]
+tags = apple-maps
+en = Seasonal observations • experimental, not field validated
+ar = رصد موسمي • تجريبي وغير متحقق ميدانيًا
+
+[mikshat_field_saved_stale]
+tags = apple-maps
+en = Old observations • readings older than 14 days are hidden
+ar = رصد قديم • يُخفى الرصد الأقدم من ١٤ يومًا
+
+[mikshat_field_update_available]
+tags = apple-maps
+en = Update available • previous download retained
+ar = يتوفر تحديث • التنزيل السابق محفوظ
+
+[mikshat_field_wifi_updates]
+tags = apple-maps
+en = Update saved regions on Wi-Fi
+ar = تحديث المناطق المحفوظة عبر Wi-Fi
+
+[mikshat_field_wifi_updates_notice]
+tags = apple-maps
+en = Optional, during layer use on an unmetered Wi-Fi connection. No guaranteed background schedule.
+ar = اختياري أثناء استخدام الطبقة عبر Wi-Fi غير مقيد. لا يوجد موعد تحديث خلفي مضمون.
+
+[mikshat_field_spring_search_notice]
+tags = apple-maps
+en = Prepared 100 m vegetation patches, not verified landmark boundaries. Experimental observations; check capture dates.
+ar = رقع اخضرار جاهزة بدقة ١٠٠ متر، وليست حدود معالم متحققًا منها. الرصد تجريبي؛ راجع تاريخ الالتقاط.
+
+[mikshat_field_spring_observation]
+tags = apple-maps
+en = Observed vegetation patch
+ar = رقعة اخضرار مرصودة
+
+[mikshat_field_spring_incomplete]
+tags = apple-maps
+en = Search incomplete; some source files were unavailable. This is not proof of dry ground.
+ar = البحث غير مكتمل؛ تعذرت بعض ملفات المصدر. هذا لا يثبت جفاف الأرض.
+
+[mikshat_field_spring_no_observation]
+tags = apple-maps
+en = No matching recent observation. Missing coverage does not mean dry ground.
+ar = لا يوجد رصد حديث مطابق. غياب التغطية لا يعني جفاف الأرض.

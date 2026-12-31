@@ -25,6 +25,20 @@ swiftc "${field_flags[@]}" \
   "$field_root/iphone/Maps/UI/Mikshat/MikshatFieldTransport.swift" \
   "$field_root/iphone/Maps/UI/Mikshat/MikshatFieldDownload.swift" \
   "$field_root/iphone/Maps/UI/Mikshat/MikshatSeasonalSource.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatSeasonalDelivery.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatSeasonalReader.swift" \
   "$field_root/mikshat/tests/field-features/PackageValidationTests.swift" \
   -o "$field_build/package-tests"
 "$field_build/package-tests" "$field_build"
+swiftc "${field_flags[@]}" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatFieldCalculations.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/Weather/MikshatWeatherData.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatSeasonalPolicy.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatFieldTransport.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatFieldDownload.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatSeasonalSource.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatSeasonalDelivery.swift" \
+  "$field_root/iphone/Maps/UI/Mikshat/MikshatSeasonalReader.swift" \
+  "$field_root/mikshat/tests/field-features/SeasonalDeliveryTests.swift" \
+  -o "$field_build/seasonal-tests"
+"$field_build/seasonal-tests" "$field_root"
