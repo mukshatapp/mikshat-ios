@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 
 @main
 struct SeasonalDeliveryTests {
@@ -30,6 +31,29 @@ struct SeasonalDeliveryTests {
     rejects("mixed generation") {
       _ = try MikshatSpringObject(path: "online/../../index.json.gz", bytes: 2, sha256: descriptor.sha256)
     }
+    let actualRegion = catalogue.regions.first { $0.id == "SA-09" }!
+    let actualManifest = try MikshatPreparedPackage.validateManifest(
+      Data(contentsOf: fixture.appendingPathComponent("SA-09.manifest.json")), region: actualRegion, asOf: catalogue.asOf)
+    let actualMetadata = try JSONSerialization.jsonObject(with: Data(contentsOf: fixture.appendingPathComponent("SA-09.metadata.json"))) as! [String: Any]
+    _ = try MikshatSpringMetadata(actualMetadata)
+    let transport = FileManager.default.temporaryDirectory.appendingPathComponent("seasonal-metadata-" + UUID().uuidString + ".db")
+    defer { try? FileManager.default.removeItem(at: transport) }
+    var db: OpaquePointer?
+    require(sqlite3_open(transport.path, &db) == SQLITE_OK, "Create public metadata protocol fixture")
+    defer { sqlite3_close(db) }
+    require(sqlite3_exec(db, "CREATE TABLE metadata (name TEXT PRIMARY KEY,value TEXT NOT NULL)", nil, nil, nil) == SQLITE_OK, "Published metadata table")
+    for (key, value) in actualMetadata {
+      let bytes = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed])
+      let text = String(data: bytes, encoding: .utf8)!.replacingOccurrences(of: "'", with: "''")
+      require(sqlite3_exec(db, "INSERT INTO metadata VALUES ('" + key + "','" + text + "')", nil, nil, nil) == SQLITE_OK, "Write actual public metadata")
+    }
+    let metaBytes = Int64(try transport.resourceValues(forKeys: [.fileSizeKey]).fileSize!)
+    let metaSHA = try MikshatPreparedPackage.sha256(file: transport)
+    let metadataRegion = MikshatSpringRegion(id: actualRegion.id, generation: String(metaSHA.prefix(24)), sha256: metaSHA,
+       bytes: metaBytes, sourceFrom: actualRegion.sourceFrom, sourceTo: actualRegion.sourceTo, bounds: actualRegion.bounds,
+       dataURL: actualRegion.dataURL, manifestURL: actualRegion.manifestURL)
+    try MikshatPreparedPackage.validateSQLite(transport, region: metadataRegion, manifest: actualManifest)
+    _ = try MikshatSpringDatabase(file: transport).metadata()
     let metadata = profile.regions["SA-09"]!
     // Recorded first global component from the pinned SA-09 package, in two zlib blocks.
     let first = Data([0x78,0x9c,0xfb,0x2e,0x2f,0x26,0x72,0xc3,0x07,0x00,0x08,0xfb,0x02,0x65])

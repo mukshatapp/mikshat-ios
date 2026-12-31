@@ -6,6 +6,19 @@ import CFieldCrypto
 #endif
 import SQLite3
 
+// Diagnostic stages contain no credentials, URLs, coordinates or downloaded values.
+struct MikshatSpringInstallFailure: Error, CustomStringConvertible {
+  let stage: String
+  let cause: Error
+  var description: String {
+    let detail: String
+    if let nested = cause as? MikshatSpringInstallFailure { detail = nested.description }
+    else if let field = cause as? MikshatFieldError { detail = String(describing: field) }
+    else { detail = String(describing: type(of: cause)) + "(code=" + String((cause as NSError).code) + ")" }
+    return "Seasonal install stage=" + stage + " cause=" + detail
+  }
+}
+
 struct MikshatSpringRegion {
   let id: String
   let generation: String
@@ -174,7 +187,7 @@ enum MikshatPreparedPackage {
       guard let expected = manifest[key], let actual = decoded[key],
             (try JSONSerialization.data(withJSONObject: expected, options: [.fragmentsAllowed, .sortedKeys])) ==
               (try JSONSerialization.data(withJSONObject: actual, options: [.fragmentsAllowed, .sortedKeys])) else {
-        throw MikshatFieldError.invalidData
+        throw MikshatSpringInstallFailure(stage: "metadataComparison." + key, cause: MikshatFieldError.invalidData)
       }
     }
     try MikshatSeasonalPolicy.validate(decoded)
@@ -233,29 +246,40 @@ actor MikshatSeasonalSource {
       let free = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
       #endif
       guard let free, free > region.bytes + 32 * 1024 * 1024 else { throw CocoaError(.fileWriteOutOfSpace) }
-      let manifestData = try await MikshatFieldRequest.load(region.manifestURL, maximum: 32_768, mimeTypes: ["application/json"])
-      let manifest = try MikshatPreparedPackage.validateManifest(manifestData, region: region, asOf: asOf)
-      let temporary = root.appendingPathComponent(".incoming-\(UUID().uuidString).db")
-      defer { try? fm.removeItem(at: temporary) }
-      try await MikshatFieldDownload.save(region.dataURL, to: temporary, expectedBytes: region.bytes)
-      try MikshatPreparedPackage.validateSQLite(temporary, region: region, manifest: manifest)
-      _ = try MikshatSpringDatabase(file: temporary).metadata()
-      try Task.checkCancellation()
-      let final = root.appendingPathComponent("\(region.id)-\(region.generation).db")
-      // Generation files are immutable. Readers of the previous generation remain valid.
-      if !fm.fileExists(atPath: final.path) { try fm.moveItem(at: temporary, to: final) }
-      let installed: [String: Any] = ["policy": MikshatSeasonalPolicy.policy, "generation": region.generation,
-                                    "sha256": region.sha256, "bytes": region.bytes, "as_of": asOf,
-                                    "source_from": region.sourceFrom, "source_to": region.sourceTo]
-      let oldReceipt = root.appendingPathComponent(region.id + ".json")
-      let previous = (try? Data(contentsOf: oldReceipt)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["generation"] as? String
-      let receipt = try JSONSerialization.data(withJSONObject: installed, options: [.sortedKeys])
-      try receipt.write(to: root.appendingPathComponent(region.id + ".json"), options: [.atomic])
-      // Keep one previous generation for review/rollback; never accumulate every weekly download.
-      let files = try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-      let retained = Set([final.lastPathComponent, previous.map { "\(region.id)-\($0).db" }].compactMap { $0 })
-      for file in files where file.lastPathComponent.hasPrefix(region.id + "-") && file.pathExtension == "db" &&
-        !retained.contains(file.lastPathComponent) { try? fm.removeItem(at: file) }
+      var stage = "manifestRequest"
+      do {
+        let manifestData = try await MikshatFieldRequest.load(region.manifestURL, maximum: 32_768, mimeTypes: ["application/json"])
+        stage = "manifestValidation"
+        let manifest = try MikshatPreparedPackage.validateManifest(manifestData, region: region, asOf: asOf)
+        let temporary = root.appendingPathComponent(".incoming-\(UUID().uuidString).db")
+        defer { try? fm.removeItem(at: temporary) }
+        stage = "download"
+        try await MikshatFieldDownload.save(region.dataURL, to: temporary, expectedBytes: region.bytes)
+        stage = "sqliteValidation"
+        try MikshatPreparedPackage.validateSQLite(temporary, region: region, manifest: manifest)
+        stage = "readerMetadata"
+        _ = try MikshatSpringDatabase(file: temporary).metadata()
+        try Task.checkCancellation()
+        stage = "atomicInstallation"
+        let final = root.appendingPathComponent("\(region.id)-\(region.generation).db")
+        // Generation files are immutable. Readers of the previous generation remain valid.
+        if !fm.fileExists(atPath: final.path) { try fm.moveItem(at: temporary, to: final) }
+        let installed: [String: Any] = ["policy": MikshatSeasonalPolicy.policy, "generation": region.generation,
+                                      "sha256": region.sha256, "bytes": region.bytes, "as_of": asOf,
+                                      "source_from": region.sourceFrom, "source_to": region.sourceTo]
+        let oldReceipt = root.appendingPathComponent(region.id + ".json")
+        let previous = (try? Data(contentsOf: oldReceipt)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["generation"] as? String
+        let receipt = try JSONSerialization.data(withJSONObject: installed, options: [.sortedKeys])
+        try receipt.write(to: root.appendingPathComponent(region.id + ".json"), options: [.atomic])
+        // Keep one previous generation for review/rollback; never accumulate every weekly download.
+        let files = try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+        let retained = Set([final.lastPathComponent, previous.map { "\(region.id)-\($0).db" }].compactMap { $0 })
+        for file in files where file.lastPathComponent.hasPrefix(region.id + "-") && file.pathExtension == "db" &&
+          !retained.contains(file.lastPathComponent) { try? fm.removeItem(at: file) }
+      } catch {
+        if error is CancellationError { throw error }
+        throw MikshatSpringInstallFailure(stage: stage, cause: error)
+      }
     }
     activeDownloads[region.id] = task
     defer { activeDownloads[region.id] = nil }
