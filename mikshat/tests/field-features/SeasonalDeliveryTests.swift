@@ -18,6 +18,10 @@ struct SeasonalDeliveryTests {
     let profile = try MikshatSpringProfile.decode(zipped, descriptor: descriptor, catalogue: catalogue)
     require(profile.regions.count == 13 && !profile.tiles.isEmpty && !profile.chunks.isEmpty, "Actual published index")
     require(profile.markers.count == 1107, "Readback marker inventory")
+    let marker = profile.markers[0]
+    require(marker.fresh(today: marker.oldest + 14), "Fourteen-day marker boundary inclusive")
+    require(!marker.fresh(today: marker.oldest + 15), "Cached marker expires on UTC day change without profile refresh")
+    require(!marker.fresh(today: marker.asOf - 1), "No marker before preparation day")
     var damaged = zipped; damaged[damaged.count / 2] ^= 1
     rejects("checksum") { try descriptor.validate(damaged) }
     rejects("inflated body limit") { _ = try MikshatSpringCompression.inflate(zipped, maximum: 100) }

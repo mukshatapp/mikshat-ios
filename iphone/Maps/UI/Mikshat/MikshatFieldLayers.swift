@@ -267,7 +267,8 @@ final class MikshatFieldLayers: NSObject {
     var visible: Set<String> = []
     if enabled, zoom >= 20 {
       let view: UIView = map.mapView
-      for marker in springMarkers {
+      let today = Int(floor(Date().timeIntervalSince1970 / 86_400))
+      for marker in springMarkers where marker.fresh(today: today) {
         let coordinate = marker.coordinate
         let p = FrameworkHelper.mikshatScreenPoint(for: .init(latitude: coordinate.latitude, longitude: coordinate.longitude),
                                                    contentScale: view.contentScaleFactor)

@@ -180,6 +180,7 @@ struct MikshatSpringProfile {
     let day: Int
     let asOf: Int
     let pixels: Int
+    func fresh(today: Int) -> Bool { today >= asOf && today - oldest <= 14 }
   }
   let generation: String
   let asOf: String

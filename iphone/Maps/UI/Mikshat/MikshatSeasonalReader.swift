@@ -165,7 +165,7 @@ extension MikshatSeasonalSource {
 
   func markers(today: Int) async -> [MikshatSpringProfile.Marker] {
     if let p = try? await online() {
-      return p.markers.filter { today >= $0.asOf && today - $0.oldest <= 14 }
+      return p.markers.filter { $0.fresh(today: today) }
     }
     var results: [MikshatSpringProfile.Marker] = [], seen: Set<String> = []
     for id in MikshatSeasonalPolicy.regionIDs.sorted() {
