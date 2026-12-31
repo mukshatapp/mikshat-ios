@@ -1743,7 +1743,7 @@
 "mikshat_field_refresh_index" = "Refresh catalogue";
 "mikshat_field_refresh_installed" = "Update saved regions";
 "mikshat_field_optional_download" = "Optional download for offline use";
-"mikshat_field_download_optional_notice" = "Viewing and search do not require a region download once the source is ready.";
+"mikshat_field_download_optional_notice" = "Viewing and search work online without downloading a region.";
 "mikshat_field_download_requires_source" = "A published, verified seasonal source is required. Download sizes are not estimated.";
 "mikshat_field_download_failed_preserved" = "Download or verification failed; the previous package and your data were preserved.";
 "mikshat_field_not_downloaded" = "Not downloaded";
@@ -1801,3 +1801,12 @@
 "mikshat_region_SA-11" = "Bahah";
 "mikshat_region_SA-12" = "Jawf";
 "mikshat_region_SA-14" = "Asir";
+"mikshat_seasonal_active_experimental" = "Seasonal observations • experimental, not field validated";
+"mikshat_field_saved_stale" = "Old observations • readings older than 14 days are hidden";
+"mikshat_field_update_available" = "Update available • previous download retained";
+"mikshat_field_wifi_updates" = "Update saved regions on Wi-Fi";
+"mikshat_field_wifi_updates_notice" = "Optional, during layer use on an unmetered Wi-Fi connection. No guaranteed background schedule.";
+"mikshat_field_spring_search_notice" = "Prepared 100 m vegetation patches, not verified landmark boundaries. Experimental observations; check capture dates.";
+"mikshat_field_spring_observation" = "Observed vegetation patch";
+"mikshat_field_spring_incomplete" = "Search incomplete; some source files were unavailable. This is not proof of dry ground.";
+"mikshat_field_spring_no_observation" = "No matching recent observation. Missing coverage does not mean dry ground.";

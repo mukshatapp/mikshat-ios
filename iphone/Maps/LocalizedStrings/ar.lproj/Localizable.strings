@@ -1743,7 +1743,7 @@
 "mikshat_field_refresh_index" = "تحديث الفهرس";
 "mikshat_field_refresh_installed" = "تحديث المناطق المحفوظة";
 "mikshat_field_optional_download" = "التنزيل اختياري للعمل دون إنترنت";
-"mikshat_field_download_optional_notice" = "العرض والبحث لا يشترطان تنزيل المنطقة عندما يصبح المصدر جاهزًا.";
+"mikshat_field_download_optional_notice" = "يعمل العرض والبحث عبر الإنترنت دون تنزيل المنطقة.";
 "mikshat_field_download_requires_source" = "يلزم مصدر موسمي منشور ومتحقق منه. لا تُعرض أحجام تنزيل تقديرية.";
 "mikshat_field_download_failed_preserved" = "لم يكتمل التنزيل أو التحقق؛ بقيت الحزمة السابقة وبياناتك محفوظة.";
 "mikshat_field_not_downloaded" = "لم تُنزّل";
@@ -1801,3 +1801,12 @@
 "mikshat_region_SA-11" = "الباحة";
 "mikshat_region_SA-12" = "الجوف";
 "mikshat_region_SA-14" = "عسير";
+"mikshat_seasonal_active_experimental" = "رصد موسمي • تجريبي وغير متحقق ميدانيًا";
+"mikshat_field_saved_stale" = "رصد قديم • يُخفى الرصد الأقدم من ١٤ يومًا";
+"mikshat_field_update_available" = "يتوفر تحديث • التنزيل السابق محفوظ";
+"mikshat_field_wifi_updates" = "تحديث المناطق المحفوظة عبر Wi-Fi";
+"mikshat_field_wifi_updates_notice" = "اختياري أثناء استخدام الطبقة عبر Wi-Fi غير مقيد. لا يوجد موعد تحديث خلفي مضمون.";
+"mikshat_field_spring_search_notice" = "رقع اخضرار جاهزة بدقة ١٠٠ متر، وليست حدود معالم متحققًا منها. الرصد تجريبي؛ راجع تاريخ الالتقاط.";
+"mikshat_field_spring_observation" = "رقعة اخضرار مرصودة";
+"mikshat_field_spring_incomplete" = "البحث غير مكتمل؛ تعذرت بعض ملفات المصدر. هذا لا يثبت جفاف الأرض.";
+"mikshat_field_spring_no_observation" = "لا يوجد رصد حديث مطابق. غياب التغطية لا يعني جفاف الأرض.";
