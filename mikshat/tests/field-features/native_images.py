@@ -17,7 +17,16 @@ def inspect(path, language):
         raise ValueError("Capture appearance mismatch")
     points = metadata.get("pointWidth"), metadata.get("pointHeight")
     scale = metadata.get("scale")
-    if points not in ((390, 844), (844, 390)) or type(scale) not in (int, float) or scale not in (1, 2, 3):
+    allowed_points = ((390, 844), (844, 390))
+    if metadata.get("captureScope") == "attached-map-scene":
+        # The runner uses iPhone 16 and an installed 13-inch iPad, without
+        # resizing their real app windows to the component-fixture dimensions.
+        sizes = {"phone": ((393, 852), (852, 393)),
+                 "tablet": ((1024, 1366), (1366, 1024), (1032, 1376), (1376, 1032))}
+        allowed_points = sizes.get(metadata.get("deviceFamily"), ())
+        if points != (metadata.get("windowWidth"), metadata.get("windowHeight")):
+            raise ValueError("Scene capture must preserve its actual window dimensions")
+    if points not in allowed_points or type(scale) not in (int, float) or scale not in (1, 2, 3):
         raise ValueError("Unsupported UIKit dimensions or scale")
     pixels = struct.unpack(">II", body[16:24])
     expected = int(points[0] * scale), int(points[1] * scale)

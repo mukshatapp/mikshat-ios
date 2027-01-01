@@ -189,6 +189,86 @@ final class MikshatFieldFeatureTests: XCTestCase {
   }
 
   @MainActor
+  func testVisibleMapMoreControlOpensSpringFromTheHomeScreen() async throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    map.searchManager.close()
+    map.dismissPlacePage()
+    MWMNavigationDashboardManager.shared().onRouteStop()
+    if map.presentedViewController != nil { map.dismiss(animated: false) }
+    let window = try XCTUnwrap(MapsAppDelegate.theApp().window)
+    let originalSpring = MikshatFieldPreferences.enabled("spring")
+    defer {
+      if MikshatFieldPreferences.enabled("spring") != originalSpring { MikshatFieldPreferences.toggle("spring") }
+      map.controlsManager.menuState = .inactive
+      map.dismiss(animated: false)
+    }
+    window.makeKeyAndVisible()
+    let attached = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      map.view.window === window && window.isKeyWindow && !window.isHidden && map.presentedViewController == nil
+        && UIApplication.shared.applicationState == .active
+    }, object: nil)
+    await fulfillment(of: [attached], timeout: 12)
+    map.controlsManager.hidden = false
+    map.controlsManager.menuState = .inactive
+    map.view.setNeedsLayout(); map.view.layoutIfNeeded(); window.layoutIfNeeded()
+    let more = try XCTUnwrap(descendants(map.view).compactMap { $0 as? UIButton }
+      .first { $0.accessibilityIdentifier == "map.more" })
+    XCTAssertEqual(more.accessibilityLabel, L("placepage_more_button"))
+    XCTAssertGreaterThanOrEqual(more.bounds.width, 44)
+    XCTAssertGreaterThanOrEqual(more.bounds.height, 44)
+    let rect = more.convert(more.bounds, to: window)
+    XCTAssertTrue(window.safeAreaLayoutGuide.layoutFrame.insetBy(dx: -1, dy: -1).contains(rect))
+    let hit = window.hitTest(CGPoint(x: rect.midX, y: rect.midY), with: nil)
+    XCTAssertTrue(hit === more || hit?.isDescendant(of: more) == true,
+                  "The visible map button must receive actual touches through the production view hierarchy")
+    let appearance = window.traitCollection.userInterfaceStyle == .dark ? "dark" : "light"
+    try capture(window, name: "map-more-entry-" + appearance, attachedScene: true)
+    more.sendActions(for: .touchUpInside)
+    let opened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      map.presentedViewController is BottomMenuViewController && map.presentedViewController?.viewIfLoaded?.window === window
+        && map.presentedViewController?.isBeingPresented == false
+    }, object: nil)
+    await fulfillment(of: [opened], timeout: 12)
+    let menu = try XCTUnwrap(map.presentedViewController as? BottomMenuViewController)
+    menu.view.layoutIfNeeded()
+    let table = try XCTUnwrap(menu.tableView)
+    let spring = try XCTUnwrap(MikshatFieldMenu.entries.firstIndex { $0.key == "spring" })
+    let springPath = IndexPath(row: spring, section: 1)
+    table.scrollToRow(at: springPath, at: .middle, animated: false)
+    table.layoutIfNeeded()
+    let cell = try XCTUnwrap(table.cellForRow(at: springPath))
+    XCTAssertEqual(cell.accessibilityIdentifier, "mikshat.more.spring")
+    XCTAssertEqual(cell.textLabel?.text, L("mikshat_spring_places"))
+    let toggle = try XCTUnwrap(cell.accessoryView as? UISwitch)
+    toggle.setOn(!originalSpring, animated: false)
+    toggle.sendActions(for: .valueChanged)
+    XCTAssertEqual(MikshatFieldPreferences.enabled("spring"), !originalSpring)
+    try capture(window, name: "map-more-open-" + appearance, attachedScene: true)
+    let source = try XCTUnwrap(MikshatFieldMenu.entries.firstIndex { $0.key == "source" })
+    let sourcePath = IndexPath(row: source, section: 1)
+    table.scrollToRow(at: sourcePath, at: .middle, animated: false)
+    table.layoutIfNeeded()
+    XCTAssertEqual(table.cellForRow(at: sourcePath)?.accessibilityIdentifier, "mikshat.more.source")
+    table.delegate?.tableView?(table, didSelectRowAt: sourcePath)
+    let sourceOpened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      guard let navigation = map.presentedViewController as? UINavigationController else { return false }
+      return navigation.topViewController is MikshatFieldViewController && navigation.view.window === window
+        && !navigation.isBeingPresented
+    }, object: nil)
+    await fulfillment(of: [sourceOpened], timeout: 12)
+    let navigation = try XCTUnwrap(map.presentedViewController as? UINavigationController)
+    let sourceController = try XCTUnwrap(navigation.topViewController as? MikshatFieldViewController)
+    XCTAssertEqual(sourceController.title, L("mikshat_spring_source"))
+    let close = try XCTUnwrap(descendants(sourceController.view).compactMap { $0 as? UIButton }
+      .first { $0.accessibilityIdentifier == "mikshat.field.close" })
+    close.sendActions(for: .touchUpInside)
+    let closed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in map.presentedViewController == nil }, object: nil)
+    await fulfillment(of: [closed], timeout: 12)
+    XCTAssertEqual(MikshatFieldPreferences.enabled("spring"), !originalSpring)
+  }
+
+  @MainActor
   func testFieldTextContrastInLightAndDarkAppearances() {
     for style in [UIUserInterfaceStyle.light, .dark] {
       let traits = UITraitCollection(userInterfaceStyle: style)
@@ -286,7 +366,7 @@ final class MikshatFieldFeatureTests: XCTestCase {
   }
 
   @MainActor
-  private func capture(_ view: UIView, name: String) throws {
+  private func capture(_ view: UIView, name: String, attachedScene: Bool = false) throws {
     let expectedStyle: UIUserInterfaceStyle = name.hasSuffix("-dark") ? .dark : .light
     XCTAssertEqual(view.traitCollection.userInterfaceStyle, expectedStyle, name)
     for table in descendants(view).compactMap({ $0 as? UITableView }) {
@@ -303,11 +383,20 @@ final class MikshatFieldFeatureTests: XCTestCase {
     let filename = language + "-" + name + ".png"
     try data.write(to: root.appendingPathComponent(filename), options: [.atomic])
     let pixels = try XCTUnwrap(image.cgImage)
-    let metadata: [String: Any] = ["schema": "mikshat-field-uikit-capture-v2", "file": filename,
+    var metadata: [String: Any] = ["schema": "mikshat-field-uikit-capture-v2", "file": filename,
                                   "language": language, "pointWidth": image.size.width,
                                   "pointHeight": image.size.height, "scale": image.scale,
                                   "interfaceStyle": view.traitCollection.userInterfaceStyle == .dark ? "dark" : "light",
                                   "pixelWidth": pixels.width, "pixelHeight": pixels.height]
+    if attachedScene {
+      let window = try XCTUnwrap(view as? UIWindow)
+      XCTAssertTrue(window === MapsAppDelegate.theApp().window)
+      XCTAssertTrue(window.isKeyWindow)
+      metadata["captureScope"] = "attached-map-scene"
+      metadata["deviceFamily"] = UIDevice.current.userInterfaceIdiom == .pad ? "tablet" : "phone"
+      metadata["windowWidth"] = window.bounds.width
+      metadata["windowHeight"] = window.bounds.height
+    }
     try JSONSerialization.data(withJSONObject: metadata, options: [.sortedKeys])
       .write(to: root.appendingPathComponent(filename + ".json"), options: [.atomic])
     let attachment = XCTAttachment(image: image)

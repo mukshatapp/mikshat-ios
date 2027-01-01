@@ -27,6 +27,7 @@ native.PRODUCTION_CASES = dict(native.PRODUCTION_CASES, MikshatFieldFeatureTests
     "testPublishedSpringSearchAndTilesProduceRealUIKitImages",
     "testPublishedOptionalRegionWorksWithNetworkDisabled",
     "testFieldTextContrastInLightAndDarkAppearances",
+    "testVisibleMapMoreControlOpensSpringFromTheHomeScreen",
 ))
 original_run_profile = native.run_profile
 original_evaluate_mode = native.evaluate_mode
@@ -41,14 +42,18 @@ def image_manifest(directory, language, profile):
         except (ValueError, OSError, KeyError):
             continue
     return {"profile": profile, "images": records,
-            "scope": "Actual UIKit production views in the native app-hosted test; component sizes, not physical rotation. Live spring views use the public provider through the production transport; component captures are not physical-device map rendering proof.",
-            "requiredImageCount": 32}
+            "scope": "Actual UIKit production views: 32 component captures plus two real app-window captures reached through the visible map More control. Live spring views use the public provider through the production transport; these are simulator captures, not physical-device or Metal overlay alignment proof.",
+            "requiredImageCount": 34}
 
 
 def add_image_evidence(result, directory, language, profile):
     manifest = image_manifest(directory / "field-images", language, profile)
     result["fieldNativeImages"] = manifest
-    result["passed"] = result["passed"] and len(manifest["images"]) == 32
+    scene_images = [item for item in manifest["images"] if item.get("captureScope") == "attached-map-scene"]
+    scene_names = {item["file"].removeprefix(language + "-").rsplit("-", 1)[0] for item in scene_images}
+    result["passed"] = (result["passed"] and len(manifest["images"]) == 34
+                        and len(scene_images) == 2 and scene_names == {"map-more-entry", "map-more-open"}
+                        and all(item.get("deviceFamily") == profile.split("-", 1)[0] for item in scene_images))
     return result
 
 

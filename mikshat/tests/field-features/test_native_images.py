@@ -58,3 +58,33 @@ class NativeImageMetadataTests(unittest.TestCase):
         self.path.with_name(self.path.name + ".json").unlink()
         with self.assertRaises(FileNotFoundError):
             inspect(self.path, "ar")
+
+    def test_real_map_scene_preserves_window_and_device_dimensions(self):
+        self.fixture(3, 393, 852)
+        self.meta.update(captureScope="attached-map-scene", deviceFamily="phone", windowWidth=393, windowHeight=852)
+        self.write_metadata()
+        self.assertEqual(inspect(self.path, "ar")["pointHeight"], 852)
+        self.meta["windowHeight"] = 844
+        self.write_metadata()
+        with self.assertRaises(ValueError):
+            inspect(self.path, "ar")
+
+    def test_component_metadata_cannot_substitute_for_a_real_window(self):
+        self.fixture(3, 393, 852)
+        with self.assertRaises(ValueError):
+            inspect(self.path, "ar")
+        self.fixture(3, 390, 844)
+        self.meta.update(captureScope="attached-map-scene", deviceFamily="phone", windowWidth=390, windowHeight=844)
+        self.write_metadata()
+        with self.assertRaises(ValueError):
+            inspect(self.path, "ar")
+
+    def test_real_tablet_scene_cannot_claim_to_be_a_phone(self):
+        self.fixture(2, 1024, 1366)
+        self.meta.update(captureScope="attached-map-scene", deviceFamily="tablet", windowWidth=1024, windowHeight=1366)
+        self.write_metadata()
+        self.assertEqual(inspect(self.path, "ar")["deviceFamily"], "tablet")
+        self.meta["deviceFamily"] = "phone"
+        self.write_metadata()
+        with self.assertRaises(ValueError):
+            inspect(self.path, "ar")

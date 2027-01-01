@@ -64,6 +64,7 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
   private var qiblaHeightConstraint: NSLayoutConstraint?
   private var compassHeightConstraint: NSLayoutConstraint?
   private var speedHeightConstraint: NSLayoutConstraint?
+  private var moreTopConstraint: NSLayoutConstraint?
   private var horizontalControlConstraints: [NSLayoutConstraint] = []
   private var viewportObserver: UIView?
   private var layoutMode = 0
@@ -261,6 +262,31 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     controls.addArrangedSubview(compass)
     controls.addArrangedSubview(qibla)
     view.addSubview(controls)
+    let more = MikshatStyle.button(L("placepage_more_button"), symbol: "line.3.horizontal") {
+      guard let map = MapViewController.shared(), map.presentedViewController == nil else { return }
+      map.controlsManager.menuState = .active
+    }
+    more.accessibilityIdentifier = "map.more"
+    more.backgroundColor = .white
+    more.layer.cornerRadius = 22
+    more.layer.borderWidth = 1
+    more.layer.borderColor = MikshatStyle.green.cgColor
+    more.configuration?.imagePlacement = .leading
+    more.configuration?.imagePadding = 6
+    more.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12)
+    more.configuration?.titleLineBreakMode = .byWordWrapping
+    more.titleLabel?.numberOfLines = 0
+    more.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(more)
+    controls.moreTopConstraint = more.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor,
+                                                           constant: 114)
+    NSLayoutConstraint.activate([
+      more.leftAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leftAnchor, constant: 14),
+      controls.moreTopConstraint!,
+      more.widthAnchor.constraint(greaterThanOrEqualToConstant: 88),
+      more.widthAnchor.constraint(lessThanOrEqualToConstant: 140),
+      more.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+    ])
     installedControls = controls
     controls.widthConstraint = controls.widthAnchor.constraint(equalToConstant: 88)
     controls.topConstraint = controls.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 64)
@@ -290,6 +316,8 @@ final class MikshatHomeControls: UIStackView, MWMLocationObserver {
     let landscape = parent.bounds.width > parent.bounds.height
     let safe = parent.bounds.inset(by: parent.safeAreaInsets)
     let obstruction = Self.navigationObstruction.map { $0.convert(Self.navigationObstructionFrame, to: parent) } ?? .zero
+    let moreTop = max(landscape ? 64 : 114, obstruction.isEmpty ? 0 : obstruction.maxY - safe.minY + 12)
+    if moreTopConstraint?.constant != moreTop { moreTopConstraint?.constant = moreTop }
     let top = obstruction.isEmpty ? safe.minY + (landscape ? 4 : 64) : max(safe.minY + 4, obstruction.maxY + 12)
     let cardTop = Self.navigationInformationCard.flatMap { card -> CGFloat? in
       guard !landscape, card.isDescendant(of: parent) else { return nil }
