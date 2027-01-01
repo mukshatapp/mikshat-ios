@@ -124,8 +124,7 @@ extension MikshatSeasonalSource {
                 data = try await object(entry, mime: ["application/octet-stream"])
               } else { throw MikshatFieldError.invalidData }
               let next = try MikshatSpringMember.decode(data, grid: metadata.grid)
-              guard members.count + next.count <= 2_000_000,
-                    members.last == nil || next.first == nil || members.last!.index < next.first!.index else {
+              guard members.count + next.count <= 2_000_000 else {
                 throw MikshatFieldError.invalidData
               }
               members += next

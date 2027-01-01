@@ -1,0 +1,18 @@
+{
+  "region": "SA-09",
+  "feature_id": 1919852,
+  "pixels": 2,
+  "mean_ndvi": 0.3318670576735093,
+  "day": 20815,
+  "parts": [
+    {
+      "block": 0,
+      "data": "eJxjt+YW+e8DAAQJAa0="
+    },
+    {
+      "block": 1,
+      "data": "eJxjeMklsqIXAAbUAj0="
+    }
+  ],
+  "source_sha256": "95655ff8d42f5e2e7e33ccd44ee002cf5e62858a2d27c865063954e0de7b4e27"
+}

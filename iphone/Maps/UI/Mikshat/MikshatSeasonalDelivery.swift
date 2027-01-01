@@ -268,6 +268,18 @@ struct MikshatSpringMember: Equatable {
   var age: Int { (code >> 10) & 15 }
   var level: Int { code >> 14 }
 
+  // Individual blocks are sorted, but separate prepared parts can interleave.
+  // Match PreparedComponents: sort the complete membership, then reject duplicates.
+  static func ordered(_ values: [Self]) throws -> [Self] {
+    guard values.count <= 2_000_000 else { throw MikshatFieldError.tooLarge }
+    if zip(values, values.dropFirst()).allSatisfy({ $0.index < $1.index }) { return values }
+    let result = values.sorted { $0.index < $1.index }
+    guard zip(result, result.dropFirst()).allSatisfy({ $0.index < $1.index }) else {
+      throw MikshatFieldError.invalidData
+    }
+    return result
+  }
+
   static func decode(_ data: Data, grid: MikshatSpringGrid) throws -> [Self] {
     guard data.count <= 524_288 else { throw MikshatFieldError.tooLarge }
     let raw = try MikshatSpringCompression.inflate(data, maximum: 6 * 65_536)
@@ -305,7 +317,7 @@ enum MikshatSpringSearch {
     guard members.count <= 2_000_000, (1...3).contains(strength), MikshatSeasonalPolicy.areaLimits.contains(areaLimit),
           (0...50_000).contains(radius) else { throw MikshatFieldError.invalidData }
     var pending: [Int: MikshatSpringMember] = [:]
-    for m in members {
+    for m in try MikshatSpringMember.ordered(members) {
       guard pending[m.index] == nil, (0..<metadata.grid.width * metadata.grid.height).contains(m.index),
             (1...3).contains(m.level) else { throw MikshatFieldError.invalidData }
       let captured = metadata.day - m.age
@@ -412,12 +424,11 @@ final class MikshatSpringDatabase {
     try query("SELECT block,data FROM parts WHERE feature=? ORDER BY block", numbers: [Double(id)]) { s in
       guard sqlite3_column_int(s, 0) == block else { throw MikshatFieldError.invalidData }
       let members = try MikshatSpringMember.decode(Self.blob(s, 1, maximum: 524_288), grid: grid)
-      guard values.count + members.count <= 2_000_000,
-            values.last == nil || members.first == nil || values.last!.index < members.first!.index else {
+      guard values.count + members.count <= 2_000_000 else {
         throw MikshatFieldError.invalidData
       }
       values += members; block += 1
     }
-    return values
+    return try MikshatSpringMember.ordered(values)
   }
 }

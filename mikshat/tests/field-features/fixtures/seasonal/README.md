@@ -7,3 +7,5 @@ Attribution: Copernicus Sentinel 2026 / CDSE; ESA WorldCover 2021 (CC BY 4.0); O
 Tests use a fixed readback date for protocol regression, never display these fixtures as live app observations.
 
 SA-09.manifest.json and SA-09.metadata.json are actual public manifest and SQLite JSON metadata, exported without credentials. The standalone test builds only a metadata transport fixture to compare the two representations on both Darwin and Linux; this fixture is never shipped to the app as an observation database.
+
+SA-09.interleaved-component.json preserves actual feature1919852 membership blocks from that same pinned package. Each block is internally sorted but their ranges interleave. PreparedComponents.java sorts the combined membership before duplicate checking and eight-neighbour connectivity. The regression also rejects duplicate members even when expired or manually excluded.

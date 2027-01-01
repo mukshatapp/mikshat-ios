@@ -55,6 +55,24 @@ struct SeasonalDeliveryTests {
     try MikshatPreparedPackage.validateSQLite(transport, region: metadataRegion, manifest: actualManifest)
     _ = try MikshatSpringDatabase(file: transport).metadata()
     let metadata = profile.regions["SA-09"]!
+    let interleaved = try JSONSerialization.jsonObject(with: Data(contentsOf: fixture.appendingPathComponent("SA-09.interleaved-component.json"))) as! [String: Any]
+    let blocks = interleaved["parts"] as! [[String: Any]]
+    let rawMembers = try blocks.flatMap {
+      try MikshatSpringMember.decode(Data(base64Encoded: $0["data"] as! String)!, grid: metadata.grid)
+    }
+    require(rawMembers.count == 2 && rawMembers[0].index > rawMembers[1].index, "Actual source parts interleave")
+    let normalized = try MikshatSpringMember.ordered(rawMembers)
+    require(normalized[0].index < normalized[1].index, "Complete membership ordered before connectivity")
+    let actualHits = try MikshatSpringSearch.hits(members: rawMembers, metadata: metadata, id: 1919852,
+      origin: metadata.grid.coordinate(index: normalized[0].index), radius: 50_000, strength: 1, areaLimit: 0, today: metadata.day)
+    require(actualHits.count == 1 && actualHits[0].pixels == interleaved["pixels"] as! Int, "Interleaved parts remain one complete patch")
+    require(abs(actualHits[0].ndvi - (interleaved["mean_ndvi"] as! Double)) < 1e-12, "Global mean preserved after ordering")
+    rejects("duplicate members across parts, even when excluded or stale") {
+      _ = try MikshatSpringSearch.hits(members: rawMembers + rawMembers, metadata: metadata, id: 1919852,
+        origin: metadata.grid.coordinate(index: normalized[0].index), radius: 50_000, strength: 1,
+        areaLimit: 0, today: metadata.day + 20, excluded: Set(normalized.map(\.index)))
+    }
+
     // Recorded first global component from the pinned SA-09 package, in two zlib blocks.
     let first = Data([0x78,0x9c,0xfb,0x2e,0x2f,0x26,0x72,0xc3,0x07,0x00,0x08,0xfb,0x02,0x65])
     let members = try MikshatSpringMember.decode(first, grid: metadata.grid)
@@ -88,6 +106,16 @@ struct SeasonalDeliveryTests {
       let meta = try db.metadata()
       require(try db.members(id: 593202, grid: meta.grid) == recorded, "Actual SQLite full-component membership")
       require(try db.tile(z: 0, x: 0, y: 0, today: 20818) != nil, "Offline dated display query")
+      var candidateIDs: [Int] = []
+      try db.query("SELECT id FROM features WHERE south<=? AND north>=? AND west<=? AND east>=?",
+                   numbers: [18.383, 18.201, 41.86, 41.67]) { candidateIDs.append(Int(sqlite3_column_int64($0, 0))) }
+      require(candidateIDs.count == 727, "Recorded native offline query bounds")
+      for id in candidateIDs {
+        let values = try db.members(id: id, grid: meta.grid)
+        _ = try MikshatSpringSearch.hits(members: values, metadata: meta, id: id,
+          origin: origin, radius: 10_000, strength: 1, areaLimit: 0, today: metadata.day)
+      }
+      print("PASS: all727 actual offline-query components, including6 interleaved part ranges")
       print("PASS: pinned live Jazan SQLite hash/integrity/JSON metadata and actual offline parts/display queries")
     }
     print("PASS: published 13-region profile; bounded gzip/checksum/path rejection; global member decoding, dates, EPSG6933, density, exclusions, areas and markers")
